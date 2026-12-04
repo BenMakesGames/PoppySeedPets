@@ -77,34 +77,45 @@ return $responseService->itemActionSuccess('You used the item!');
 This is the notification/activity feed system that shows players what their pets have been doing.
 
 ### Key Entities
-- **`PetActivityLog`** - The activity log entry (what happened, icon, changes)
-- **`UnreadPetActivityLog`** - Junction table linking logs to pets (marks as unread)
+- **`PetActivityLog`** - The activity log entry (what happened, icon, interestingness, tags, created items)
+- **`PetActivityLogPet`** - Bridge linking a log to each pet involved. Holds the per-pet data: that pet's `changes` (`PetChangesSummary`) and the tool it had equipped
+- **`UnreadPetActivityLog`** - One row per (log, pet) that hasn't been seen yet
 - **`PetActivityLogTag`** - Categorization tags (Fishing, Crafting, etc.)
 - **`PetActivityLogItem`** - Items created during the activity
 
+### Single-Pet vs. Group Logs
+
+A log belongs to one *or more* pets. Solo activities (crafting, fishing, ...) use one pet. Anything several pets do *together* (hanging out, relationship changes, group meetings, park events, monster fights, ...) gets **one** shared log listing every pet - do NOT create a near-duplicate log per pet.
+
+Pets in a group log may belong to different players, so the text must read correctly for every reader: refer to pets by `%pet:ID.name%` and to owners with `ActivityHelpers::UserName()` / `UserNamePossessive()` (which render as "you"/"your" for the viewer), never "your pet". `ActivityHelpers::PetNames($pets)` gives a nicely-joined list of pet names.
+
 ### How It Works
 
-1. **Creation**: When a pet does something, create an unread log:
+1. **Creation**:
    ```php
-   $log = PetActivityLogFactory::createUnreadLog(
-       $em,
-       $pet,
-       ActivityHelpers::PetName($pet) . ' went fishing!'
-   );
+   // one pet
+   $log = PetActivityLogFactory::createUnreadLog($em, $pet, ActivityHelpers::PetName($pet) . ' went fishing!');
+
+   // several pets, one shared log
+   $log = PetActivityLogFactory::createUnreadGroupLog($em, [ $pet1, $pet2 ], ActivityHelpers::PetNames([ $pet1, $pet2 ]) . ' hung out.');
    ```
+   (`createReadLog` / `createReadGroupLog` create logs that won't pop up as notifications.)
 
-2. **Storage**:
-   - Creates a `PetActivityLog` entity
-   - Creates an `UnreadPetActivityLog` linking the log to the pet
-   - Both are persisted to database
+2. **Per-pet changes**: changes are recorded per pet:
+   ```php
+   $log->setChanges($pet, $petChanges->compare($pet));
+   ```
+   The pet must already be on the log (`addPet()` adds one later, if needed; `PetActivityLogFactory::addUnreadPet()` also marks it unread).
 
-3. **Delivery** (via `ResponseService`):
-   - `ResponseService::findUnreadForUser()` queries all unread logs for the user's pets
+3. **Storage**: the `PetActivityLog`, a `PetActivityLogPet` per pet, and an `UnreadPetActivityLog` per pet (for unread logs) are persisted.
+
+4. **Delivery** (via `ResponseService`):
+   - `ResponseService::findUnreadForUser()` finds logs with an unread row for any of the user's pets
    - Converts them to `FlashMessage` objects (a DTO)
-   - **Deletes the `UnreadPetActivityLog` entries** (marks as read)
+   - **Deletes only that user's `UnreadPetActivityLog` rows** - a log shared with another player's pet stays unread for them
    - Returns messages in the response's `activity` array
 
-4. **Frontend Display**:
+5. **Frontend Display**:
    - Frontend receives activity logs in every API response
    - Displays them as notifications
    - User sees what their pets have been doing
@@ -113,7 +124,7 @@ This is the notification/activity feed system that shows players what their pets
 Lives inside `ResponseService.php` (for historical reasons). Contains:
 - Entry text (with placeholders)
 - Icon path
-- `PetChangesSummary` (what changed: items gained, stats changed, etc.)
+- `pets`: one `FlashMessagePet` per pet (pet, its `PetChangesSummary`, its equipped tool), with the viewer's own pets first
 - Interestingness level (affects UI presentation)
 - Tags for categorization
 - Created items to display

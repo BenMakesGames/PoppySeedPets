@@ -188,7 +188,7 @@ class LetterService
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Mail' ]))
         ;
 
-        $activityLog->setChanges($petChanges->compare($pet));
+        $activityLog->setChanges($pet, $petChanges->compare($pet));
 
         $letterDescription = '%pet:' . $pet->getId() . '.name% was delivered this letter by a courier: ' . $descriptionForPet;
 

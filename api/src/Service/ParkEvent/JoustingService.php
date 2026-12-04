@@ -15,6 +15,7 @@ namespace App\Service\ParkEvent;
 
 use App\Entity\ParkEvent;
 use App\Entity\Pet;
+use App\Entity\PetActivityLog;
 use App\Enum\MeritEnum;
 use App\Enum\ParkEventTypeEnum;
 use App\Enum\PetActivityLogInterestingness;
@@ -22,6 +23,7 @@ use App\Enum\PetBadgeEnum;
 use App\Enum\PetSkillEnum;
 use App\Enum\RelationshipEnum;
 use App\Functions\ArrayFunctions;
+use App\Functions\ActivityHelpers;
 use App\Functions\PetActivityLogFactory;
 use App\Functions\PetActivityLogTagHelpers;
 use App\Functions\PetBadgeHelpers;
@@ -400,17 +402,33 @@ class JoustingService implements ParkEventInterface
 
         $this->results .= '**' . $this->winners[0]->getTeamName() . ' wins the tournament, and ' . $firstPlaceMoneys . '~~m~~!**' . "<br>\n";
 
+        $allPets = array_map(fn(JoustingParticipant $p) => $p->getPet(), array_values($this->individualParticipants));
+
+        $log = PetActivityLogFactory::createUnreadGroupLog($this->em, $allPets, ActivityHelpers::PetNames($allPets) . ' played in a Jousting tournament.')
+            ->setIcon('icons/activity-logs/park')
+            ->addInterestingness(PetActivityLogInterestingness::ParkEvent)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Park Event', 'Jousting' ]))
+        ;
+
         foreach($this->participants as $team)
         {
-            $this->rewardPet($team, $team->rider, $team->mount, $firstPlaceMoneys, $secondPlaceMoneys);
-            $this->rewardPet($team, $team->mount, $team->rider, $firstPlaceMoneys, $secondPlaceMoneys);
+            if($team->wins === $this->round)
+                $log->appendEntry(ActivityHelpers::PetName($team->rider) . ' and ' . ActivityHelpers::PetName($team->mount) . ' won the whole thing, and ' . $firstPlaceMoneys . '~~m~~ each!');
+            else if($team->wins === $this->round - 1)
+                $log->appendEntry(ActivityHelpers::PetName($team->rider) . ' and ' . ActivityHelpers::PetName($team->mount) . ' got 2nd place, and ' . $secondPlaceMoneys . '~~m~~ each.');
+        }
+
+        foreach($this->participants as $team)
+        {
+            $this->rewardPet($log, $team, $team->rider, $team->mount, $firstPlaceMoneys, $secondPlaceMoneys);
+            $this->rewardPet($log, $team, $team->mount, $team->rider, $firstPlaceMoneys, $secondPlaceMoneys);
 
             if($team->wins === $this->round - 1)
                 $this->results .= $team->getTeamName() . ' got 2nd place, and ' . $secondPlaceMoneys . '~~m~~!';
         }
     }
 
-    private function rewardPet(JoustingTeam $team, Pet $pet, Pet $teamMate, int $firstPlaceMoneys, int $secondPlaceMoneys): void
+    private function rewardPet(PetActivityLog $log, JoustingTeam $team, Pet $pet, Pet $teamMate, int $firstPlaceMoneys, int $secondPlaceMoneys): void
     {
         $changes = new PetChanges($pet);
 
@@ -428,16 +446,6 @@ class JoustingService implements ParkEventInterface
 
             $this->transactionService->getMoney($pet->getOwner(), $firstPlaceMoneys, $trophy['comment']);
             $this->userStatsRepository->incrementStat($pet->getOwner(), 'Gold Trophies Earned', 1);
-
-            $log = $pet->getName() . ' played in a Jousting tournament with ' . $teamMate->getName() . ', and won! The whole thing!';
-        }
-        else if($team->wins === 0)
-        {
-            $log = $pet->getName() . ' played in a Jousting tournament with ' . $teamMate->getName() . ', but lost in the first round to ' . $team->defeatedBy->getTeamName() . '.';
-        }
-        else
-        {
-            $log = $pet->getName() . ' played in a Jousting tournament with ' . $teamMate->getName() . ', won ' . $team->wins . ' ' . ($team->wins === 1 ? 'round' : 'rounds') . ', and lost to ' . $team->defeatedBy->getTeamName() . ' in round ' . ($team->wins + 1) . '.';
         }
 
         if($team->wins === $this->round - 1)
@@ -455,12 +463,6 @@ class JoustingService implements ParkEventInterface
 
         $pet->increaseEsteem(2 * $team->wins);
 
-        $log = PetActivityLogFactory::createUnreadLog($this->em, $pet, $log)
-            ->setIcon('icons/activity-logs/park')
-            ->addInterestingness(PetActivityLogInterestingness::ParkEvent)
-            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Park Event', 'Jousting' ]))
-        ;
-
         if($trophy)
             $this->inventoryService->petCollectsItem($trophy['item'], $pet, $trophy['comment'], $log);
 
@@ -469,7 +471,7 @@ class JoustingService implements ParkEventInterface
 
         $this->petExperienceService->gainExp($pet, $exp, [ PetSkillEnum::Brawl ], $log);
 
-        $log->setChanges($changes->compare($pet));
+        $log->setChanges($pet, $changes->compare($pet));
 
         $this->individualParticipants[$pet->getId()]->activityLog = $log;
         $this->individualParticipants[$pet->getId()]->isWinner = $team->wins === $this->round;

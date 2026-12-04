@@ -59,6 +59,7 @@
   height: min(480px, 80vw, 80vh - 4rem);
   position: relative;
   overflow: hidden;
+  isolation: isolate; // keep pets' z-indexes from escaping the scene (and covering the prev/next buttons)
 
   > .location-background {
     width: 100%;
@@ -80,7 +81,7 @@
     position: absolute;
     width: 20%;
     aspect-ratio: 1 / 1;
-    z-index: 1;
+    z-index: 10000; // above every pet
     transform: translate(-50%, -100%);
 
     > img.item {

@@ -106,7 +106,7 @@ class HeartDimensionService
 
         $activityLog
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Adventure ]))
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
         ;
 
         if(AdventureMath::petAttractsBug($this->rng, $pet, $bugChance1InX))

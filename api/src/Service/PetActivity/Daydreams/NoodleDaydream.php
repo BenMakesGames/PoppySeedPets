@@ -62,7 +62,7 @@ class NoodleDaydream
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Dream ]))
             ->setIcon('icons/status-effect/daydream-noodles')
             ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
-            ->setChanges($changes->compare($pet));
+            ->setChanges($pet, $changes->compare($pet));
 
         return $log;
     }

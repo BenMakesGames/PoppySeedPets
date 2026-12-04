@@ -206,23 +206,21 @@ class HouseMonsterService
         foreach($loot as $item)
             $this->inventoryService->receiveItem($item, $user, $user, $message, LocationEnum::Home);
 
+        $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $petsAtHome, $result)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Fighting' ]))
+        ;
+
         foreach($petsAtHome as $pet)
         {
-            $tags = [ 'Fighting' ];
-
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, $result);
-
             $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(5, 15), PetActivityStatEnum::HUNT, $won);
             $this->petExperienceService->gainExp($pet, $exp, [ PetSkillEnum::Brawl ], $activityLog);
 
             $changes = $petChanges[$pet->getId()]->compare($pet);
 
             if($changes->level > 0)
-                $tags[] = 'Level-up';
+                $activityLog->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Level-up' ]));
 
-            $activityLog
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, $tags))
-                ->setChanges($changes);
+            $activityLog->setChanges($pet, $changes);
 
             if($monster->petBadge && $won)
                 PetBadgeHelpers::awardBadge($this->em, $pet, $monster->petBadge, $activityLog);

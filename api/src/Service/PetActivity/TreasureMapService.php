@@ -106,7 +106,7 @@ class TreasureMapService
         }
 
         $activityLog
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
             ->addInterestingness(PetActivityLogInterestingness::RareActivity)
         ;
 
@@ -158,7 +158,7 @@ class TreasureMapService
         }
 
         $activityLog
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
             ->addInterestingness(PetActivityLogInterestingness::RareActivity)
         ;
 
@@ -186,7 +186,7 @@ class TreasureMapService
 
         PetBadgeHelpers::awardBadge($this->em, $pet, PetBadgeEnum::OutsmartedAThievingMagpie, $activityLog);
 
-        $activityLog->setChanges($changes->compare($pet));
+        $activityLog->setChanges($pet, $changes->compare($pet));
 
         if(AdventureMath::petAttractsBug($this->rng, $pet, 20))
             $this->inventoryService->petAttractsRandomBug($pet);
@@ -221,7 +221,7 @@ class TreasureMapService
         $this->petExperienceService->gainExp($pet, 1, [ PetSkillEnum::Arcana ], $activityLog);
         $this->petExperienceService->spendTime($pet, 120, PetActivityStatEnum::OTHER, null);
 
-        $activityLog->setChanges($changes->compare($pet));
+        $activityLog->setChanges($pet, $changes->compare($pet));
     }
 
     public function doKeybladeTower(ComputedPetSkills $petWithSkills): void
@@ -301,7 +301,7 @@ class TreasureMapService
         $activityLog
             ->addInterestingness(PetActivityLogInterestingness::UncommonActivity + $floor)
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Fighting', PetActivityLogTagEnum::Adventure ]))
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
         ;
 
         if(AdventureMath::petAttractsBug($this->rng, $pet, 20))
@@ -476,7 +476,7 @@ class TreasureMapService
 
         $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::GATHER, true);
 
-        $activityLog->setChanges($changes->compare($pet));
+        $activityLog->setChanges($pet, $changes->compare($pet));
 
         return $activityLog;
     }
@@ -577,7 +577,7 @@ class TreasureMapService
         $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::OTHER, null);
 
         $activityLog
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Adventure ]))
         ;
 
@@ -629,7 +629,7 @@ class TreasureMapService
 
         $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(30, 45), PetActivityStatEnum::OTHER, null);
 
-        $activityLog->setChanges($changes->compare($pet));
+        $activityLog->setChanges($pet, $changes->compare($pet));
 
         if(AdventureMath::petAttractsBug($this->rng, $pet, 20))
             $this->inventoryService->petAttractsRandomBug($pet);

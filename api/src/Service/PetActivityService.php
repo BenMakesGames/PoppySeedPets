@@ -158,7 +158,7 @@ class PetActivityService
         {
             $changes = new PetChanges($pet);
             $activityLog = $this->huntTurkeyDragon->hunt($petWithSkills);
-            $activityLog->setChanges($changes->compare($pet));
+            $activityLog->setChanges($pet, $changes->compare($pet));
             return;
         }
 
@@ -166,7 +166,7 @@ class PetActivityService
         {
             $changes = new PetChanges($pet);
             $activityLog = $this->speakToBunnySpirit($pet);
-            $activityLog->setChanges($changes->compare($pet));
+            $activityLog->setChanges($pet, $changes->compare($pet));
             $pet->removeStatusEffect(StatusEffectEnum::LapineWhispers);
             return;
         }
@@ -210,7 +210,7 @@ class PetActivityService
 
                 $activityLog
                     ->setEntry($description . ' ' . $activityLog->getEntry())
-                    ->setChanges($changes->compare($pet))
+                    ->setChanges($pet, $changes->compare($pet))
                 ;
 
                 PetBadgeHelpers::awardBadge($this->em, $pet, PetBadgeEnum::CraftedWithAFullHouse, $activityLog);
@@ -269,7 +269,7 @@ class PetActivityService
 
         $activityLog = $activity($petWithSkills);
 
-        $activityLog->setChanges($changes->compare($pet));
+        $activityLog->setChanges($pet, $changes->compare($pet));
     }
 
     private function doNothing(ComputedPetSkills $petWithSkills): PetActivityLog
@@ -351,7 +351,7 @@ class PetActivityService
 
             $this->petExperienceService->spendTime($pet, 15, PetActivityStatEnum::OTHER, null);
 
-            $activityLog->setChanges($changes->compare($pet));
+            $activityLog->setChanges($pet, $changes->compare($pet));
 
             return true;
         }
@@ -413,7 +413,7 @@ class PetActivityService
         $this->inventoryService->petCollectsItem($randomGoody, $pet, $pet->getName() . ' received this from their Fairy Godmother!', $activityLog);
         $this->petExperienceService->spendTime($pet, 90, PetActivityStatEnum::OTHER, null);
 
-        $activityLog->setChanges($changes->compare($pet));
+        $activityLog->setChanges($pet, $changes->compare($pet));
 
         return true;
     }
@@ -495,7 +495,7 @@ class PetActivityService
 
             PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% nibbled on their ' . InventoryModifierFunctions::getNameWithModifiers($pet->getTool()) . '.')
                 ->setIcon('icons/activity-logs/just-the-fork')
-                ->setChanges($changes)
+                ->setChanges($pet, $changes)
                 ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Eating' ]))
             ;
         }
@@ -613,7 +613,7 @@ class PetActivityService
 
         $log = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% threw up :(')
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Sick ]))
-            ->setChanges($changes->compare($pet));
+            ->setChanges($pet, $changes->compare($pet));
 
         PetBadgeHelpers::awardBadge($this->em, $pet, PetBadgeEnum::PoopedShedVommedOrBathed, $log);
 
@@ -695,7 +695,7 @@ class PetActivityService
 
         $lunchboxLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, $message)
             ->setIcon('icons/activity-logs/lunchbox')
-            ->setChanges($petChanges->compare($pet))
+            ->setChanges($pet, $petChanges->compare($pet))
             ->addInterestingness($itemsLeftInLunchbox === 0 ? PetActivityLogInterestingness::LunchboxEmpty : 1)
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Eating ]))
         ;

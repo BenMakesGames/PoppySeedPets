@@ -128,7 +128,7 @@ class IcyMoonService implements IPetActivity
             $this->inventoryService->petCollectsItem('Fancy Teapot', $pet, $pet->getName() . ' found this floating in space near an Icy Moon.', $activityLog);
         }
 
-        $activityLog->setChanges($changes->compare($pet));
+        $activityLog->setChanges($pet, $changes->compare($pet));
 
         PetBadgeHelpers::awardBadge($this->em, $pet, PetBadgeEnum::ExploredAnIcyMoon, $activityLog);
 

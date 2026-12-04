@@ -15,10 +15,9 @@ namespace App\Service\PetActivity\Holiday;
 
 use App\Entity\Pet;
 use App\Entity\PetActivityLog;
-use App\Entity\PetActivityLogTag;
 use App\Enum\PetActivityLogInterestingness;
 use App\Enum\StatusEffectEnum;
-use App\Functions\ArrayFunctions;
+use App\Functions\ActivityHelpers;
 use App\Functions\PetActivityLogFactory;
 use App\Functions\PetActivityLogTagHelpers;
 use App\Functions\StatusEffectHelpers;
@@ -88,30 +87,24 @@ class AwaOdoriService
             ->getQuery()
             ->execute();
 
-        $awaOdoriTag = PetActivityLogTagHelpers::findByNames($this->em, [ 'Awa Odori' ]);
+        $dancers = [ $pet, ...$dancingBuddies ];
 
-        $petNames = [ '%pet:' . $pet->getId() . '.name%' ];
+        $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $dancers, ActivityHelpers::PetNames($dancers) . ' went out dancing together!')
+            ->setIcon('calendar/holidays/awa-odori')
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Awa Odori' ]))
+            ->addInterestingness(PetActivityLogInterestingness::HolidayOrSpecialEvent)
+        ;
 
-        foreach($dancingBuddies as $buddy)
-            $petNames[] = '%pet:' . $buddy->getId() . '.name%';
-
-        $listOfPetNames = ArrayFunctions::list_nice($petNames);
-
-        $activityLog = $this->dance($pet, $listOfPetNames, $awaOdoriTag, false);
-
-        foreach($dancingBuddies as $buddy)
-        {
-            $buddyActivityLog = $this->dance($buddy, $listOfPetNames, $awaOdoriTag, $buddy->getOwner()->getId() == $pet->getOwner()->getId());
-        }
+        foreach($dancers as $dancer)
+            $this->dance($dancer, $activityLog);
 
         return $activityLog;
     }
 
     /**
-     * @param PetActivityLogTag[] $activityLogTags
      * @throws \Exception
      */
-    private function dance(Pet $pet, string$listOfPetNames, array $activityLogTags, bool $markLogAsRead): PetActivityLog
+    private function dance(Pet $pet, PetActivityLog $log): void
     {
         $changes = new PetChanges($pet);
 
@@ -120,17 +113,6 @@ class AwaOdoriService
 
         $pet->increaseSafety(4)->increaseLove(4)->increaseEsteem(4);
 
-        $log = $markLogAsRead
-            ? PetActivityLogFactory::createReadLog($this->em, $pet, $listOfPetNames . ' went out dancing together!')
-            : PetActivityLogFactory::createUnreadLog($this->em, $pet, $listOfPetNames . ' went out dancing together!');
-
-        $log
-            ->setIcon('calendar/holidays/awa-odori')
-            ->setChanges($changes->compare($pet))
-            ->addTags($activityLogTags)
-            ->addInterestingness(PetActivityLogInterestingness::HolidayOrSpecialEvent)
-        ;
-
-        return $log;
+        $log->setChanges($pet, $changes->compare($pet));
     }
 }

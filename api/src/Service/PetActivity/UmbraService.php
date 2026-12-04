@@ -212,7 +212,7 @@ class UmbraService implements IPetActivity
             }
         }
 
-        $activityLog->setChanges($changes->compare($pet));
+        $activityLog->setChanges($pet, $changes->compare($pet));
 
         return $activityLog;
     }

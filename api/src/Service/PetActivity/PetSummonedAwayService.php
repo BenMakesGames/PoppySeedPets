@@ -65,7 +65,7 @@ class PetSummonedAwayService
 
         $activityLog
             ->addInterestingness(PetActivityLogInterestingness::RareActivity)
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
         ;
 
         return $activityLog;

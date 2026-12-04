@@ -17,15 +17,18 @@
             <img [src]="r.image" class="location-background" />
             @if(r.item)
             {
-              <div class="item-container" [style.left.%]="r.petPosition.x" [style.top.%]="r.petPosition.y - r.petPosition.scale / 2" [style.width.%]="r.petPosition.scale">
+              <div class="item-container" [style.left.%]="r.mainPosition.x" [style.top.%]="r.mainPosition.y - r.mainPosition.scale / 2" [style.width.%]="r.mainPosition.scale">
                 <img class="shine shine1" src="/assets/images/camera/shine.svg" aria-hidden="true" alt="">
                 <img class="shine shine2" src="/assets/images/camera/shine.svg" alt="*shine!*">
                 <img class="item" [src]="'/assets/images/items/' + r.item.image + '.svg'" [alt]="r.item.name">
               </div>
             }
-            <div class="pet-container" [style.left.%]="r.petPosition.x" [style.top.%]="r.petPosition.y" [style.width.%]="r.petPosition.scale">
-              <app-pet-appearance size="100%" [pet]="r.pet" [disableEgg]="true" [flipped]="r.petPosition.flipped === true" />
-            </div>
+            @for(p of r.pets; track $index)
+            {
+              <div class="pet-container" [style.left.%]="p.position.x" [style.top.%]="p.position.y" [style.width.%]="p.position.scale" [style.z-index]="p.zIndex">
+                <app-pet-appearance size="100%" [pet]="p.pet" [disableEgg]="true" [flipped]="p.position.flipped === true" />
+              </div>
+            }
           </div>
           <p class="caption">{{ r.caption }}</p>
         </div>

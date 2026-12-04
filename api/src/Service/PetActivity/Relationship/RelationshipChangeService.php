@@ -36,31 +36,31 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    public function hangOutPrivatelySuggestingRelationshipChange(PetRelationship $p1, PetRelationship $p2): array
+    public function hangOutPrivatelySuggestingRelationshipChange(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p1->getCurrentRelationship())
         {
             case RelationshipEnum::FriendlyRival:
-                $logs = $this->hangOutPrivatelySuggestingRelationshipChangeAsFriendlyRival($p1, $p2);
+                $log = $this->hangOutPrivatelySuggestingRelationshipChangeAsFriendlyRival($p1, $p2);
                 break;
 
             case RelationshipEnum::Friend:
-                $logs = $this->hangOutPrivatelySuggestingRelationshipChangeAsFriends($p1, $p2);
+                $log = $this->hangOutPrivatelySuggestingRelationshipChangeAsFriends($p1, $p2);
                 break;
 
             case RelationshipEnum::BFF:
-                $logs = $this->hangOutPrivatelySuggestingRelationshipChangeAsBFFs($p1, $p2);
+                $log = $this->hangOutPrivatelySuggestingRelationshipChangeAsBFFs($p1, $p2);
                 break;
 
             case RelationshipEnum::FWB:
-                $logs = $this->hangOutPrivatelySuggestingRelationshipChangeAsFWBs($p1, $p2);
+                $log = $this->hangOutPrivatelySuggestingRelationshipChangeAsFWBs($p1, $p2);
                 break;
 
             case RelationshipEnum::Mate:
-                $logs = $this->hangOutPrivatelySuggestingRelationshipChangeAsMates($p1, $p2);
+                $log = $this->hangOutPrivatelySuggestingRelationshipChangeAsMates($p1, $p2);
                 break;
 
             default:
@@ -70,41 +70,28 @@ class RelationshipChangeService
         $p1->setTimeUntilChange();
         $p2->setTimeUntilChange();
 
-        foreach($logs as $log)
-            $log->addInterestingness(PetActivityLogInterestingness::RelationshipDiscussion);
+        $log->addInterestingness(PetActivityLogInterestingness::RelationshipDiscussion);
 
-        return $logs;
+        return $log;
     }
 
     /**
-     * @return PetActivityLog[]
+     * @param Pet[] $pets
      */
-    private static function createLogs(
-        EntityManagerInterface $em,
-        Pet $p1, string $p1Message,
-        Pet $p2, string $p2Message,
-        string $icon = ''
-    ): array
+    private static function createLog(EntityManagerInterface $em, array $pets, string $message, string $icon = ''): PetActivityLog
     {
-        $log1 = PetActivityLogFactory::createUnreadLog($em, $p1, $p1Message);
-
-        $log2 = $p1->getOwner()->getId() === $p2->getOwner()->getId()
-            ? PetActivityLogFactory::createReadLog($em, $p2, $p2Message)
-            : PetActivityLogFactory::createUnreadLog($em, $p2, $p2Message);
+        $log = PetActivityLogFactory::createUnreadGroupLog($em, $pets, $message);
 
         if($icon)
-        {
-            $log1->setIcon($icon);
-            $log2->setIcon($icon);
-        }
+            $log->setIcon($icon);
 
-        return [ $log1, $log2 ];
+        return $log;
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      */
-    private function hangOutPrivatelySuggestingRelationshipChangeAsFriendlyRival(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelySuggestingRelationshipChangeAsFriendlyRival(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         if($p1->getRelationshipGoal() === RelationshipEnum::Dislike)
         {
@@ -113,18 +100,19 @@ class RelationshipChangeService
 
             if($p2->getRelationshipGoal() === RelationshipEnum::Dislike)
             {
-                $log2Message = $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s shennanigans! The feeling is mutual! They are no longer friendly rivals!';
+                $message = $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s shennanigans! The feeling is mutual! They are no longer friendly rivals!';
             }
             else
             {
                 $p2->setRelationshipGoal(RelationshipEnum::Dislike);
 
-                $log2Message = $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s shennanigans! They don\'t want to be friendly rivals any more! (How rude!)';
+                $message = $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s shennanigans! They don\'t want to be friendly rivals any more! (How rude!)';
             }
 
-            return self::createLogs($this->em,
-                $p1->getPet(), $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s shennanigans! They are no longer friendly rivals.',
-                $p2->getPet(), $log2Message
+            return self::createLog(
+                $this->em,
+                [ $p1->getPet(), $p2->getPet() ],
+                $message
             );
         }
 
@@ -139,10 +127,10 @@ class RelationshipChangeService
 
             $p2->setCurrentRelationship(RelationshipEnum::BrokeUp);
 
-            return self::createLogs(
+            return self::createLog(
                 $this->em,
-                $p1->getPet(), $p1->getPet()->getName() . ' wanted to be friends with ' . $p2->getPet()->getName() . ', but ' . $p2->getPet()->getName() . ' apparently wants nothing to do with ' . $p1->getPet()->getName() . ' anymore! :(',
-                $p2->getPet(), $p1->getPet()->getName() . ' wanted to be friends; ' . $p2->getPet()->getName() . ' rejected, wanting nothing to do with with ' . $p2->getPet()->getName() . '!'
+                [ $p1->getPet(), $p2->getPet() ],
+                $p1->getPet()->getName() . ' wanted to be friends with ' . $p2->getPet()->getName() . ', but ' . $p2->getPet()->getName() . ' wants nothing to do with ' . $p1->getPet()->getName() . ' anymore! :('
             );
         }
 
@@ -154,26 +142,22 @@ class RelationshipChangeService
         else
             $mostly = '';
 
-        $log1Message = $p1->getRelationshipGoal() === RelationshipEnum::FriendlyRival
+        $message = $p2->getRelationshipGoal() === RelationshipEnum::FriendlyRival
             ? $p1->getPet()->getName() . ' wanted to be friends with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' accepted...'
             : $p1->getPet()->getName() . ' wanted to be friends with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' happily accepted! No more of this silly rivalry stuff!' . $mostly;
 
-        $log2Message = $p2->getRelationshipGoal() === RelationshipEnum::FriendlyRival
-            ? $p1->getPet()->getName() . ' wanted to be friends with ' . $p2->getPet()->getName() . '; they accepted...'
-            : $p1->getPet()->getName() . ' wanted to be friends with ' . $p2->getPet()->getName() . '; they happily accepted! No more of this silly rivalry stuff!' . $mostly;
-
-        return self::createLogs(
+        return self::createLog(
             $this->em,
-            $p1->getPet(), $log1Message,
-            $p2->getPet(), $log2Message
+            [ $p1->getPet(), $p2->getPet() ],
+            $message
         );
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelySuggestingRelationshipChangeAsFriends(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelySuggestingRelationshipChangeAsFriends(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p1->getRelationshipGoal())
         {
@@ -204,10 +188,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromFriendsToBFFs(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromFriendsToBFFs(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -216,10 +200,10 @@ class RelationshipChangeService
                 $p2->setCurrentRelationship(RelationshipEnum::BrokeUp);
                 $p1->setRelationshipGoal(RelationshipEnum::Dislike);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' said that they consider ' . $p2->getPet()->getName() . ' a best friend; ' . $p2->getPet()->getName() . ' revealed that they don\'t actually like hanging out with ' . $p1->getPet()->getName() . '! They are no longer friends :(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said that they consider ' . $p2->getPet()->getName() . ' a best friend; ' . $p2->getPet()->getName() . ' revealed that they don\'t actually like hanging out with ' . $p1->getPet()->getName() . '! They are no longer friends :|'
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' said that they consider ' . $p2->getPet()->getName() . ' a best friend; ' . $p2->getPet()->getName() . ' revealed that they don\'t actually like hanging out with ' . $p1->getPet()->getName() . '! They are no longer friends :('
                 );
 
             case RelationshipEnum::Friend:
@@ -233,10 +217,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::BFF);
                 $p2->setCurrentRelationship(RelationshipEnum::BFF);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' said that they consider ' . $p2->getPet()->getName() . ' a best friend; ' . $p2->getPet()->getName() . ' feels the same way! The two are now BFFs! :D',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said that they consider ' . $p2->getPet()->getName() . ' a best friend; ' . $p2->getPet()->getName() . ' feels the same way! The two are now BFFs! :D',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' said that they consider ' . $p2->getPet()->getName() . ' a best friend; ' . $p2->getPet()->getName() . ' feels the same way! The two are now BFFs! :D',
                     'icons/activity-logs/friend'
                 );
 
@@ -249,10 +233,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromFriendsToFWBs(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromFriendsToFWBs(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -261,10 +245,10 @@ class RelationshipChangeService
                 $p2->setCurrentRelationship(RelationshipEnum::BrokeUp);
                 $p1->setRelationshipGoal(RelationshipEnum::Dislike);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' said that they want to be FWBs with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' revealed that they don\'t actually like hanging out with ' . $p1->getPet()->getName() . '! They are no longer friends :(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said that they want to be FWBs with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' revealed that they don\'t actually like hanging out with ' . $p1->getPet()->getName() . '! They are no longer friends >:(',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' said that they want to be FWBs with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' revealed that they don\'t actually like hanging out with ' . $p1->getPet()->getName() . '! They are no longer friends :(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -281,10 +265,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::FWB);
                 $p2->setCurrentRelationship(RelationshipEnum::FWB);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' said that they\'d like to be FWBs with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' feels the same way ' . $this->loveService->sexyTimesEmoji($p1->getPet(), $p2->getPet()),
-                    $p2->getPet(), $p1->getPet()->getName() . ' said that they\'d like to be FWBs with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' feels the same way ' . $this->loveService->sexyTimesEmoji($p1->getPet(), $p2->getPet()),
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' said that they\'d like to be FWBs with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' feels the same way ' . $this->loveService->sexyTimesEmoji($p1->getPet(), $p2->getPet()),
                     'icons/activity-logs/friend-cute'
                 );
 
@@ -297,10 +281,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelySuggestingMatesWithCompleteRejection(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelySuggestingMatesWithCompleteRejection(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         $p1
             ->setCurrentRelationship(RelationshipEnum::BrokeUp)
@@ -309,19 +293,19 @@ class RelationshipChangeService
 
         $p2->setCurrentRelationship(RelationshipEnum::BrokeUp);
 
-        return self::createLogs(
+        return self::createLog(
             $this->em,
-            $p1->getPet(), $p1->getPet()->getName() . ' wanted to date ' . $p2->getPet()->getName() . ', but ' . $p2->getPet()->getName() . ' revealed that they don\'t actually like hanging out with ' . $p1->getPet()->getName() . '! They are no longer friends :\'(',
-            $p2->getPet(), $p1->getPet()->getName() . ' wanted to date ' . $p2->getPet()->getName() . ', but ' . $p2->getPet()->getName() . ' revealed that they don\'t actually like hanging out with ' . $p1->getPet()->getName() . '! They are no longer friends! >:(',
+            [ $p1->getPet(), $p2->getPet() ],
+            $p1->getPet()->getName() . ' wanted to date ' . $p2->getPet()->getName() . ', but ' . $p2->getPet()->getName() . ' revealed that they don\'t actually like hanging out with ' . $p1->getPet()->getName() . '! They are no longer friends :\'(',
             'icons/activity-logs/breakup'
         );
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromFriendsToMates(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromFriendsToMates(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -347,10 +331,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::Mate);
                 $p2->setCurrentRelationship(RelationshipEnum::Mate);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wants to date ' . $p2->getPet()->getName() . '! ' . $p2->getPet()->getName() . ' feels the same way! The two are now dating! <3',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wants to date ' . $p2->getPet()->getName() . '! ' . $p2->getPet()->getName() . ' feels the same way! The two are now dating! <3',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wants to date ' . $p2->getPet()->getName() . '! ' . $p2->getPet()->getName() . ' feels the same way! The two are now dating! <3',
                     'icons/activity-logs/friend-cute'
                 );
 
@@ -360,10 +344,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromBFFsToMates(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromBFFsToMates(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -386,10 +370,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::Mate);
                 $p2->setCurrentRelationship(RelationshipEnum::Mate);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wants to date ' . $p2->getPet()->getName() . '! ' . $p2->getPet()->getName() . ' feels the same way! The two are now dating! <3',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wants to date ' . $p2->getPet()->getName() . '! ' . $p2->getPet()->getName() . ' feels the same way! The two are now dating! <3',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wants to date ' . $p2->getPet()->getName() . '! ' . $p2->getPet()->getName() . ' feels the same way! The two are now dating! <3',
                     'icons/activity-logs/friend-cute'
                 );
 
@@ -399,13 +383,13 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
     private function hangOutPrivatelySuggestingRelationshipDowngradeWithChanceForDrama(
         PetRelationship $p1, PetRelationship $p2,
         int $chanceP1ChangesMind, int $chanceP2ChangesMind
-    ): array
+    ): PetActivityLog
     {
         $downgradeDescription = [
             RelationshipEnum::Dislike->value => 'break up entirely',
@@ -460,10 +444,10 @@ class RelationshipChangeService
             $p2->setCurrentRelationship(RelationshipEnum::BrokeUp);
         }
 
-        [ $p1Log, $p2Log ] = self::createLogs(
+        [ $p1Log, $p2Log ] = self::createLog(
             $this->em,
-            $p1->getPet(), $message,
-            $p2->getPet(), $message
+            [ $p1->getPet(), $p2->getPet() ],
+            $message
         );
 
         $p1Log->addTags(PetActivityLogTagHelpers::findByNames($this->em, $tags));
@@ -474,7 +458,7 @@ class RelationshipChangeService
 
     private function determineWhoChangesTheirMind(
         PetRelationship $p1, PetRelationship $p2, int $chanceP1ChangesMind, int $chanceP2ChangesMind
-    ): array
+    ): PetActivityLog
     {
         $p1IsFriendOfTheWorld = $p1->getPet()->hasMerit(MeritEnum::FRIEND_OF_THE_WORLD);
         $p2IsFriendOfTheWorld = $p2->getPet()->hasMerit(MeritEnum::FRIEND_OF_THE_WORLD);
@@ -510,7 +494,7 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
     private function hangOutPrivatelySuggestingRelationshipUpgradeWithChanceForDrama(
@@ -518,7 +502,7 @@ class RelationshipChangeService
         PetRelationship $p2,
         int $chanceP1ChangesMind,
         int $chanceP2ChangesMind
-    ): array
+    ): PetActivityLog
     {
         $upgradeDescription = [
             RelationshipEnum::Dislike->value => 'break up',
@@ -591,10 +575,10 @@ class RelationshipChangeService
             $p2->setCurrentRelationship(RelationshipEnum::BrokeUp);
         }
 
-        [ $p1Log, $p2Log ] = self::createLogs(
+        [ $p1Log, $p2Log ] = self::createLog(
             $this->em,
-            $p1->getPet(), $message,
-            $p2->getPet(), $message,
+            [ $p1->getPet(), $p2->getPet() ],
+            $message,
             $icon
         );
 
@@ -605,10 +589,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromFriendsToDisliked(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromFriendsToDisliked(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -616,10 +600,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::Dislike);
                 $p2->setCurrentRelationship(RelationshipEnum::Dislike);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! The feeling is mutual! They are no longer friends >:(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s nonsense! The feeling is mutual! They are no longer friends >:('
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! The feeling is mutual! They are no longer friends >:('
                 );
 
             case RelationshipEnum::Friend:
@@ -634,10 +618,10 @@ class RelationshipChangeService
                     ->setCurrentRelationship(RelationshipEnum::BrokeUp)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s nonsense, and no longer wants to be friends! ' . $p2->getPet()->getName() . ' thought they had a really good friendship going... :(',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -658,10 +642,10 @@ class RelationshipChangeService
                     ->setCurrentRelationship(RelationshipEnum::BrokeUp)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s nonsense, and no longer wants to be friends! ' . $p2->getPet()->getName() . ' thought they had a really good friendship going, and had been hoping they might be something more :\'(',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -671,10 +655,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromFriendsToFriendlyRivals(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromFriendsToFriendlyRivals(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -683,10 +667,10 @@ class RelationshipChangeService
                 $p2->setCurrentRelationship(RelationshipEnum::BrokeUp);
                 $p1->setRelationshipGoal(RelationshipEnum::Dislike);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' said that they consider ' . $p2->getPet()->getName() . ' a friendly rival, but ' . $p2->getPet()->getName() . ' confessed that they\'re not really interested in hanging out at all anymore! :| The two are no longer friends...',
-                    $p2->getPet(), $p1->getPet()->getName() . ' suggested being friendly rivals; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out anymore, and said so! The two are no longer friends...'
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' said that they consider ' . $p2->getPet()->getName() . ' a friendly rival, but ' . $p2->getPet()->getName() . ' confessed that they\'re not really interested in hanging out at all anymore! :| The two are no longer friends...'
                 );
 
             case RelationshipEnum::Friend:
@@ -696,10 +680,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::FriendlyRival);
                 $p2->setCurrentRelationship(RelationshipEnum::FriendlyRival);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' said that they consider ' . $p2->getPet()->getName() . ' a friendly rival; ' . $p2->getPet()->getName() . ' feels the same way! Let the rivalry begin!! >:)',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said that they consider ' . $p2->getPet()->getName() . ' a friendly rival; ' . $p2->getPet()->getName() . ' feels the same way! Let the rivalry begin!! >:)',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' said that they consider ' . $p2->getPet()->getName() . ' a friendly rival; ' . $p2->getPet()->getName() . ' feels the same way! Let the rivalry begin!! >:)',
                     'icons/activity-logs/friend'
                 );
 
@@ -718,10 +702,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelySuggestingRelationshipChangeAsBFFs(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelySuggestingRelationshipChangeAsBFFs(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p1->getRelationshipGoal())
         {
@@ -746,10 +730,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromBFFsToFriends(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromBFFsToFriends(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -764,10 +748,10 @@ class RelationshipChangeService
                     ->setRelationshipGoal(RelationshipEnum::Dislike)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to just be friends; ' . $p2->getPet()->getName() . ' has had enough of ' . $p1->getPet()->getName() . '\'s nonsense, and breaks up entirely! :(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to just be friends; ' . $p2->getPet()->getName() . ' has had enough of ' . $p1->getPet()->getName() . '\'s nonsense, and breaks up entirely! >:(',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to just be friends; ' . $p2->getPet()->getName() . ' has had enough of ' . $p1->getPet()->getName() . '\'s nonsense, and breaks up entirely! :(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -778,10 +762,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::Friend);
                 $p2->setCurrentRelationship(RelationshipEnum::Friend);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wants a little more time to theirself; ' . $p2->getPet()->getName() . ' feels the same way. The two are now friends, instead of BFFs.',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wants a little more time to theirself; ' . $p2->getPet()->getName() . ' feels the same way. The two are now friends, instead of BFFs.'
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wants a little more time to theirself; ' . $p2->getPet()->getName() . ' feels the same way. The two are now friends, instead of BFFs.'
                 );
 
             case RelationshipEnum::BFF:
@@ -797,10 +781,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromBFFsToFriendlyRivals(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromBFFsToFriendlyRivals(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -815,10 +799,10 @@ class RelationshipChangeService
                     ->setRelationshipGoal(RelationshipEnum::Dislike)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to stop being BFFs, and just be Friendly Rivals; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to stop being BFFs, and just be Friendly Rivals; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! >:('
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to stop being BFFs, and just be Friendly Rivals; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :('
                 );
 
             case RelationshipEnum::FriendlyRival:
@@ -826,10 +810,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::FriendlyRival);
                 $p2->setCurrentRelationship(RelationshipEnum::FriendlyRival);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to turn their friendship with ' . $p2->getPet()->getName() . ' into a Friendly Rivalry; ' . $p2->getPet()->getName() . ' actually feels the same way! BRING IT ON! >:)',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to turn their friendship with ' . $p2->getPet()->getName() . ' into a Friendly Rivalry; ' . $p2->getPet()->getName() . ' actually feels the same way! BRING IT ON! >:)',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to turn their friendship with ' . $p2->getPet()->getName() . ' into a Friendly Rivalry; ' . $p2->getPet()->getName() . ' actually feels the same way! BRING IT ON! >:)',
                     'icons/activity-logs/friend'
                 );
 
@@ -849,10 +833,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromBFFsToFWBs(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromBFFsToFWBs(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -861,10 +845,10 @@ class RelationshipChangeService
                 $p2->setCurrentRelationship(RelationshipEnum::BrokeUp);
                 $p1->setRelationshipGoal(RelationshipEnum::Dislike);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' said that they want to be FWBs with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' revealed that they don\'t actually like hanging out with ' . $p1->getPet()->getName() . '! They are no longer friends :|',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said that they want to be FWBs with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' revealed that they don\'t actually like hanging out with ' . $p1->getPet()->getName() . '! They are no longer friends :|'
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' said that they want to be FWBs with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' revealed that they don\'t actually like hanging out with ' . $p1->getPet()->getName() . '! They are no longer friends :|'
                 );
 
             case RelationshipEnum::FriendlyRival:
@@ -880,10 +864,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::FWB);
                 $p2->setCurrentRelationship(RelationshipEnum::FWB);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' said that they\'d like to be FWBs with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' feels the same way ' . $this->loveService->sexyTimesEmoji($p1->getPet(), $p2->getPet()),
-                    $p2->getPet(), $p1->getPet()->getName() . ' said that they\'d like to be FWBs with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' feels the same way ' . $this->loveService->sexyTimesEmoji($p1->getPet(), $p2->getPet()),
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' said that they\'d like to be FWBs with ' . $p2->getPet()->getName() . '; ' . $p2->getPet()->getName() . ' feels the same way ' . $this->loveService->sexyTimesEmoji($p1->getPet(), $p2->getPet()),
                     'icons/activity-logs/friend-cute'
                 );
 
@@ -896,10 +880,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromBFFsToDisliked(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromBFFsToDisliked(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -907,10 +891,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::Dislike);
                 $p2->setCurrentRelationship(RelationshipEnum::Dislike);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! The feeling is mutual! They are no longer friends >:(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s nonsense! The feeling is mutual! They are no longer friends >:('
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! The feeling is mutual! They are no longer friends >:('
                 );
 
             case RelationshipEnum::Friend:
@@ -926,10 +910,10 @@ class RelationshipChangeService
                     ->setCurrentRelationship(RelationshipEnum::BrokeUp)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s nonsense, and no longer wants to be BFFs, or even friends at all! To be honest, ' . $p2->getPet()->getName() . ' felt the whole BFF thing was a bit much, anyway >:('
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:('
                 );
 
             case RelationshipEnum::BFF:
@@ -945,10 +929,10 @@ class RelationshipChangeService
                     ->setCurrentRelationship(RelationshipEnum::BrokeUp)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s nonsense, and no longer wants to be BFFs, or even friends at all! ' . $p2->getPet()->getName() . ' thought they had a really good friendship going... :(',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -964,10 +948,10 @@ class RelationshipChangeService
                     ->setCurrentRelationship(RelationshipEnum::BrokeUp)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s nonsense, and no longer wants to be BFFs, or friends at all! ' . $p2->getPet()->getName() . ' thought they had a really good friendship going, and had been hoping they might be something more :\'('
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:('
                 );
 
             default:
@@ -976,10 +960,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelySuggestingRelationshipChangeAsFWBs(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelySuggestingRelationshipChangeAsFWBs(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p1->getRelationshipGoal())
         {
@@ -1007,10 +991,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromFWBsToMates(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromFWBsToMates(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -1031,10 +1015,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::Mate);
                 $p2->setCurrentRelationship(RelationshipEnum::Mate);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wants to date ' . $p2->getPet()->getName() . '! ' . $p2->getPet()->getName() . ' feels the same way! The two are now dating! <3',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wants to date ' . $p2->getPet()->getName() . '! ' . $p2->getPet()->getName() . ' feels the same way! The two are now dating! <3',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wants to date ' . $p2->getPet()->getName() . '! ' . $p2->getPet()->getName() . ' feels the same way! The two are now dating! <3',
                     'icons/activity-logs/friend-cute'
                 );
 
@@ -1044,10 +1028,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromFWBsToBFFs(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromFWBsToBFFs(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -1062,10 +1046,10 @@ class RelationshipChangeService
                     ->setRelationshipGoal(RelationshipEnum::Dislike)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to stop being intimate, and just be BFFs; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to stop being intimate, and just be BFFs; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! >:(',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to stop being intimate, and just be BFFs; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -1079,10 +1063,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::BFF);
                 $p2->setCurrentRelationship(RelationshipEnum::BFF);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to stop being intimate, and just be BFFs; ' . $p2->getPet()->getName() . ' actually feels the same way! It\'s a difficult transition, but they\'re both committed to making it work! :)',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to stop being intimate, and just be BFFs; ' . $p2->getPet()->getName() . ' actually feels the same way! It\'s a difficult transition, but they\'re both committed to making it work! :)',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to stop being intimate, and just be BFFs; ' . $p2->getPet()->getName() . ' actually feels the same way! It\'s a difficult transition, but they\'re both committed to making it work! :)',
                     'icons/activity-logs/friend'
                 );
 
@@ -1098,10 +1082,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromFWBsToFriends(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromFWBsToFriends(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -1116,10 +1100,10 @@ class RelationshipChangeService
                     ->setRelationshipGoal(RelationshipEnum::Dislike)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to stop being intimate, and just be Friends; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to stop being intimate, and just be Friends; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! >:('
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to stop being intimate, and just be Friends; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :('
                 );
 
             case RelationshipEnum::FriendlyRival:
@@ -1129,10 +1113,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::Friend);
                 $p2->setCurrentRelationship(RelationshipEnum::Friend);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to stop being intimate, and just be Friends; ' . $p2->getPet()->getName() . ' actually feels the same way! It\'s a difficult transition, but they\'re both committed to making it work!',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to stop being intimate, and just be Friends; ' . $p2->getPet()->getName() . ' actually feels the same way! It\'s a difficult transition, but they\'re both committed to making it work!',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to stop being intimate, and just be Friends; ' . $p2->getPet()->getName() . ' actually feels the same way! It\'s a difficult transition, but they\'re both committed to making it work!',
                     'icons/activity-logs/friend'
                 );
 
@@ -1151,10 +1135,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromFWBsToFriendlyRivals(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromFWBsToFriendlyRivals(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -1169,10 +1153,10 @@ class RelationshipChangeService
                     ->setRelationshipGoal(RelationshipEnum::Dislike)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to stop being intimate, and just be Friendly Rivals; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to stop being intimate, and just be Friendly Rivals; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! >:(',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to stop being intimate, and just be Friendly Rivals; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -1180,10 +1164,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::FriendlyRival);
                 $p2->setCurrentRelationship(RelationshipEnum::FriendlyRival);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to stop being intimate, and just be Friendly Rivals; unexpectedly, ' . $p2->getPet()->getName() . ' actually feels the same way! BRING IT ON! >:)',
-                    $p2->getPet(), 'Unexpectedly, ' . $p1->getPet()->getName() . ' wanted to stop being intimate, and just be Friendly Rivals; ' . $p2->getPet()->getName() . ' actually feels the same way! BRING IT ON! >:)',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to stop being intimate, and just be Friendly Rivals; unexpectedly, ' . $p2->getPet()->getName() . ' actually feels the same way! BRING IT ON! >:)',
                     'icons/activity-logs/friend'
                 );
 
@@ -1205,10 +1189,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromFWBsToDisliked(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromFWBsToDisliked(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -1216,10 +1200,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::Dislike);
                 $p2->setCurrentRelationship(RelationshipEnum::Dislike);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! The feeling is mutual! They are no longer friends >:(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s nonsense! The feeling is mutual! They are no longer friends >:('
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! The feeling is mutual! They are no longer friends >:('
                 );
 
             case RelationshipEnum::FriendlyRival:
@@ -1248,10 +1232,10 @@ class RelationshipChangeService
                     ->setCurrentRelationship(RelationshipEnum::BrokeUp)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s nonsense, and no longer wants to be FWBs, or friends at all! ' . $p2->getPet()->getName() . ' thought they had a really good friendship going, and had been hoping they might be something more :\'(',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -1261,10 +1245,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelySuggestingRelationshipChangeAsMates(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelySuggestingRelationshipChangeAsMates(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p1->getRelationshipGoal())
         {
@@ -1292,10 +1276,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromMatesToFriendlyRivals(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromMatesToFriendlyRivals(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -1310,10 +1294,10 @@ class RelationshipChangeService
                     ->setRelationshipGoal(RelationshipEnum::Dislike)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to just be Friendly Rivals; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to just be Friendly Rivals; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! >:(',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to just be Friendly Rivals; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -1321,10 +1305,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::FriendlyRival);
                 $p2->setCurrentRelationship(RelationshipEnum::FriendlyRival);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to just be Friendly Rivals; unexpectedly, ' . $p2->getPet()->getName() . ' actually feels the same way! Okay, then! BRING IT ON! >:)',
-                    $p2->getPet(), 'Unexpectedly, ' . $p1->getPet()->getName() . ' wanted to just be Friendly Rivals; ' . $p2->getPet()->getName() . ' actually feels the same way! Okay, then! BRING IT ON! >:)',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to just be Friendly Rivals; unexpectedly, ' . $p2->getPet()->getName() . ' actually feels the same way! Okay, then! BRING IT ON! >:)',
                     'icons/activity-logs/friend'
                 );
 
@@ -1346,10 +1330,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromMatesToBFFs(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromMatesToBFFs(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -1364,10 +1348,10 @@ class RelationshipChangeService
                     ->setRelationshipGoal(RelationshipEnum::Dislike)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to just be BFFs; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :\'(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to just be BFFs; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! >:(',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to just be BFFs; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :\'(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -1382,10 +1366,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::BFF);
                 $p2->setCurrentRelationship(RelationshipEnum::BFF);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to just be BFFs; ' . $p2->getPet()->getName() . ' actually feels the same way! It\'s a difficult transition, but they\'re both committed to making it work! :)',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to just be BFFs; ' . $p2->getPet()->getName() . ' actually feels the same way! It\'s a difficult transition, but they\'re both committed to making it work! :)',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to just be BFFs; ' . $p2->getPet()->getName() . ' actually feels the same way! It\'s a difficult transition, but they\'re both committed to making it work! :)',
                     'icons/activity-logs/friend'
                 );
 
@@ -1401,10 +1385,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromMatesToFWBs(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromMatesToFWBs(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -1419,10 +1403,10 @@ class RelationshipChangeService
                     ->setRelationshipGoal(RelationshipEnum::Dislike)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to just be FWBs; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :\'(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to just be FWBs; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! >:(',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to just be FWBs; ' . $p2->getPet()->getName() . ' doesn\'t actually want to hang out at all anymore, and breaks up entirely! :\'(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -1439,10 +1423,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::FWB);
                 $p2->setCurrentRelationship(RelationshipEnum::FWB);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to just be FWBs; unexpectedly, ' . $p2->getPet()->getName() . ' actually feels the same way!' . $this->loveService->sexyTimesEmoji($p1->getPet(), $p2->getPet()),
-                    $p2->getPet(), 'Unexpectedly, ' . $p1->getPet()->getName() . ' wanted to just be FWBs; ' . $p2->getPet()->getName() . ' actually feels the same way!' . $this->loveService->sexyTimesEmoji($p1->getPet(), $p2->getPet()),
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to just be FWBs; unexpectedly, ' . $p2->getPet()->getName() . ' actually feels the same way!' . $this->loveService->sexyTimesEmoji($p1->getPet(), $p2->getPet()),
                     'icons/activity-logs/friend-cute'
                 );
 
@@ -1455,10 +1439,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromMatesToFriends(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromMatesToFriends(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -1473,10 +1457,10 @@ class RelationshipChangeService
                     ->setRelationshipGoal(RelationshipEnum::Dislike)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to just be friends; ' . $p2->getPet()->getName() . ' has had enough of ' . $p1->getPet()->getName() . '\'s nonsense, and breaks up entirely! :\'(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to just be friends; ' . $p2->getPet()->getName() . ' has had enough of ' . $p1->getPet()->getName() . '\'s nonsense, and breaks up entirely! >:(',
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to just be friends; ' . $p2->getPet()->getName() . ' has had enough of ' . $p1->getPet()->getName() . '\'s nonsense, and breaks up entirely! :\'(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -1486,10 +1470,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::Friend);
                 $p2->setCurrentRelationship(RelationshipEnum::Friend);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' wanted to just be friends; after talking for a bit, ' . $p2->getPet()->getName() . ' agrees that that\'d be best... :(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' wanted to just be friends; after talking for a bit, ' . $p2->getPet()->getName() . ' agrees that that\'d be best... :('
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' wanted to just be friends; after talking for a bit, ' . $p2->getPet()->getName() . ' agrees that that\'d be best... :('
                 );
 
             case RelationshipEnum::FWB:
@@ -1505,10 +1489,10 @@ class RelationshipChangeService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      * @throws EnumInvalidValueException
      */
-    private function hangOutPrivatelyFromMatesToDisliked(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyFromMatesToDisliked(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         switch($p2->getRelationshipGoal())
         {
@@ -1516,10 +1500,10 @@ class RelationshipChangeService
                 $p1->setCurrentRelationship(RelationshipEnum::Dislike);
                 $p2->setCurrentRelationship(RelationshipEnum::Dislike);
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' doesn\'t like ' . $p2->getPet()->getName() . ' anymore. The feeling is mutual! They\'re breaking up! >:(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said they don\'t like ' . $p2->getPet()->getName() . ' anymore. The feeling is mutual! They\'re breaking up! >:('
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' doesn\'t like ' . $p2->getPet()->getName() . ' anymore. The feeling is mutual! They\'re breaking up! >:('
                 );
 
             case RelationshipEnum::Friend:
@@ -1535,10 +1519,10 @@ class RelationshipChangeService
                     ->setCurrentRelationship(RelationshipEnum::BrokeUp)
                 ;
 
-                return self::createLogs(
+                return self::createLog(
                     $this->em,
-                    $p1->getPet(), $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
-                    $p2->getPet(), $p1->getPet()->getName() . ' said they\'re tired of ' . $p2->getPet()->getName() . '\'s nonsense, and wants to break up! To be honest, ' . $p2->getPet()->getName() . ' felt the whole dating thing was a bit much, anyway >:('
+                    [ $p1->getPet(), $p2->getPet() ],
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:('
                 );
 
             case RelationshipEnum::BFF:

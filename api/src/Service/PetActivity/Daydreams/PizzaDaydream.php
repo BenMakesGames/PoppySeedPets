@@ -69,7 +69,7 @@ class PizzaDaydream
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Dream ]))
             ->setIcon('icons/status-effect/daydream-pizza')
             ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
-            ->setChanges($changes->compare($pet));
+            ->setChanges($pet, $changes->compare($pet));
 
         return $log;
     }
@@ -90,7 +90,13 @@ class PizzaDaydream
         if($pet->getOwner()->getId() !== $otherPet->getOwner()->getId())
             $this->transactionService->spendMoney($pet->getOwner(), 2, $pet->getName() . ' tipped a pizza delivery pet in a daydream... which was also apparently real?!?', true);
 
-        $petLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, ActivityHelpers::PetName($pet) . ' daydreamed they ordered a pizza, and ' . ActivityHelpers::PetName($otherPet) . ' delivered it to them! ' . ActivityHelpers::PetName($pet) . ' tipped 2~~m~~, and when they snapped back to reality, found they had a Pizza Box!');
+        $petLog = PetActivityLogFactory::createUnreadGroupLog(
+            $this->em,
+            [ $pet, $otherPet ],
+            ActivityHelpers::PetName($pet) . ' daydreamed they ordered a pizza, and ' . ActivityHelpers::PetName($otherPet) . ' delivered it to them! ' . ActivityHelpers::PetName($pet) . ' tipped 2~~m~~, and when they snapped back to reality, found they had a Pizza Box! (Meanwhile, ' . ActivityHelpers::PetName($otherPet) . ' dreamed they delivered a pizza, and woke up holding the 2~~m~~!)'
+        )
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Dream ]))
+        ;
 
         $this->inventoryService->petCollectsItem('Pizza Box', $pet, $pet->getName() . ' had this delivered to them in a daydream!', $petLog);
 
@@ -98,19 +104,7 @@ class PizzaDaydream
 
         // do the stuff for the daydreamed-about pet:
         if($pet->getOwner()->getId() !== $otherPet->getOwner()->getId())
-        {
             $this->transactionService->getMoney($otherPet->getOwner(), 2, $otherPet->getName() . ' received a tip for delivering a pizza in a dream... which was also apparently real?!?');
-
-            PetActivityLogFactory::createUnreadLog($this->em, $otherPet, ActivityHelpers::PetName($otherPet) . ' dreamed they delivered a pizza to ' . ActivityHelpers::PetName($pet) . ', who tipped them 2~~m~~. When they woke up, they were holding the 2~~m~~!')
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Dream ]))
-            ;
-        }
-        else
-        {
-            PetActivityLogFactory::createReadLog($this->em, $otherPet, ActivityHelpers::PetName($otherPet) . ' dreamed they delivered a pizza to ' . ActivityHelpers::PetName($pet) . ', who tipped them 2~~m~~. When they woke up, they were holding the 2~~m~~!')
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Dream ]))
-            ;
-        }
 
         return $petLog;
     }

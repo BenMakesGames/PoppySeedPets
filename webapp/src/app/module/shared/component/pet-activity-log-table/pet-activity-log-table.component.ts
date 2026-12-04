@@ -12,6 +12,7 @@ import {PetActivitySerializationGroup} from "../../../../model/pet-activity-logs
 import { MarkdownModule } from "ngx-markdown";
 import { PetChangesComponent } from "../pet-changes/pet-changes.component";
 import { CommonModule } from "@angular/common";
+import { PetChangesInLogPipe } from "../../pipe/pet-changes-in-log.pipe";
 
 @Component({
     selector: 'app-pet-activity-log-table',
@@ -19,12 +20,16 @@ import { CommonModule } from "@angular/common";
     imports: [
         MarkdownModule,
         PetChangesComponent,
-        CommonModule
+        CommonModule,
+        PetChangesInLogPipe,
     ],
     styleUrls: ['./pet-activity-log-table.component.scss']
 })
 export class PetActivityLogTableComponent {
 
   @Input() logs: PetActivitySerializationGroup[];
+
+  /** the pet whose logs these are; logs can involve several pets, but only this pet's changes are shown */
+  @Input({ required: true }) petId: number;
 
 }

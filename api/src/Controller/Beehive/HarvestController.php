@@ -271,7 +271,7 @@ class HarvestController
 
         $activityLog
             ->addInterestingness(PetActivityLogInterestingness::PlayerActionResponse)
-            ->setChanges($changes->compare($helper))
+            ->setChanges($helper, $changes->compare($helper))
             ->addTags(PetActivityLogTagHelpers::findByNames($em, [ PetActivityLogTagEnum::Add_on_Assistance, PetActivityLogTagEnum::Beehive ]))
         ;
     }

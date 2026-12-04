@@ -15,6 +15,7 @@ import { ActivatedRoute, ParamMap, Router } from "@angular/router";
 import {QueryStringService} from "../../../../service/query-string.service";
 import { ActivityLogTagSerializationGroup } from "../../../../model/activity-log-tag.serialization-group";
 import { ReenactmentDialog } from "../../dialogs/reenactment/reenactment.dialog";
+import { PetActivityLogPetSerializationGroup } from "../../../../model/pet-activity-logs/pet-activity.serialization-group";
 import { MatDialog } from "@angular/material/dialog";
 import { MyAccountSerializationGroup } from "../../../../model/my-account/my-account.serialization-group";
 import { UserDataService } from "../../../../service/user-data.service";
@@ -81,7 +82,12 @@ export class PetLogsComponent implements OnInit, OnDestroy {
     ReenactmentDialog.open(
       this.matDialog,
       [
-        { pet: log.pet, tool: log.equippedItem, tags: log.tags, createdItems: log.createdItems, caption: log.entry }
+        {
+          pets: log.pets.map((p: PetActivityLogPetSerializationGroup) => ({ pet: p.pet, tool: p.equippedItem })),
+          tags: log.tags,
+          createdItems: log.createdItems,
+          caption: log.entry
+        }
       ],
       0
     );

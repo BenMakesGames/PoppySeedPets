@@ -33,7 +33,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use App\Enum\PetActivityLogTagEnum;
 use App\Functions\ArrayFunctions;
 use App\Service\WeatherService;
-use App\Model\MultiPetActivityLogHelper;
 
 class GardeningClubService
 {
@@ -127,14 +126,14 @@ class GardeningClubService
         ;
 
         if($group->getProgress() >= 100)
-            $activityLogsPerPet = $this->collectHarvest($group);
+            $activityLog = $this->collectHarvest($group);
         else
-            $activityLogsPerPet = $this->rng->rngNextFromArray($activities)($group);
+            $activityLog = $this->rng->rngNextFromArray($activities)($group);
 
         foreach($group->getMembers() as $pet)
         {
-            $this->petExperienceService->gainExp($pet, $expGainPerPet[$pet->getId()], [ PetSkillEnum::Nature ], $activityLogsPerPet[$pet->getId()]);
-            $activityLogsPerPet[$pet->getId()]->setChanges($petChanges[$pet->getId()]->compare($pet));
+            $this->petExperienceService->gainExp($pet, $expGainPerPet[$pet->getId()], [ PetSkillEnum::Nature ], $activityLog);
+            $activityLog->setChanges($pet, $petChanges[$pet->getId()]->compare($pet));
         }
 
         $this->petRelationshipService->groupGathering(
@@ -150,13 +149,8 @@ class GardeningClubService
         $group->setLastMetOn();
     }
 
-    /**
-     * @return PetActivityLog[]
-     */
-    public function collectHarvest(PetGroup $group): array
+    public function collectHarvest(PetGroup $group): PetActivityLog
     {
-        $activityLogsPerPet = [];
-
         $groupSize = count($group->getMembers());
         $contributedSkill = $group->getSkillRollTotal() / $groupSize;
 
@@ -201,66 +195,48 @@ class GardeningClubService
 
         $message = $group->getName() . ' harvested ' . $productsList . '!';
 
-        $groupLogHelper = new MultiPetActivityLogHelper($this->em, $message);
+        $members = $group->getMembers()->toArray();
 
-        foreach($group->getMembers() as $member)
+        $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, $message)
+            ->setIcon(self::ActivityIcon)
+            ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Group_Hangout, PetActivityLogTagEnum::Gardening_Club ]))
+        ;
+
+        foreach($members as $member)
         {
             $member->increaseEsteem($this->rng->rngNextInt(8, 12));
 
-            $activityLog = $groupLogHelper->createGroupLog($member)
-                ->setIcon(self::ActivityIcon)
-                ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Group_Hangout, PetActivityLogTagEnum::Gardening_Club ]))
-            ;
-
             foreach($products as $product)
                 $this->inventoryService->petCollectsItem($product, $member, $group->getName() . ' grew this!', $activityLog);
-
-
-            $activityLogsPerPet[$member->getId()] = $activityLog;
         }
 
-        return $activityLogsPerPet;
+        return $activityLog;
     }
 
-    /**
-     * @return PetActivityLog[]
-     */
-    public function doWatering(PetGroup $group): array
+    public function doWatering(PetGroup $group): PetActivityLog
     {
-        $activityLogsPerPet = [];
+        $members = $group->getMembers()->toArray();
 
-        foreach($group->getMembers() as $member)
+        $niceDay = $this->rng->rngNextInt(1, 3) !== 1;
+
+        if($niceDay)
         {
-            if($this->rng->rngNextInt(1, 3) == 1)
-                $extra = 'Nothing really happened...';
-            else
-            {
-                $extra = 'It was a nice day out!';
+            foreach($members as $member)
                 $member->increaseEsteem($this->rng->rngNextInt(2, 4));
-            }
-
-            $message = ActivityHelpers::PetName($member) . ' watered plants with ' . $group->getName() . '. ' . $extra;
-
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $member, $message)
-                ->setIcon(self::ActivityIcon)
-                ->addInterestingness(PetActivityLogInterestingness::HoHum)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Group_Hangout, PetActivityLogTagEnum::Gardening_Club ]))
-            ;
-
-
-            $activityLogsPerPet[$member->getId()] = $activityLog;
         }
 
-        return $activityLogsPerPet;
+        $message = ActivityHelpers::PetNames($members) . ' watered plants with ' . $group->getName() . '. ' . ($niceDay ? 'It was a nice day out!' : 'Nothing really happened...');
+
+        return PetActivityLogFactory::createUnreadGroupLog($this->em, $members, $message)
+            ->setIcon(self::ActivityIcon)
+            ->addInterestingness(PetActivityLogInterestingness::HoHum)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Group_Hangout, PetActivityLogTagEnum::Gardening_Club ]))
+        ;
     }
 
-    /**
-     * @return PetActivityLog[]
-     */
-    public function doWeeding(PetGroup $group): array
+    public function doWeeding(PetGroup $group): PetActivityLog
     {
-        $activityLogsPerPet = [];
 
         $weedingRewards =
             [
@@ -279,7 +255,15 @@ class GardeningClubService
                 'Gold Ore',
             ];
 
-        foreach($group->getMembers() as $member)
+        $members = $group->getMembers()->toArray();
+
+        $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, ActivityHelpers::PetNames($members) . ' did some weeding with ' . $group->getName() . '.')
+            ->setIcon(self::ActivityIcon)
+            ->addInterestingness(PetActivityLogInterestingness::HoHum)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Group_Hangout, PetActivityLogTagEnum::Gardening_Club ]))
+        ;
+
+        foreach($members as $member)
         {
             $roll = $this->rollWeedingSkill($member);
 
@@ -307,48 +291,32 @@ class GardeningClubService
                     $luckyMessage = ' They also found ' . $extraItem->getNameWithArticle() . '! (OMG!)';
                 }
 
-                $message = ActivityHelpers::PetName($member) . ' did some weeding with ' . $group->getName() . '. They managed to find ' . $item->getNameWithArticle() . ' while weeding!' . $luckyMessage;
-
-                $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $member, $message)
-                    ->addInterestingness($lucky ? PetActivityLogInterestingness::ActivityUsingMerit : PetActivityLogInterestingness::HoHum)
-                    ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Group_Hangout, PetActivityLogTagEnum::Gardening_Club ]))
-                ;
+                $activityLog->appendEntry(ActivityHelpers::PetName($member) . ' managed to find ' . $item->getNameWithArticle() . ' while weeding!' . $luckyMessage);
 
                 if($lucky)
-                    $activityLog->addTag(PetActivityLogTagHelpers::findOneByName($this->em, PetActivityLogTagEnum::Lucky));
+                {
+                    $activityLog
+                        ->addInterestingness(PetActivityLogInterestingness::ActivityUsingMerit)
+                        ->addTag(PetActivityLogTagHelpers::findOneByName($this->em, PetActivityLogTagEnum::Lucky))
+                    ;
+                }
 
                 $this->inventoryService->petCollectsItem($item, $member, $member->getName() . ' found this while weeding!', $activityLog);
 
                 if($extraItem)
                     $this->inventoryService->petCollectsItem($extraItem, $member, $member->getName() . ' found this while weeding!' . ($lucky ? ' (Lucky~!)' : ''), $activityLog);
-
             }
             else if($roll < 10)
             {
-                $message = ActivityHelpers::PetName($member) . ' did some weeding with ' . $group->getName() . '. It was really tough!';
-
-                $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $member, $message)
-                    ->addInterestingness(PetActivityLogInterestingness::HoHum)
-                    ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Group_Hangout, PetActivityLogTagEnum::Gardening_Club ]))
-                ;
+                $activityLog->appendEntry('It was really tough for ' . ActivityHelpers::PetName($member) . '!');
             }
             else
             {
                 $member->increaseEsteem($this->rng->rngNextInt(2, 4));
-
-                $message = ActivityHelpers::PetName($member) . ' did some weeding with ' . $group->getName() . '.';
-
-                $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $member, $message)
-                    ->addInterestingness(PetActivityLogInterestingness::HoHum)
-                    ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Group_Hangout, PetActivityLogTagEnum::Gardening_Club ]))
-                ;
             }
-
-            $activityLog->setIcon(self::ActivityIcon);
-            $activityLogsPerPet[$member->getId()] = $activityLog;
         }
 
-        return $activityLogsPerPet;
+        return $activityLog;
     }
 
     private function rollWeedingSkill(Pet $pet): int
@@ -364,24 +332,19 @@ class GardeningClubService
         return $this->rng->rngNextInt(1, 10 + $total);
     }
 
-    /**
-     * @return PetActivityLog[]
-     */
-    public function doComposting(PetGroup $group): array
+    public function doComposting(PetGroup $group): PetActivityLog
     {
-        $activityLogsPerPet = [];
+        $members = $group->getMembers()->toArray();
 
-        foreach($group->getMembers() as $member)
+        $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, ActivityHelpers::PetNames($members) . ' created compost with ' . $group->getName() . '.')
+            ->addInterestingness(PetActivityLogInterestingness::HoHum)
+            ->setIcon(self::ActivityIcon)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Group_Hangout, PetActivityLogTagEnum::Gardening_Club ]))
+        ;
+
+        foreach($members as $member)
         {
             $roll = $this->rng->rngNextInt(1, 20);
-
-            $message = ActivityHelpers::PetName($member) . ' created compost with ' . $group->getName() . '.';
-
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $member, $message)
-                ->addInterestingness(PetActivityLogInterestingness::HoHum)
-                ->setIcon(self::ActivityIcon)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Group_Hangout, PetActivityLogTagEnum::Gardening_Club ]))
-            ;
 
             if($roll >= 5)
             {
@@ -417,12 +380,9 @@ class GardeningClubService
                 else
                     $activityLog->appendEntry($member->getName() . ' made an extra ' . $fertilizer . ', and brought it home.');
 
-
             }
-
-            $activityLogsPerPet[$member->getId()] = $activityLog;
         }
 
-        return $activityLogsPerPet;
+        return $activityLog;
     }
 }
