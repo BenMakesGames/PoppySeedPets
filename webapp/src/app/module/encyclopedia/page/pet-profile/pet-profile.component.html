@@ -76,9 +76,9 @@
                 </div>
                 <div>
                   <markdown [data]="log.entry" />
-                  @if(log.changes)
+                  @if(log | petChangesInLog:pet.id; as changes)
                   {
-                    <app-pet-changes [changes]="log.changes" />
+                    <app-pet-changes [changes]="changes" />
                   }
                   <div>
                     @for(tag of log.tags; track tag.title)

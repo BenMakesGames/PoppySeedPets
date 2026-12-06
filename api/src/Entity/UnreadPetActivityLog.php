@@ -15,7 +15,14 @@ namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * Marks a log as unread for a particular pet (and therefore that pet's owner).
+ *
+ * A log involving several pets has one of these per pet; when delivering unread logs to a player, logs are
+ * de-duplicated (see ResponseService::findUnreadForUser()).
+ */
 #[ORM\Entity]
+#[ORM\UniqueConstraint(name: 'pet_activity_log_pet_idx', columns: ['pet_activity_log_id', 'pet_id'])]
 class UnreadPetActivityLog
 {
     #[ORM\Id]
@@ -28,7 +35,7 @@ class UnreadPetActivityLog
     #[ORM\JoinColumn(nullable: false)]
     private Pet $pet;
 
-    #[ORM\OneToOne(targetEntity: PetActivityLog::class)]
+    #[ORM\ManyToOne(targetEntity: PetActivityLog::class)]
     #[ORM\JoinColumn(nullable: false)]
     private PetActivityLog $petActivityLog;
 

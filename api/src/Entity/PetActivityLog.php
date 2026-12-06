@@ -31,10 +31,15 @@ class PetActivityLog
     /** @phpstan-ignore property.unusedType */
     private ?int $id = null;
 
-    #[Groups(["petActivityLogAndPublicPet"])]
-    #[ORM\ManyToOne(targetEntity: Pet::class)]
-    #[ORM\JoinColumn(nullable: false)]
-    private Pet $pet;
+    /**
+     * The pets that took part in this activity, along with their per-pet details (stat changes, equipped tool).
+     * Always contains at least one pet.
+     *
+     * @var Collection<int, PetActivityLogPet>
+     */
+    #[Groups(["petActivityLogs", "petActivityLogAndPublicPet"])]
+    #[ORM\OneToMany(mappedBy: 'log', targetEntity: PetActivityLogPet::class, cascade: ['persist'])]
+    private Collection $pets;
 
     #[Groups(["petActivityLogs", "petActivityLogAndPublicPet"])]
     #[ORM\Column(type: 'text')]
@@ -45,20 +50,12 @@ class PetActivityLog
     private \DateTimeImmutable $createdOn;
 
     #[Groups(["petActivityLogs", "petActivityLogAndPublicPet"])]
-    #[ORM\Column(type: 'pet_changes_summary', nullable: true)]
-    private ?PetChangesSummary $changes = null;
-
-    #[Groups(["petActivityLogs", "petActivityLogAndPublicPet"])]
     #[ORM\Column(type: 'string', length: 100)]
     private string $icon = '';
 
     #[Groups(["petActivityLogs", "petActivityLogAndPublicPet"])]
     #[ORM\Column(type: 'integer')]
     private int $interestingness = 0;
-
-    #[Groups(["petActivityLogAndPublicPet"])]
-    #[ORM\ManyToOne(targetEntity: Item::class)]
-    private ?Item $equippedItem;
 
     /**
      * @var Collection<int, PetActivityLogTag>
@@ -74,14 +71,24 @@ class PetActivityLog
     #[ORM\OneToMany(mappedBy: 'log', targetEntity: PetActivityLogItem::class, orphanRemoval: true, cascade: ['persist'])]
     private Collection $createdItems;
 
-    public function __construct(Pet $pet, string $entry)
+    /**
+     * Prefer PetActivityLogFactory, which also takes care of marking the log as unread.
+     *
+     * @param Pet[] $pets must not be empty (throws if it is)
+     */
+    public function __construct(array $pets, string $entry)
     {
-        $this->pet = $pet;
         $this->entry = $entry;
         $this->createdOn = new \DateTimeImmutable();
+        $this->pets = new ArrayCollection();
         $this->tags = new ArrayCollection();
         $this->createdItems = new ArrayCollection();
-        $this->equippedItem = $pet->getTool()?->getItem();
+
+        if(count($pets) === 0)
+            throw new \InvalidArgumentException('A pet activity log must be about at least one pet.');
+
+        foreach($pets as $pet)
+            $this->addPet($pet);
     }
 
     public function getId(): int
@@ -89,9 +96,54 @@ class PetActivityLog
         return $this->id ?? throw new \LogicException('This entity has not been persisted.');
     }
 
-    public function getPet(): Pet
+    /**
+     * @return Collection<int, PetActivityLogPet>
+     */
+    public function getPets(): Collection
     {
-        return $this->pet;
+        return $this->pets;
+    }
+
+    /**
+     * Adds a pet to this log, snapshotting its currently-equipped tool. Adding a pet that's already on the log
+     * does nothing.
+     *
+     * If you want the pet's owner to be notified about the log, use PetActivityLogFactory::addUnreadPet() instead.
+     */
+    public function addPet(Pet $pet): PetActivityLogPet
+    {
+        $existing = $this->findPetEntry($pet);
+
+        if($existing)
+            return $existing;
+
+        $logPet = new PetActivityLogPet($this, $pet);
+
+        $this->pets->add($logPet);
+
+        return $logPet;
+    }
+
+    public function hasPet(Pet $pet): bool
+    {
+        return $this->findPetEntry($pet) !== null;
+    }
+
+    private function findPetEntry(Pet $pet): ?PetActivityLogPet
+    {
+        foreach($this->pets as $logPet)
+        {
+            if($logPet->getPet() === $pet)
+                return $logPet;
+        }
+
+        return null;
+    }
+
+    public function getPetEntry(Pet $pet): PetActivityLogPet
+    {
+        return $this->findPetEntry($pet)
+            ?? throw new \LogicException('Pet #' . $pet->getId() . ' (' . $pet->getName() . ') is not part of this activity log.');
     }
 
     public function getEntry(): string
@@ -121,14 +173,17 @@ class PetActivityLog
         return $this->createdOn;
     }
 
-    public function getChanges(): ?PetChangesSummary
+    public function getChanges(Pet $pet): ?PetChangesSummary
     {
-        return $this->changes;
+        return $this->getPetEntry($pet)->getChanges();
     }
 
-    public function setChanges(?PetChangesSummary $changes): self
+    /**
+     * Record how this activity changed the given pet (which must be part of this log).
+     */
+    public function setChanges(Pet $pet, ?PetChangesSummary $changes): self
     {
-        $this->changes = $changes;
+        $this->getPetEntry($pet)->setChanges($changes);
 
         if($changes !== null && (!!$changes->level || !!$changes->affectionLevel))
             $this->addInterestingness(PetActivityLogInterestingness::LevelUp);
@@ -159,11 +214,6 @@ class PetActivityLog
             $this->interestingness = $interestingness;
 
         return $this;
-    }
-
-    public function getEquippedItem(): ?Item
-    {
-        return $this->equippedItem;
     }
 
     /**

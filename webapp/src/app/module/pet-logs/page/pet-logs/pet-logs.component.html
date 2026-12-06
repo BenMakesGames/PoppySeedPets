@@ -40,7 +40,12 @@
         {
           <div class="entry">
             <div class="pet">
-              <a [routerLink]="'/poppyopedia/pet/' + log.pet.id"><app-pet-appearance [pet]="log.pet" [showTool]="false" [showHat]="false" size="0.5in" /></a>
+              <div class="pets">
+                @for(logPet of log.pets; track logPet.pet.id)
+                {
+                  <a [routerLink]="'/poppyopedia/pet/' + logPet.pet.id" [title]="logPet.pet.name"><app-pet-appearance [pet]="logPet.pet" [showTool]="false" [showHat]="false" [size]="log.pets.length === 1 ? '0.5in' : (log.pets.length <= 4 ? '0.4in' : '0.25in')" /></a>
+                }
+              </div>
               @if(log.icon)
               {
                 <img [src]="'/assets/images/' + log.icon + '.svg'" alt="" aria-hidden="true">
@@ -48,9 +53,18 @@
             </div>
             <div>
               <markdown [data]="log.entry" />
-              @if(log.changes)
+              @for(logPet of log.pets; track logPet.pet.id)
               {
-                <app-pet-changes [changes]="log.changes" />
+                @if(logPet.changes)
+                {
+                  <div class="pet-changes">
+                    @if(log.pets.length > 1)
+                    {
+                      <span class="pet-changes-name">{{ logPet.pet.name }}:</span>
+                    }
+                    <app-pet-changes [changes]="logPet.changes" />
+                  </div>
+                }
               }
               @if(log.tags)
               {

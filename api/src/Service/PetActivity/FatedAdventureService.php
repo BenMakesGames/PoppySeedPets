@@ -94,7 +94,7 @@ class FatedAdventureService
         $pet->removeStatusEffect($fatedStatusEffect);
 
         $log
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
             ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
         ;
 

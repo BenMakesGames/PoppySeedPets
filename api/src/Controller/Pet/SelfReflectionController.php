@@ -141,26 +141,16 @@ class SelfReflectionController
             ->setCommitment(max($relationship->getCommitment(), $minimumCommitment))
         ;
 
-        PetActivityLogFactory::createUnreadLog($em, $pet, $pet->getName() . ' and ' . $friend->getName() . ' talked and made up! They are now ' . $relationshipDescriptions[$newRelationship->value] . '!')
-            ->setIcon('icons/activity-logs/friend')
-            ->addInterestingness(PetActivityLogInterestingness::PlayerActionResponse)
-        ;
-
         $otherSide
             ->setCurrentRelationship($newRelationship)
             ->setRelationshipGoal($newRelationship)
             ->setCommitment(max($otherSide->getCommitment(), $minimumCommitment))
         ;
 
-        $makeUpMessage = $pet->getName() . ' came over; they talked with ' . $friend->getName() . ', and the two made up! They are now ' . $relationshipDescriptions[$newRelationship->value] . '!';
-
-        $friendActivityLog = $pet->getOwner()->getId() === $friend->getOwner()->getId()
-            ? PetActivityLogFactory::createReadLog($em, $friend, $makeUpMessage)
-            : PetActivityLogFactory::createUnreadLog($em, $friend, $makeUpMessage);
-
-        $friendActivityLog
+        PetActivityLogFactory::createUnreadGroupLog($em, [ $pet, $friend ], $pet->getName() . ' went to talk with ' . $friend->getName() . ', and the two made up! They are now ' . $relationshipDescriptions[$newRelationship->value] . '!')
             ->setIcon('icons/activity-logs/friend')
-            ->addInterestingness(PetActivityLogInterestingness::PlayerActionResponse);
+            ->addInterestingness(PetActivityLogInterestingness::PlayerActionResponse)
+        ;
 
         $pet->increaseSelfReflectionPoint(-1);
 

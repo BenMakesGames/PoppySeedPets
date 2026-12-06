@@ -59,7 +59,7 @@
         @else if(logs.resultCount > 0)
         {
           <app-pet-logs-links [petId]="pet.id" [hasMultiplePages]="logs.pageCount > 1" [onClose]="doClose.bind(this)" />
-          <app-pet-activity-log-table [logs]="logs.results" />
+          <app-pet-activity-log-table [logs]="logs.results" [petId]="pet.id" />
           <app-pet-logs-links [petId]="pet.id" [hasMultiplePages]="logs.pageCount > 1" [onClose]="doClose.bind(this)" />
         }
         @else

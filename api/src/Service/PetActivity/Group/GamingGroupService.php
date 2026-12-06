@@ -20,6 +20,7 @@ use App\Enum\PetActivityLogInterestingness;
 use App\Enum\PetSkillEnum;
 use App\Functions\EnchantmentRepository;
 use App\Functions\GroupNameGenerator;
+use App\Functions\ActivityHelpers;
 use App\Functions\PetActivityLogFactory;
 use App\Functions\PetActivityLogTagHelpers;
 use App\Model\PetChanges;
@@ -225,38 +226,39 @@ class GamingGroupService
             $highestPerformer = array_key_last($petSkills);
         }
 
-        foreach($group->getMembers() as $member)
+        $members = $group->getMembers()->toArray();
+
+        $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, $this->formatMessage($message, ActivityHelpers::PetNames($members), $group))
+            ->setIcon(self::ActivityIcon)
+            ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', 'Gaming Group' ]))
+        ;
+
+        foreach($members as $member)
         {
-            $messageTemplate = $message;
             $petChanges = new PetChanges($member);
 
             if($member->getId() === $highestPerformer)
             {
                 if($game['type'] === self::TypeBoard)
-                    $messageTemplate .= '.. and won!';
+                    $activityLog->appendEntry(ActivityHelpers::PetName($member) . ' won!');
                 else
-                    $messageTemplate .= ' They won most of the games!';
+                    $activityLog->appendEntry(ActivityHelpers::PetName($member) . ' won most of the games!');
 
                 $member->increaseEsteem($this->rng->rngNextInt(4, 7));
             }
             else if($member->getId() === $lowestPerformer)
             {
                 if($member->getEsteem() < 0)
-                    $messageTemplate .= ' They didn\'t do very well...';
+                    $activityLog->appendEntry(ActivityHelpers::PetName($member) . ' didn\'t do very well...');
                 else
                 {
-                    $messageTemplate .= ' They didn\'t do very well, but it was still fun.';
+                    $activityLog->appendEntry(ActivityHelpers::PetName($member) . ' didn\'t do very well, but it was still fun.');
                     $member->increaseEsteem($this->rng->rngNextInt(2, 5));
                 }
             }
             else
                 $member->increaseEsteem($this->rng->rngNextInt(3, 6));
-
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $member, $this->formatMessage($messageTemplate, $member, $group))
-                ->setIcon(self::ActivityIcon)
-                ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', 'Gaming Group' ]))
-            ;
 
             if($game['exp'])
                 $this->petExperienceService->gainExp($member, 1, $game['exp'], $activityLog);
@@ -272,12 +274,12 @@ class GamingGroupService
                     $enchantment,
                     null,
                     $member,
-                    $this->formatMessage($message, $member, $group) . ' ' . $game['lootMessage'],
+                    $this->formatMessage($message, $member->getName(), $group) . ' ' . $game['lootMessage'],
                     $activityLog
                 );
             }
 
-            $activityLog->setChanges($petChanges->compare($member));
+            $activityLog->setChanges($member, $petChanges->compare($member));
         }
 
         $this->petRelationshipService->groupGathering(
@@ -293,7 +295,7 @@ class GamingGroupService
         $group->setLastMetOn();
     }
 
-    private function formatMessage(string $template, Pet $member, PetGroup $group): string
+    private function formatMessage(string $template, string $petNames, PetGroup $group): string
     {
         return str_replace(
             [
@@ -301,7 +303,7 @@ class GamingGroupService
                 '%group%',
             ],
             [
-                $member->getName(),
+                $petNames,
                 $group->getName(),
             ],
             $template

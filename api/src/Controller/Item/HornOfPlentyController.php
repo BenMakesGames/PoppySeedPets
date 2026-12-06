@@ -93,7 +93,7 @@ class HornOfPlentyController
             ->increaseEsteem(4);
 
         PetActivityLogFactory::createReadLog($em, $helperPet, ActivityHelpers::PetName($helperPet) . ' found ' . $lootDescription . ' in a Horn of Plenty.')
-            ->setChanges($changes->compare($helperPet))
+            ->setChanges($helperPet, $changes->compare($helperPet))
             ->addInterestingness(PetActivityLogInterestingness::PlayerActionResponse);
 
         if($rng->rngNextInt(2, 6) <= $numberOfTosses)

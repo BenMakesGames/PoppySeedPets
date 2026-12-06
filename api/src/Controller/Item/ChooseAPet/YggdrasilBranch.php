@@ -81,7 +81,7 @@ class YggdrasilBranch
 
         PetActivityLogFactory::createReadLog($em, $pet, "%pet:{$pet->getId()}.name% {$itemActionDescription}")
             ->addInterestingness(PetActivityLogInterestingness::PlayerActionResponse)
-            ->setChanges($petChanges->compare($pet))
+            ->setChanges($pet, $petChanges->compare($pet))
         ;
 
         $em->remove($inventory);

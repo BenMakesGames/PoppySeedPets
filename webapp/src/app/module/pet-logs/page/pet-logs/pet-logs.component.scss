@@ -17,9 +17,17 @@
     padding: 0;
   }
 
-  > a > app-pet-appearance {
-    display: block;
-    padding: 0;
+  // an activity can involve several pets (hangouts, group activities, park events...)
+  > .pets {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 1in;
+
+    > a > app-pet-appearance {
+      display: block;
+      padding: 0;
+    }
   }
 
   > .activity-log-icon {
@@ -37,6 +45,11 @@
   > .pet > img {
     display: block;
     width: 1.3333rem;
+  }
+
+  .pet-changes-name {
+    font-size: 80%;
+    margin-right: 0.25em;
   }
 
   &:nth-child(2n+1) {

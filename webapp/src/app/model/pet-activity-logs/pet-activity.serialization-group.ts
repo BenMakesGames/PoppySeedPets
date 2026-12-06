@@ -17,10 +17,19 @@ export interface PetActivitySerializationGroup
   entry: string;
   icon: string;
   createdOn: string;
-  changes?: PetChangesSerializationGroup;
   interestingness: number;
   tags: ActivityLogTagSerializationGroup[];
-  pet?: MyPetSerializationGroup;
-  equippedItem?: ToolItemSerializationGroup;
+  /**
+   * every pet that took part in the activity (absent for generic, non-pet messages). when delivered as unread
+   * activity, the player's own pets come first.
+   */
+  pets?: PetActivityLogPetSerializationGroup[];
   createdItems: { item: { name: string, image: string } }[];
+}
+
+export interface PetActivityLogPetSerializationGroup
+{
+  pet: MyPetSerializationGroup;
+  changes?: PetChangesSerializationGroup|null;
+  equippedItem?: ToolItemSerializationGroup|null;
 }

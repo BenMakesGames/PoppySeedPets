@@ -83,7 +83,7 @@ class ParkService
 
                 [ $balloon, $log ] = $this->petCollectsRandomBalloon($pet, $parkEvent->getType(), $commentExtra, $forceBalloon);
 
-                $log->setChanges($changes->compare($pet));
+                $log->setChanges($pet, $changes->compare($pet));
 
                 if($balloon)
                 {

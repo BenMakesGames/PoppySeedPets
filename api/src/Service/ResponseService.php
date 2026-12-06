@@ -15,9 +15,10 @@ namespace App\Service;
 
 use App\Entity\Item;
 use App\Entity\Pet;
+use App\Entity\PetActivityLog;
 use App\Entity\PetActivityLogItem;
+use App\Entity\PetActivityLogPet;
 use App\Entity\PetActivityLogTag;
-use App\Entity\UnreadPetActivityLog;
 use App\Entity\User;
 use App\Enum\PetActivityLogInterestingness;
 use App\Enum\SerializationGroupEnum;
@@ -107,22 +108,24 @@ class ResponseService
 
         $unreadMessages = $this->findUnreadForUser($user);
 
-        // for whatever reason, doing this results in fewer serialization deadlocks
-        $query = $this->em->createQuery('
-            DELETE FROM App\Entity\UnreadPetActivityLog l
-            WHERE l.petActivityLog IN (:messageIds)
-        ');
+        if(count($unreadMessages) > 0)
+        {
+            // only delete THIS user's unread markers: logs shared by several pets may also be unread for other
+            // players, whose pets took part in the same activity.
+            // (for whatever reason, deleting with DQL results in fewer serialization deadlocks)
+            $this->em->createQuery('
+                DELETE FROM App\Entity\UnreadPetActivityLog u
+                WHERE u.petActivityLog IN (:messageIds)
+                AND u.pet IN (
+                    SELECT p.id FROM App\Entity\Pet p WHERE p.owner = :user
+                )
+            ')
+                ->setParameter('messageIds', array_map(fn(FlashMessage $l) => $l->id, $unreadMessages))
+                ->setParameter('user', $user)
+                ->execute();
 
-        $messageIds = array_map(
-            fn(FlashMessage $l) => $l->id,
-            $unreadMessages
-        );
-
-        $query->setParameter('messageIds', $messageIds);
-
-        $query->execute();
-
-        $this->em->flush();
+            $this->em->flush();
+        }
 
         return ArrayFunctions::unique(
             array_merge($this->flashMessages, $unreadMessages),
@@ -143,37 +146,27 @@ class ResponseService
     }
 
     /**
+     * Returns one FlashMessage per unread log, even if several of the user's pets took part in it.
+     *
      * @return FlashMessage[]
      */
     public function findUnreadForUser(User $user): array
     {
-        $logs = $this->em->getRepository(UnreadPetActivityLog::class)->createQueryBuilder('a')
-            ->select('a')
-            ->join('a.pet', 'p')
-            ->join('a.petActivityLog', 'l')
-            ->where('p.owner = :user')
+        /** @var PetActivityLog[] $logs */
+        $logs = $this->em->getRepository(PetActivityLog::class)->createQueryBuilder('l')
+            ->andWhere('l.id IN (
+                SELECT IDENTITY(u.petActivityLog) FROM App\Entity\UnreadPetActivityLog u
+                JOIN u.pet up
+                WHERE up.owner = :user
+            )')
+            ->leftJoin('l.pets', 'lp')->addSelect('lp')
             ->setParameter('user', $user)
+            ->orderBy('l.id', 'ASC')
             ->getQuery()
             ->execute();
 
         return array_map(
-            function(UnreadPetActivityLog $l) {
-                $message = new FlashMessage(
-                    $l->getPetActivityLog()->getId(),
-                    $l->getPetActivityLog()->getEntry(),
-                    $l->getPetActivityLog()->getIcon(),
-                    $l->getPetActivityLog()->getChanges(),
-                    $l->getPetActivityLog()->getInterestingness()
-                );
-
-                $message
-                    ->setPet($l->getPet())
-                    ->setEquippedItem($l->getPetActivityLog()->getEquippedItem())
-                    ->setTags($l->getPetActivityLog()->getTags()->toArray())
-                    ->setCreatedItems($l->getPetActivityLog()->getCreatedItems()->toArray());
-
-                return $message;
-            },
+            fn(PetActivityLog $log) => FlashMessage::fromLog($log, $user),
             $logs
         );
     }
@@ -213,7 +206,7 @@ class ResponseService
 
     public function addFlashMessage(string $message): self
     {
-        $this->flashMessages[] = new FlashMessage(0, $message, '', null, PetActivityLogInterestingness::PlayerActionResponse);
+        $this->flashMessages[] = new FlashMessage(0, $message, '', PetActivityLogInterestingness::PlayerActionResponse);
 
         return $this;
     }
@@ -231,9 +224,6 @@ class FlashMessage
     public ?string $icon;
 
     #[Groups(["petActivityLogs"])]
-    public ?PetChangesSummary $changes;
-
-    #[Groups(["petActivityLogs"])]
     public int $interestingness;
 
     /**
@@ -242,33 +232,56 @@ class FlashMessage
     #[Groups(["petActivityLogs"])]
     public array $tags = [];
 
+    /**
+     * Every pet that took part in the activity, the viewing player's own pets first.
+     *
+     * @var FlashMessagePet[]
+     */
     #[Groups(["petActivityLogs"])]
-    public ?Pet $pet;
-
-    #[Groups(["petActivityLogs"])]
-    public ?array $equippedItem;
+    public array $pets = [];
 
     #[Groups(["petActivityLogs"])]
     public array $createdItems = [];
 
-    public function __construct(int $id, string $entry, ?string $icon, ?PetChangesSummary $changes, int $interestingness)
+    public function __construct(int $id, string $entry, ?string $icon, int $interestingness)
     {
         $this->id = $id;
         $this->entry = $entry;
         $this->icon = $icon;
-        $this->changes = $changes;
         $this->interestingness = $interestingness;
     }
 
-    public function setPet(?Pet $pet): self
+    public static function fromLog(PetActivityLog $log, User $viewer): self
     {
-        $this->pet = $pet;
-        return $this;
+        $logPets = $log->getPets()->toArray();
+
+        // the viewer's own pets first (stable sort keeps the rest in the order they were added)
+        usort($logPets, fn(PetActivityLogPet $a, PetActivityLogPet $b) =>
+            ($b->getPet()->getOwner()->getId() === $viewer->getId()) <=> ($a->getPet()->getOwner()->getId() === $viewer->getId())
+        );
+
+        $message = new FlashMessage($log->getId(), $log->getEntry(), $log->getIcon(), $log->getInterestingness());
+
+        $message->pets = array_map(
+            fn(PetActivityLogPet $logPet) => new FlashMessagePet(
+                $logPet->getPet(),
+                $logPet->getChanges(),
+                self::serializeEquippedItem($logPet->getEquippedItem())
+            ),
+            $logPets
+        );
+
+        return $message
+            ->setTags($log->getTags()->toArray())
+            ->setCreatedItems($log->getCreatedItems()->toArray());
     }
 
-    public function setEquippedItem(?Item $equippedItem): self
+    /**
+     * @return array{name: string, image: string, tool: array<string, float|int|bool>}|null
+     */
+    private static function serializeEquippedItem(?Item $equippedItem): ?array
     {
-        $this->equippedItem = $equippedItem === null ? null : [
+        return $equippedItem === null ? null : [
             'name' => $equippedItem->getName(),
             'image' => $equippedItem->getImage(),
             'tool' => [
@@ -280,7 +293,6 @@ class FlashMessage
                 'alwaysInFront' => $equippedItem->getTool()?->getAlwaysInFront() ?? false,
             ]
         ];
-        return $this;
     }
 
     /**
@@ -307,5 +319,22 @@ class FlashMessage
         ], $createdItems);
 
         return $this;
+    }
+}
+
+class FlashMessagePet
+{
+    public function __construct(
+        #[Groups(["petActivityLogs"])]
+        public readonly Pet $pet,
+
+        #[Groups(["petActivityLogs"])]
+        public readonly ?PetChangesSummary $changes,
+
+        /** @var array{name: string, image: string, tool: array<string, float|int|bool>}|null */
+        #[Groups(["petActivityLogs"])]
+        public readonly ?array $equippedItem,
+    )
+    {
     }
 }

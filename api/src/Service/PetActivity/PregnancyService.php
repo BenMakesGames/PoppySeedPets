@@ -26,6 +26,7 @@ use App\Enum\PetPregnancyStyleEnum;
 use App\Enum\RelationshipEnum;
 use App\Enum\UserStat;
 use App\Functions\MeritRepository;
+use App\Functions\ActivityHelpers;
 use App\Functions\PetActivityLogFactory;
 use App\Functions\PetActivityLogTagHelpers;
 use App\Functions\PetBadgeHelpers;
@@ -273,32 +274,25 @@ class PregnancyService
 
             $pet->setLocation(PetLocationEnum::DAYCARE);
 
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% gave birth to ' . $describeBabies . '! (There wasn\'t enough room at Home, so the birth took place at the Pet Shelter.)');
+            $message = '%pet:' . $pet->getId() . '.name% gave birth to ' . $describeBabies . '! (There wasn\'t enough room at ' . ActivityHelpers::UserNamePossessive($pet->getOwner()) . ' house, so the birth took place at the Pet Shelter.)';
         }
         else
         {
             if($increasedPetLimit)
-                $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% gave birth to ' . $describeBabies . '! (Congrats on your first pet birth! The maximum amount of pets you can have at home has been permanently increased by one!)');
+                $message = '%pet:' . $pet->getId() . '.name% gave birth to ' . $describeBabies . '! (Congrats on ' . ActivityHelpers::UserNamePossessive($pet->getOwner()) . ' first pet birth! The maximum amount of pets ' . ActivityHelpers::UserName($pet->getOwner()) . ' can have at home has been permanently increased by one!)';
             else
-                $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% gave birth to ' . $describeBabies . '!');
+                $message = '%pet:' . $pet->getId() . '.name% gave birth to ' . $describeBabies . '!';
         }
 
         $otherParent = $pregnancy->getOtherParent();
 
-        // log for the fathering pet
         if($otherParent)
-        {
-            $otherActivityLog = $pet->getOwner()->getId() == $otherParent->getOwner()->getId()
-                ? PetActivityLogFactory::createReadLog($this->em, $otherParent, '%pet:' . $pet->getId() . '.name% gave birth to ' . $describeBabies . '! %pet:' . $otherParent->getId() . '.name% is a proud parent!' )
-                : PetActivityLogFactory::createUnreadLog($this->em, $otherParent, '%pet:' . $pet->getId() . '.name% gave birth to ' . $describeBabies . '! %pet:' . $otherParent->getId() . '.name% is a proud parent!' );
+            $message .= ' %pet:' . $otherParent->getId() . '.name% is a proud parent!';
 
-            PetBadgeHelpers::awardBadge($this->em, $otherParent, PetBadgeEnum::HadABaby, $otherActivityLog);
+        $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $otherParent ? [ $pet, $otherParent ] : [ $pet ], $message);
 
-            $otherActivityLog
-                ->addInterestingness(PetActivityLogInterestingness::GaveBirth)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Pregnancy' ]))
-            ;
-        }
+        if($otherParent)
+            PetBadgeHelpers::awardBadge($this->em, $otherParent, PetBadgeEnum::HadABaby, $activityLog);
 
         PetBadgeHelpers::awardBadge($this->em, $pet, PetBadgeEnum::HadABaby, $activityLog);
 

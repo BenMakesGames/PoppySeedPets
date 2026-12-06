@@ -165,12 +165,7 @@ class PetRelationshipService
         {
             $whatASurprise = $this->rng->rngNextInt(1, 10) === 1 ? 'Quelle surprise!' : 'What a surprise!';
 
-            PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% and %pet:' . $otherPet->getId() . '.name% are living together, now! ' . $whatASurprise)
-                ->addInterestingness(PetActivityLogInterestingness::NewRelationship)
-                ->setIcon('icons/activity-logs/friend')
-            ;
-
-            PetActivityLogFactory::createUnreadLog($this->em, $otherPet, '%pet:' . $otherPet->getId() . '.name% and %pet:' . $pet->getId() . '.name% are living together, now! ' . $whatASurprise)
+            PetActivityLogFactory::createUnreadGroupLog($this->em, [ $pet, $otherPet ], '%pet:' . $pet->getId() . '.name% and %pet:' . $otherPet->getId() . '.name% are living together, now! ' . $whatASurprise)
                 ->addInterestingness(PetActivityLogInterestingness::NewRelationship)
                 ->setIcon('icons/activity-logs/friend')
             ;
@@ -265,29 +260,23 @@ class PetRelationshipService
 
         $meetDescription = str_replace([ '%p1%', '%p2%' ], [ '%pet:' . $pet->getId() . '.name%', '%pet:' . $otherPet->getId() . '.name%' ], $metActivityLogTemplate);
 
-        if($petRelationship->getCurrentRelationship() === RelationshipEnum::Dislike)
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, $meetDescription . ' They didn\'t really get along, though...')->setIcon('icons/activity-logs/enemy');
-        else if($petRelationship->getCurrentRelationship() === RelationshipEnum::FWB || $petRelationship->getRelationshipGoal() === RelationshipEnum::FWB || $petRelationship->getRelationshipGoal() === RelationshipEnum::Mate)
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, $meetDescription . ' (And what a cutie!)')->setIcon('icons/activity-logs/friend-cute');
-        else
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, $meetDescription)->setIcon('icons/activity-logs/friend');
-
-        $activityLog
-            ->addInterestingness(PetActivityLogInterestingness::NewRelationship)
-            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, $groupTags))
-            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
-        ;
-
-        $meetDescription = str_replace([ '%p1%', '%p2%'], [ '%pet:' . $otherPet->getId() . '.name%', '%pet:' . $pet->getId() . '.name%' ], $metActivityLogTemplate);
+        $petThinksOtherIsCute = self::thinksOtherIsCute($petRelationship);
+        $otherPetThinksPetIsCute = self::thinksOtherIsCute($otherPetRelationship);
 
         if($petRelationship->getCurrentRelationship() === RelationshipEnum::Dislike)
         {
             $meetDescription .= ' They didn\'t really get along, though...';
             $icon = 'icons/activity-logs/enemy';
         }
-        else if($otherPetRelationship->getCurrentRelationship() === RelationshipEnum::FWB || $otherPetRelationship->getRelationshipGoal() === RelationshipEnum::FWB || $otherPetRelationship->getRelationshipGoal() === RelationshipEnum::Mate)
+        else if($petThinksOtherIsCute && $otherPetThinksPetIsCute)
         {
-            $meetDescription .= ' (And what a cutie!)';
+            $meetDescription .= ' (They each thought the other was a cutie!)';
+            $icon = 'icons/activity-logs/friend-cute';
+        }
+        else if($petThinksOtherIsCute || $otherPetThinksPetIsCute)
+        {
+            [ $admirer, $admired ] = $petThinksOtherIsCute ? [ $pet, $otherPet ] : [ $otherPet, $pet ];
+            $meetDescription .= ' (%pet:' . $admirer->getId() . '.name% thought %pet:' . $admired->getId() . '.name% was a cutie!)';
             $icon = 'icons/activity-logs/friend-cute';
         }
         else
@@ -295,11 +284,7 @@ class PetRelationshipService
             $icon = 'icons/activity-logs/friend';
         }
 
-        $otherPetActivityLog = $otherPet->getOwner()->getId() === $pet->getOwner()->getId()
-            ? PetActivityLogFactory::createReadLog($this->em, $otherPet, $meetDescription)
-            : PetActivityLogFactory::createUnreadLog($this->em, $otherPet, $meetDescription);
-
-        $otherPetActivityLog
+        PetActivityLogFactory::createUnreadGroupLog($this->em, [ $pet, $otherPet ], $meetDescription)
             ->setIcon($icon)
             ->addInterestingness(PetActivityLogInterestingness::NewRelationship)
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, $groupTags))
@@ -307,6 +292,15 @@ class PetRelationshipService
         ;
 
         return [ $petRelationship, $otherPetRelationship ];
+    }
+
+    private static function thinksOtherIsCute(PetRelationship $relationship): bool
+    {
+        return
+            $relationship->getCurrentRelationship() === RelationshipEnum::FWB ||
+            $relationship->getRelationshipGoal() === RelationshipEnum::FWB ||
+            $relationship->getRelationshipGoal() === RelationshipEnum::Mate
+        ;
     }
 
     public static function generateInitialCommitment(IRandom $rng, RelationshipEnum $startingRelationship, RelationshipEnum $relationshipGoal): int
@@ -397,32 +391,27 @@ class PetRelationshipService
             $icon = 'icons/activity-logs/friend';
         }
 
-        if($p1Description)
-        {
-            PetActivityLogFactory::createUnreadLog($this->em, $p1->getPet(), $p1Description)
-                ->setIcon($icon)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, $groupTags))
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
-            ;
-        }
+        // a pet with no description (ex: a Friend of the World ignoring an enemy) doesn't get the log
+        $petsInvolved = [];
 
-        if($p2Description)
-        {
-            PetActivityLogFactory::createUnreadLog($this->em, $p2->getPet(), $p2Description)
-                ->setIcon($icon)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, $groupTags))
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
-            ;
-        }
+        if($p1Description) $petsInvolved[] = $p1->getPet();
+        if($p2Description) $petsInvolved[] = $p2->getPet();
+
+        if(count($petsInvolved) === 0)
+            return;
+
+        PetActivityLogFactory::createUnreadGroupLog($this->em, $petsInvolved, $p1Description ?? $p2Description)
+            ->setIcon($icon)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, $groupTags))
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
+        ;
     }
 
     /**
-     * @param PetRelationship $p1
-     * @param PetRelationship $p2
-     * @return PetActivityLog[]
+     * @return PetActivityLog a single log, shared by both pets
      * @throws EnumInvalidValueException
      */
-    public function hangOutPrivately(PetRelationship $p1, PetRelationship $p2): array
+    public function hangOutPrivately(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         $p1->setLastMet();
         $p2->setLastMet();
@@ -469,11 +458,7 @@ class PetRelationshipService
     }
 
     /**
-     * @param PetRelationship $p1
-     * @param PetRelationship $p2
-     * @return PetActivityLog[]
-     */
-    private function hangOutPrivatelyAsFriends(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyAsFriends(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         if($this->rng->rngNextInt(1, 20) === 1)
             return $this->friendlyRivalsService->hangOutPrivatelyAsFriendlyRivals($p1, $p2);
@@ -654,43 +639,23 @@ class PetRelationshipService
             }
         }
 
-        $p1Log = PetActivityLogFactory::createUnreadLog($this->em, $pet, $message)
+        return PetActivityLogFactory::createUnreadGroupLog($this->em, [ $pet, $friend ], $message)
             ->setIcon('icons/activity-logs/friend')
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, $extraTags))
         ;
-
-        $p2Log = $pet->getOwner()->getId() == $friend->getOwner()->getId()
-            ? PetActivityLogFactory::createReadLog($this->em, $friend, $message)
-            : PetActivityLogFactory::createUnreadLog($this->em, $friend, $message);
-
-        $p2Log
-            ->setIcon('icons/activity-logs/friend')
-            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, $extraTags))
-        ;
-
-        return [ $p1Log, $p2Log ];
     }
 
-    /**
-     * @return PetActivityLog[]
-     */
-    private function hangOutPrivatelyAsBFFs(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyAsBFFs(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         return $this->hangOutPrivatelyAsFriends($p1, $p2);
     }
 
-    /**
-     * @return PetActivityLog[]
-     */
-    private function hangOutPrivatelyAsFWBs(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyAsFWBs(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         return $this->hangOutPrivatelyAsFriends($p1, $p2);
     }
 
-    /**
-     * @return PetActivityLog[]
-     */
-    private function hangOutPrivatelyAsMates(PetRelationship $p1, PetRelationship $p2): array
+    private function hangOutPrivatelyAsMates(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         return $this->hangOutPrivatelyAsFriends($p1, $p2);
     }

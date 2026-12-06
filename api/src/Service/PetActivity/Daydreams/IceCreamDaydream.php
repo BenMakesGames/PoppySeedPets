@@ -65,7 +65,7 @@ class IceCreamDaydream
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Dream ]))
             ->setIcon('icons/status-effect/daydream-ice-cream')
             ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
-            ->setChanges($changes->compare($pet));
+            ->setChanges($pet, $changes->compare($pet));
 
         return $log;
     }

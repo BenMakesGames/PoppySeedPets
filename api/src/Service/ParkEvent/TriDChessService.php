@@ -23,6 +23,7 @@ use App\Enum\PetSkillEnum;
 use App\Enum\SpiritCompanionStarEnum;
 use App\Exceptions\UnreachableException;
 use App\Functions\ArrayFunctions;
+use App\Functions\ActivityHelpers;
 use App\Functions\PetActivityLogFactory;
 use App\Functions\PetActivityLogTagHelpers;
 use App\Functions\PetBadgeHelpers;
@@ -259,6 +260,16 @@ class TriDChessService implements ParkEventInterface
 
         $this->results .= '**' . $this->winners[0]->pet->getName() . ' wins the tournament, and ' . $firstPlaceMoneys . '~~m~~!**' . "<br>\n";
 
+        $log = PetActivityLogFactory::createUnreadGroupLog(
+            $this->em,
+            array_map(fn(TriDChessParticipant $p) => $p->pet, $this->participants),
+            ActivityHelpers::PetNames(array_map(fn(TriDChessParticipant $p) => $p->pet, $this->participants)) . ' played in a Tri-D chess tournament.'
+        )
+            ->setIcon('icons/activity-logs/park')
+            ->addInterestingness(PetActivityLogInterestingness::ParkEvent)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Park Event', 'Tri-D Chess' ]))
+        ;
+
         foreach($this->participants as $participant)
         {
             $expGain = 1;
@@ -280,12 +291,8 @@ class TriDChessService implements ParkEventInterface
                 $trophyItem = 'Tri-D Chess Gold Trophy';
                 $this->userStatsRepository->incrementStat($participant->pet->getOwner(), 'Gold Trophies Earned', 1);
 
-                $activityLogEntry = $participant->pet->getName() . ' played in a Tri-D chess tournament, and won! The whole thing!';
+                $log->appendEntry(ActivityHelpers::PetName($participant->pet) . ' won the whole thing, and ' . $firstPlaceMoneys . '~~m~~!');
             }
-            else if($wins === 0)
-                $activityLogEntry = $participant->pet->getName() . ' played in a Tri-D chess tournament, but lost in the first round to ' . $this->defeatedBy[$participant->pet->getId()]->getName() . '. (Next time, ' . $this->defeatedBy[$participant->pet->getId()]->getName() . '!)';
-            else
-                $activityLogEntry = $participant->pet->getName() . ' played in a Tri-D chess tournament, won ' . $wins . ' ' . ($wins === 1 ? 'round' : 'rounds') . ', and lost to ' . $this->defeatedBy[$participant->pet->getId()]->getName() . ' in round ' . ($wins + 1) . '.';
 
             if($wins === $this->round - 1)
             {
@@ -297,15 +304,11 @@ class TriDChessService implements ParkEventInterface
                 $this->userStatsRepository->incrementStat($participant->pet->getOwner(), 'Silver Trophies Earned', 1);
 
                 $this->results .= $participant->pet->getName() . ' got 2nd place, and ' . $secondPlaceMoneys . '~~m~~!';
+
+                $log->appendEntry(ActivityHelpers::PetName($participant->pet) . ' got 2nd place, and ' . $secondPlaceMoneys . '~~m~~.');
             }
 
             $participant->pet->increaseEsteem(2 * $wins);
-
-            $log = PetActivityLogFactory::createUnreadLog($this->em, $participant->pet, $activityLogEntry)
-                ->setIcon('icons/activity-logs/park')
-                ->addInterestingness(PetActivityLogInterestingness::ParkEvent)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Park Event', 'Tri-D Chess' ]))
-            ;
 
             if($trophyItem && $comment)
                 $this->inventoryService->petCollectsItem($trophyItem, $participant->pet, $comment, $log);
@@ -320,7 +323,7 @@ class TriDChessService implements ParkEventInterface
                 $log
             );
 
-            $log->setChanges($state->compare($participant->pet));
+            $log->setChanges($participant->pet, $state->compare($participant->pet));
 
             $participant->activityLog = $log;
         }
