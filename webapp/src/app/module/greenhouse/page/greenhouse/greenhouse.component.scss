@@ -7,15 +7,46 @@
  *
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
-.scene {
+.sky {
+  // negative margins cancel main's padding, so the sky reaches the content edges & the page top
+  margin: -2.75rem -0.5rem 0;
+  padding: 2.75rem 0.5rem 0;
+  background-color: skyblue;
+  color: #333; // the sky is always light, so don't use the theme's text color
+  position: relative;
+  z-index: 0; // keeps the jungle in front of the sky's color, but behind everything else
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    // sunk 1px, so that rounding can't leave a gap above the ground
+    background: url('/assets/backgrounds/jungle.svg') left 0 bottom -1px / 100% auto no-repeat;
+    opacity: 0.2;
+  }
+}
+
+.underground {
   // cancel main's padding, so the ground reaches the content edges
   margin: 0 -0.5rem 1rem;
+
+  // the ground crumbles away, rather than ending in a hard line
+  &::after {
+    content: '';
+    display: block;
+    height: 28px; // the height of dissolve.svg
+    margin-top: -1px; // overlap the ground, so that rounding can't leave a gap
+    background-color: #4f3429; // the bottom of the ground's gradient
+    mask: url('/assets/images/ui/dissolve.svg') left top repeat-x;
+  }
 }
 
 .horizon {
   position: relative;
   z-index: 1; // the helper's feet overlap the ground
   height: 1in;
+  margin: 0 -0.5rem; // cancel the sky's padding, so the weeds reach the content edges
 
   &.weedy {
     background-image: url('/assets/images/plants/weeds-horizon.svg');
@@ -39,6 +70,7 @@
   border-top: 10px solid green;
   background-image: linear-gradient(to bottom, #6b4a35, #4f3429);
   color: #fff;
+  text-align: center;
 
   @media (min-width: 560px) {
     grid-auto-flow: column;

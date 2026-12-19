@@ -8,26 +8,31 @@
   ~ You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
   -->
 <main>
-  <h2>Greenhouse</h2>
-  @if(!allPlants || !fertilizer || !user || !greenhouse)
-  {
-    <p><app-loading-throbber [randomText]="true" /></p>
-  }
-  @if(greenhouse)
-  {
-    <section class="scene">
+  <div class="sky">
+    <h2>Greenhouse</h2>
+    @if(!allPlants || !fertilizer || !user || !greenhouse)
+    {
+      <p><app-loading-throbber [randomText]="true" /></p>
+    }
+    @if(greenhouse)
+    {
       <div class="horizon" [class.weedy]="weeds">
         @if(greenhouse.helper)
         {
           <button type="button" class="helper link-text" [class.disabled]="waitingOnAJAX" (click)="doViewHelper()"><app-pet-appearance [pet]="greenhouse.helper" /></button>
         }
       </div>
+    }
+  </div>
+  @if(greenhouse)
+  {
+    <section class="underground">
       <div class="ground">
         <div>
           @if(weeds)
           {
             <p>Hey, there's, like, weeds and stuff all over the place!</p>
-            <div class="buttons">
+            <div class="buttons centered">
               <button type="button" (click)="doWeed()" [class.disabled]="waitingOnAJAX">{{ weeds }}</button>
             </div>
           }
@@ -42,14 +47,14 @@
             @if(!greenhouse.helper)
             {
               <p>No one is helping tend the greenhouse right now. (A pet that knows a lot about Nature would be good!)</p>
-              <div class="buttons">
+              <div class="buttons centered">
                 <button type="button" (click)="doAssignHelper()" [class.disabled]="waitingOnAJAX">Assign a Helper</button>
               </div>
             }
             @else
             {
               <p>{{ greenhouse.helper.name }} is helping tend the greenhouse!</p>
-              <div class="buttons" [class.disabled]="waitingOnAJAX">
+              <div class="buttons centered" [class.disabled]="waitingOnAJAX">
                 <button type="button" (click)="doRecallHelper()">Take Home</button>
               </div>
             }
