@@ -123,9 +123,10 @@ class ResponseService
                 ->setParameter('messageIds', array_map(fn(FlashMessage $l) => $l->id, $unreadMessages))
                 ->setParameter('user', $user)
                 ->execute();
-
-            $this->em->flush();
         }
+
+        // must happen even when there are no unread messages: some endpoints rely on this to save their changes
+        $this->em->flush();
 
         return ArrayFunctions::unique(
             array_merge($this->flashMessages, $unreadMessages),

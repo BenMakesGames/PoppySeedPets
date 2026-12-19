@@ -92,6 +92,8 @@ class SandwichController
 
         $em->remove($inventory);
 
+        $em->flush();
+
         $readDescription .= ' ' . mb_ucfirst(ArrayFunctions::list_nice($sandwichNames, lastSeparator: $lastSeparator)) . '!';
 
         return $responseService->itemActionSuccess($readDescription, [ 'itemDeleted' => true ]);

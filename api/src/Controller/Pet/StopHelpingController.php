@@ -16,6 +16,7 @@ namespace App\Controller\Pet;
 use App\Entity\Pet;
 use App\Service\PetAssistantService;
 use App\Service\ResponseService;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -28,12 +29,14 @@ class StopHelpingController
     #[IsGranted("IS_AUTHENTICATED_FULLY")]
     public function stopHelping(
         Pet $pet, PetAssistantService $petAssistantService, ResponseService $responseService,
-        UserAccessor $userAccessor
+        EntityManagerInterface $em, UserAccessor $userAccessor
     ): JsonResponse
     {
         $user = $userAccessor->getUserOrThrow();
 
         $petAssistantService->stopAssisting($user, $pet);
+
+        $em->flush();
 
         return $responseService->success();
     }

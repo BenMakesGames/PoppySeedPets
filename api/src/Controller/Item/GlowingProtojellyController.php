@@ -42,6 +42,8 @@ class GlowingProtojellyController
             ->addComment($user->getName() . ' compelled this Glowing Protojelly to take the shape of a tetrahedron.')
         ;
 
+        $em->flush();
+
         $responseService->setReloadInventory();
 
         return $responseService->itemActionSuccess('The jelly turns into a Glowing Four-sided Die, and becomes solid, never to change its shape again!', [ 'itemDeleted' => true ]);
@@ -64,6 +66,8 @@ class GlowingProtojellyController
             ->addComment($user->getName() . ' compelled this Glowing Protojelly to take the shape of a cube.')
         ;
 
+        $em->flush();
+
         $responseService->setReloadInventory();
 
         return $responseService->itemActionSuccess('The jelly turns into a Glowing Six-sided Die, and becomes solid, never to change its shape again!', [ 'itemDeleted' => true ]);
@@ -85,6 +89,8 @@ class GlowingProtojellyController
             ->changeItem($die)
             ->addComment($user->getName() . ' compelled this Glowing Protojelly to take the shape of an octahedron.')
         ;
+
+        $em->flush();
 
         $responseService->setReloadInventory();
 
