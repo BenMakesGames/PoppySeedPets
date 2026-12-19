@@ -37,7 +37,7 @@
         }
         @else
         {
-          <p>No weeds here!</p>
+          <p>No weeds out here!</p>
         }
       </div>
       @if(user.canAssignHelpers)
@@ -94,20 +94,22 @@
           [class.water]="plant.plant.type === GreenhousePlantTypeEnum.Water"
           [class.moved]="lastMovedPlant == plant.id"
         >
-          <div class="background"></div>
-          <img [src]="'/assets/images/plants/' + plant.image + '.svg'" [class.shaking]="mode === 'pull-up'" [alt]="plant.plant.name" />
-          @if(plant.pollinators)
-          {
-            <app-plant-pollinator [pollinator]="plant.pollinators" />
-          }
-          @if(canInteract[plant.id])
-          {
-            <app-progress-bar [percent]="plant.progress" [label]="plant.isAdult && plant.progress >= 1 ? (plant.plant.name === 'Earth Tree' ? 'replant!' : 'harvest!') : 'fertilize!'" />
-          }
-          @else
-          {
-            <app-progress-bar [percent]="plant.previousProgress" [nextPercent]="plant.progress" [label]="plant.isAdult ? 'growing fruit' : 'growing up'" />
-          }
+          <div class="planter">
+            <div class="background"></div>
+            <img [src]="'/assets/images/plants/' + plant.image + '.svg'" [class.shaking]="mode === 'pull-up'" [alt]="plant.plant.name" />
+            @if(plant.pollinators)
+            {
+              <app-plant-pollinator [pollinator]="plant.pollinators" />
+            }
+            @if(canInteract[plant.id])
+            {
+              <app-progress-bar [percent]="plant.progress" [label]="plant.isAdult && plant.progress >= 1 ? (plant.plant.name === 'Earth Tree' ? 'replant!' : 'harvest!') : 'fertilize!'" />
+            }
+            @else
+            {
+              <app-progress-bar [percent]="plant.previousProgress" [nextPercent]="plant.progress" [label]="plant.isAdult ? 'growing fruit' : 'growing up'" />
+            }
+          </div>
           <span class="plant-name link-text" aria-hidden="true">{{ plant.plant.name }}</span>
           @if(mode === 'rearrange')
           {

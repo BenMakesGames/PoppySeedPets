@@ -42,9 +42,14 @@
   > .helper {
     position: absolute;
     bottom: -0.5rem;
-    right: 25%;
+    left: calc(50% - 0.5in); // centered above .ground's only column
     width: 1in;
     height: 1in;
+
+    @media (min-width: 560px) {
+      // centered above .ground's right column; the 0.5rem accounts for .ground's gap & padding
+      left: calc(75% + 0.5rem - 0.5in);
+    }
   }
 }
 
@@ -78,42 +83,71 @@ button.plant {
   display: flex;
   flex-direction: column;
   width: 1.5in;
-  padding: 0.5rem;
+  padding: 0;
   text-align: center;
   position: relative;
   background: transparent;
   color: rgb(var(--color-text-on-content-background));
   border-radius: 0;
 
-  > .background
-  {
-    display: block;
-    position: absolute;
-    top: 0.625in;
-    left: 0.5rem;
-    width: calc(100% - 1rem);
-    height: 0.5in;
-    border-radius: 0.25in;
+  > .planter {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    isolation: isolate; // keeps .background behind the plant, but in front of the page
+    padding: 0.5rem 0.5rem 0.875rem;
+
+    // the planter's front face is the same shape as its top, so that their curves match
+    > .background {
+      --rim: 0.5rem;
+      --soil-height: 0.5in;
+      --corner: calc(var(--soil-height) / 2 + var(--rim));
+
+      position: absolute;
+      z-index: -1;
+      inset: calc(0.625in - var(--rim)) 0 0;
+      border-radius: var(--corner);
+      background: #74492f;
+
+      // the planter's top: soil, surrounded by a rim
+      &::before {
+        content: '';
+        display: block;
+        height: var(--soil-height);
+        border: var(--rim) solid #a87350;
+        border-radius: var(--corner);
+        background: var(--soil);
+        box-shadow: inset 0 4px 1px rgba(0, 0, 0, 0.25);
+      }
+    }
+
+    > app-progress-bar {
+      padding-top: 0.875em; // clears the planter's rim
+      width: 80%;
+      align-self: center;
+      color: #fff; // the planter's front face is always dark, so don't use the theme's text color
+    }
   }
 
-  &.earth > .background {
-    background: #370;
+  &.earth {
+    --soil: #370;
   }
 
-  &.dark > .background {
-    background: #523;
+  &.dark {
+    --soil: #523;
   }
 
-  &.water > .background {
-    background: #369;
+  &.water {
+    --soil: #369;
   }
 
   > .plant-name {
     font-size: 0.8rem;
     display: block;
+    padding: 0.25rem 0;
   }
 
-  > img,> i {
+  > .planter > img, > i {
     position: relative;
     display: block;
     margin: 0 auto;
@@ -122,10 +156,8 @@ button.plant {
     align-content: center;
   }
 
-  > app-progress-bar {
-    padding-top: 0.25em;
-    width: 80%;
-    align-self: center;
+  > i {
+    margin-top: 0.5rem; // level with the plants
   }
 }
 
@@ -187,7 +219,7 @@ button.plant {
 
 .move-left,.move-right {
   position: absolute;
-  bottom: 0.75in;
+  top: 0.625in; // level with the soil
   padding: 0;
   height: 0.5in;
   width: 0.5in;
