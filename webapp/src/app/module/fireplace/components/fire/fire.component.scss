@@ -21,6 +21,7 @@
   height: 300px;
   margin: 0 auto;
   position: relative;
+  overflow: hidden;
 }
 
 .log {
@@ -132,7 +133,7 @@
 .fire-orange .flame {
   border-radius: 48px;
   background: #ff9c00;
-  box-shadow: 0 0 80px 18px rgba(255,156,0,0.6);
+  box-shadow: 0 0 80px 18px rgba(255,200,50,0.7);
 }
 .fire-orange .flame:nth-child(1) {
   height: 115px;
@@ -190,7 +191,6 @@
 .fire-white .flame {
   border-radius: 48px;
   background: #fef1d9;
-  box-shadow: 0 0 80px 18px rgba(254,241,217,0.4);
 }
 .fire-white .flame:nth-child(1) {
   height: 85px;
