@@ -15,6 +15,7 @@ namespace App\Service\ParkEvent;
 
 use App\Entity\ParkEvent;
 use App\Entity\Pet;
+use App\Entity\PetActivityLog;
 use App\Enum\MeritEnum;
 use App\Enum\ParkEventTypeEnum;
 use App\Enum\PetActivityLogInterestingness;
@@ -27,6 +28,7 @@ use App\Functions\PetActivityLogTagHelpers;
 use App\Functions\PetBadgeHelpers;
 use App\Model\ParkEvent\KinBallParticipant;
 use App\Model\ParkEvent\KinBallTeam;
+use App\Model\ParkEvent\ParkEventOutcome;
 use App\Model\PetChanges;
 use App\Service\InventoryService;
 use App\Service\IRandom;
@@ -80,7 +82,7 @@ class KinBallService implements ParkEventInterface
     /**
      * @param Pet[] $pets
      */
-    public function play(array $pets): ParkEvent
+    public function play(array $pets): ParkEventOutcome
     {
         if(!$this->isGoodNumberOfPets(count($pets)))
             throw new \InvalidArgumentException('Exactly 12 pets are required to play Kin-Ball.');
@@ -137,7 +139,7 @@ class KinBallService implements ParkEventInterface
         $this->results .= 'Game Results' . "\n---\n\n";
         $this->results .= '**' . ucfirst($this->teams[$winningTeamIndex]->color) . ' Team wins the game!**' . "\n\n";
 
-        $this->awardExp();
+        $activityLog = $this->awardExp();
 
         $parkEvent->setResults($this->results);
 
@@ -181,10 +183,10 @@ class KinBallService implements ParkEventInterface
 
         $this->parkService->giveOutParticipationRewards($parkEvent, $participants);
 
-        return $parkEvent;
+        return new ParkEventOutcome($parkEvent, $activityLog);
     }
 
-    private function awardExp(): void
+    private function awardExp(): PetActivityLog
     {
         $affectionTotal = 0;
 
@@ -271,6 +273,8 @@ class KinBallService implements ParkEventInterface
         $this->results .= 'Members of the winning team each receive ' . $firstPlaceMoneys . ' ~~m~~:' . "\n";
         foreach($this->teams[$winningTeamIndex]->pets as $participant)
             $this->results .= '* ' . $participant->pet->getName() . "\n";
+
+        return $log;
     }
 
     private function assignDesignatedTeam(): void

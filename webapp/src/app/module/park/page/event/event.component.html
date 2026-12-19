@@ -1,0 +1,40 @@
+<!--
+  ~ This file is part of the Poppy Seed Pets Webapp.
+  ~
+  ~ The Poppy Seed Pets Webapp is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+  ~
+  ~ The Poppy Seed Pets Webapp is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
+  -->
+<main>
+<main>
+  <nav class="tabs-container">
+    <div class="tabs" role="tablist">
+      <a role="tab" routerLink="/park">Park</a>
+      <a role="tab" class="active" routerLink="/park/history">History</a>
+    </div>
+  </nav>
+
+  @if(loading)
+  {
+    <p><app-loading-throbber [randomText]="true" /></p>
+  }
+  @else if(!event)
+  {
+    <p>No such park event exists...</p>
+  }
+  @else
+  {
+    <h2>{{ event.type }} Event</h2>
+    <p><i class="fa-regular fa-clock"></i>{{ ' ' }}<app-date-and-time [dateString]="event.date" /></p>
+    <p>Participants:</p>
+    <ul class="list">
+      @for(p of event.participants; track p.id)
+      {
+        <li><a [routerLink]="'/poppyopedia/pet/' + p.id">{{ p.name }}</a></li>
+      }
+    </ul>
+    <markdown [data]="event.results" />
+  }
+</main>

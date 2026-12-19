@@ -30,6 +30,7 @@ use App\Functions\PetBadgeHelpers;
 use App\Model\ParkEvent\JoustingClashResult;
 use App\Model\ParkEvent\JoustingParticipant;
 use App\Model\ParkEvent\JoustingTeam;
+use App\Model\ParkEvent\ParkEventOutcome;
 use App\Model\PetChanges;
 use App\Service\InventoryService;
 use App\Service\IRandom;
@@ -81,7 +82,7 @@ class JoustingService implements ParkEventInterface
     /**
      * @param Pet[] $pets
      */
-    public function play(array $pets): ParkEvent
+    public function play(array $pets): ParkEventOutcome
     {
         if(!$this->isGoodNumberOfPets(count($pets)))
             throw new \InvalidArgumentException('The number of pets must be 16, or 32.');
@@ -127,7 +128,7 @@ class JoustingService implements ParkEventInterface
 
         $this->results .= 'Tournament Results' . "\n---\n\n";
 
-        $this->awardExp();
+        $activityLog = $this->awardExp();
 
         $parkEvent = new ParkEvent(ParkEventTypeEnum::Jousting)
             ->addParticipants($pets)
@@ -136,7 +137,7 @@ class JoustingService implements ParkEventInterface
 
         $this->parkService->giveOutParticipationRewards($parkEvent, $this->individualParticipants);
 
-        return $parkEvent;
+        return new ParkEventOutcome($parkEvent, $activityLog);
     }
 
     private function doRound(): void
@@ -385,7 +386,7 @@ class JoustingService implements ParkEventInterface
         return $description;
     }
 
-    private function awardExp(): void
+    private function awardExp(): PetActivityLog
     {
         $affectionTotal = 0;
 
@@ -426,6 +427,8 @@ class JoustingService implements ParkEventInterface
             if($team->wins === $this->round - 1)
                 $this->results .= $team->getTeamName() . ' got 2nd place, and ' . $secondPlaceMoneys . '~~m~~!';
         }
+
+        return $log;
     }
 
     private function rewardPet(PetActivityLog $log, JoustingTeam $team, Pet $pet, Pet $teamMate, int $firstPlaceMoneys, int $secondPlaceMoneys): void

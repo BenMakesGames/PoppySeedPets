@@ -15,6 +15,7 @@ namespace App\Service\ParkEvent;
 
 use App\Entity\ParkEvent;
 use App\Entity\Pet;
+use App\Entity\PetActivityLog;
 use App\Enum\MeritEnum;
 use App\Enum\ParkEventTypeEnum;
 use App\Enum\PetActivityLogInterestingness;
@@ -27,6 +28,7 @@ use App\Functions\ActivityHelpers;
 use App\Functions\PetActivityLogFactory;
 use App\Functions\PetActivityLogTagHelpers;
 use App\Functions\PetBadgeHelpers;
+use App\Model\ParkEvent\ParkEventOutcome;
 use App\Model\ParkEvent\TriDChessParticipant;
 use App\Model\PetChanges;
 use App\Service\InventoryService;
@@ -80,7 +82,7 @@ class TriDChessService implements ParkEventInterface
     /**
      * @param Pet[] $pets
      */
-    public function play(array $pets): ParkEvent
+    public function play(array $pets): ParkEventOutcome
     {
         if(!$this->isGoodNumberOfPets(count($pets)))
             throw new \InvalidArgumentException('The number of pets must be 8, 16, or 32.');
@@ -99,7 +101,7 @@ class TriDChessService implements ParkEventInterface
             $this->doRound();
         }
 
-        $this->awardExp();
+        $activityLog = $this->awardExp();
 
         $this->petRelationshipService->groupGathering(
             $pets,
@@ -118,7 +120,7 @@ class TriDChessService implements ParkEventInterface
 
         $this->parkService->giveOutParticipationRewards($parkEvent, $this->participants);
 
-        return $parkEvent;
+        return new ParkEventOutcome($parkEvent, $activityLog);
     }
 
     private function doRound(): void
@@ -242,7 +244,7 @@ class TriDChessService implements ParkEventInterface
     }
 
 
-    private function awardExp(): void
+    private function awardExp(): PetActivityLog
     {
         $affectionAverage = ArrayFunctions::average($this->participants, fn(TriDChessParticipant $p) => $p->pet->getAffectionLevel());
 
@@ -320,5 +322,7 @@ class TriDChessService implements ParkEventInterface
 
             $participant->activityLog = $log;
         }
+
+        return $log;
     }
 }

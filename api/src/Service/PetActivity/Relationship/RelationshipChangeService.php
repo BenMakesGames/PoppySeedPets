@@ -622,7 +622,7 @@ class RelationshipChangeService
                 return self::createLog(
                     $this->em,
                     [ $p1->getPet(), $p2->getPet() ],
-                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:( ' . $p2->getPet()->getName() . ' thought they had a really good friendship going... :(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -646,7 +646,7 @@ class RelationshipChangeService
                 return self::createLog(
                     $this->em,
                     [ $p1->getPet(), $p2->getPet() ],
-                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:( ' . $p2->getPet()->getName() . ' thought they had a really good friendship going, and had been hoping they might be something more :\'(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -914,7 +914,7 @@ class RelationshipChangeService
                 return self::createLog(
                     $this->em,
                     [ $p1->getPet(), $p2->getPet() ],
-                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:('
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:( To be honest, ' . $p2->getPet()->getName() . ' felt the whole BFF thing was a bit much, anyway >:('
                 );
 
             case RelationshipEnum::BFF:
@@ -933,7 +933,7 @@ class RelationshipChangeService
                 return self::createLog(
                     $this->em,
                     [ $p1->getPet(), $p2->getPet() ],
-                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:( ' . $p2->getPet()->getName() . ' thought they had a really good friendship going... :(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -952,7 +952,7 @@ class RelationshipChangeService
                 return self::createLog(
                     $this->em,
                     [ $p1->getPet(), $p2->getPet() ],
-                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:('
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:( ' . $p2->getPet()->getName() . ' thought they had a really good friendship going, and had been hoping they might be something more :\'('
                 );
 
             default:
@@ -1236,7 +1236,7 @@ class RelationshipChangeService
                 return self::createLog(
                     $this->em,
                     [ $p1->getPet(), $p2->getPet() ],
-                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:(',
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:( ' . $p2->getPet()->getName() . ' thought they had a really good friendship going, and had been hoping they might be something more :\'(',
                     'icons/activity-logs/breakup'
                 );
 
@@ -1523,7 +1523,7 @@ class RelationshipChangeService
                 return self::createLog(
                     $this->em,
                     [ $p1->getPet(), $p2->getPet() ],
-                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:('
+                    $p1->getPet()->getName() . ' is tired of ' . $p2->getPet()->getName() . '\'s nonsense! They are no longer friends >:( To be honest, ' . $p2->getPet()->getName() . ' felt the whole dating thing was a bit much, anyway >:('
                 );
 
             case RelationshipEnum::BFF:

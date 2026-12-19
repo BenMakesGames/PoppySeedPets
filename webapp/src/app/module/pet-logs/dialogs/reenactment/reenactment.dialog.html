@@ -30,7 +30,7 @@
               </div>
             }
           </div>
-          <p class="caption">{{ r.caption }}</p>
+          <markdown class="caption" [data]="r.caption" />
         </div>
       }
       @if(howManyMore > 0)

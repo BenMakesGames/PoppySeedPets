@@ -178,6 +178,13 @@ class BandService
         'It was a little stressful, but they made good progress!',
     ];
 
+    // for members whose sentiment differed from the rest of the band; same order as BandActivitySentimentMessages
+    private const array BandMemberSentimentMessages = [
+        '(It was fun for %pets%!)',
+        '(It was a good session for %pets%!)',
+        '(It was a little stressful for %pets%.)',
+    ];
+
     public function meet(PetGroup $group): void
     {
         if($group->getNumberOfProducts() > 0 && $this->rng->rngNextInt(1, 10) === 1)
@@ -324,16 +331,26 @@ class BandService
         }
         else
         {
-            $sentiment = $this->rng->rngNextFromArray([ 0, 0, 1, 1, 1, 2 ]);
+            $groupSentiment = $this->rng->rngNextFromArray([ 0, 0, 1, 1, 1, 2 ]);
 
-            $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, ActivityHelpers::PetNames($members) . ' jammed with ' . $group->getName() . '. ' . self::BandActivitySentimentMessages[$sentiment])
+            $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, ActivityHelpers::PetNames($members) . ' jammed with ' . $group->getName() . '. ' . self::BandActivitySentimentMessages[$groupSentiment])
                 ->setIcon(self::ActivityIcon)
                 ->addInterestingness(PetActivityLogInterestingness::HoHum)
                 ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', PetActivityLogTagEnum::Band ]))
             ;
 
+            $dissentersBySentiment = [];
+
             foreach($members as $member)
             {
+                if($this->rng->rngNextInt(1, 8) === 1)
+                    $sentiment = $this->rng->rngNextFromArray([ 0, 0, 1, 1, 1, 2 ]);
+                else
+                    $sentiment = $groupSentiment;
+
+                if($sentiment !== $groupSentiment)
+                    $dissentersBySentiment[$sentiment][] = $member;
+
                 if($sentiment === 0)
                     $member->increaseLove($this->rng->rngNextInt(2, 6));
                 else if($sentiment === 1)
@@ -341,6 +358,9 @@ class BandService
 
                 $activityLog->setChanges($member, $petChanges[$member->getId()]->compare($member));
             }
+
+            foreach($dissentersBySentiment as $sentiment=>$dissenters)
+                $activityLog->appendEntry(str_replace('%pets%', ActivityHelpers::PetNames($dissenters), self::BandMemberSentimentMessages[$sentiment]));
         }
 
         foreach($members as $pet)

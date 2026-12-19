@@ -14,10 +14,12 @@ import { PetAppearanceComponent } from "../../../shared/component/pet-appearance
 import { ActivityLogTagSerializationGroup } from "../../../../model/activity-log-tag.serialization-group";
 import { ToolItemSerializationGroup } from "../../../../model/public-profile/tool-item.serialization-group";
 import { RouterLink } from "@angular/router";
+import { MarkdownComponent } from "ngx-markdown";
 
 @Component({
     imports: [
         PetAppearanceComponent,
+        MarkdownComponent,
         RouterLink,
     ],
     templateUrl: './reenactment.dialog.html',
