@@ -99,25 +99,6 @@ app-item-details markdown img,
   max-width: 100%;
 }
 
-.with-helper {
-  div + div {
-    margin-top: 1em;
-  }
-}
-
-@media (min-width: 560px)
-{
-  .with-helper {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-column-gap: 3em;
-
-    div + div {
-      margin-top: 0;
-    }
-  }
-}
-
 .inline-upside-down {
   transform: rotate(180deg);
   display: inline-block;

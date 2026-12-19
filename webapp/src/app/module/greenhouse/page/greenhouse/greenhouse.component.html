@@ -15,14 +15,18 @@
   }
   @if(greenhouse)
   {
-    <div>
-      <div [class.with-helper]="user.canAssignHelpers">
+    <section class="scene">
+      <div class="horizon" [class.weedy]="weeds">
+        @if(greenhouse.helper)
+        {
+          <button type="button" class="helper link-text" [class.disabled]="waitingOnAJAX" (click)="doViewHelper()"><app-pet-appearance [pet]="greenhouse.helper" /></button>
+        }
+      </div>
+      <div class="ground">
         <div>
-          <h4>Weeds</h4>
           @if(weeds)
           {
             <p>Hey, there's, like, weeds and stuff all over the place!</p>
-            <img src="/assets/images/plants/weeds.svg" class="weeds" alt="weeds" />
             <div class="buttons">
               <button type="button" (click)="doWeed()" [class.disabled]="waitingOnAJAX">{{ weeds }}</button>
             </div>
@@ -35,7 +39,6 @@
         @if(user.canAssignHelpers)
         {
           <div>
-            <h4>Helper</h4>
             @if(!greenhouse.helper)
             {
               <p>No one is helping tend the greenhouse right now. (A pet that knows a lot about Nature would be good!)</p>
@@ -46,7 +49,6 @@
             @else
             {
               <p>{{ greenhouse.helper.name }} is helping tend the greenhouse!</p>
-              <p><button type="button" class="link-text" (click)="doViewHelper()"><app-pet-appearance [pet]="greenhouse.helper" /></button></p>
               <div class="buttons" [class.disabled]="waitingOnAJAX">
                 <button type="button" (click)="doRecallHelper()">Take Home</button>
               </div>
@@ -54,8 +56,7 @@
           </div>
         }
       </div>
-      <hr style="margin-top:1em;">
-    </div>
+    </section>
   }
   @if(allPlants && fertilizer && user && greenhouse)
   {

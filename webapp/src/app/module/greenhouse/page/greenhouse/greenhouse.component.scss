@@ -7,11 +7,43 @@
  *
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
-.weeds {
-  width: 2in;
+.scene {
+  // cancel main's padding, so the ground reaches the content edges
+  margin: 0 -0.5rem 1rem;
+}
+
+.horizon {
+  position: relative;
+  z-index: 1; // the helper's feet overlap the ground
   height: 1in;
-  display: block;
-  margin-bottom: 0.5em;
+
+  &.weedy {
+    background-image: url('/assets/images/plants/weeds-horizon.svg');
+    background-position: left bottom;
+    background-repeat: repeat-x;
+  }
+
+  > .helper {
+    position: absolute;
+    bottom: -0.5rem;
+    right: 25%;
+    width: 1in;
+    height: 1in;
+  }
+}
+
+.ground {
+  display: grid;
+  gap: 1rem 3rem;
+  padding: 1rem 0.5rem;
+  border-top: 10px solid green;
+  background-image: linear-gradient(to bottom, #6b4a35, #4f3429);
+  color: #fff;
+
+  @media (min-width: 560px) {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
 }
 
 .plants {
