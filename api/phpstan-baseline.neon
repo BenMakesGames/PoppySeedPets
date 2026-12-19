@@ -4519,12 +4519,6 @@ parameters:
 			path: src/Service/PetActivity/PregnancyService.php
 
 		-
-			message: '#^Method App\\Service\\PetActivity\\Relationship\\RelationshipChangeService\:\:determineWhoChangesTheirMind\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Service/PetActivity/Relationship/RelationshipChangeService.php
-
-		-
 			message: '#^Offset ''bff''\|''broke up''\|''dislike''\|''friend''\|''friendly rival''\|''fwb''\|''mate'' might not exist on array\{dislike\: ''break up entirely'', ''friendly rival''\: ''just be friendly…'', friend\: ''just be friends'', bff\: ''just be BFFs'', fwb\: ''just be friends,…'', mate\: ''date''\}\.$#'
 			identifier: offsetAccess.notFound
 			count: 3

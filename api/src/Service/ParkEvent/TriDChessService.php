@@ -55,11 +55,6 @@ class TriDChessService implements ParkEventInterface
      */
     private array $wins = [];
 
-    /**
-     * @var array<int, Pet>
-     */
-    private array $defeatedBy = [];
-
     private string $results = '';
 
     private int $round = 0;
@@ -143,13 +138,11 @@ class TriDChessService implements ParkEventInterface
             {
                 $winners[] = $pet1;
                 $this->wins[$pet1->pet->getId()]++;
-                $this->defeatedBy[$pet2->pet->getId()] = $pet1->pet;
             }
             else
             {
                 $winners[] = $pet2;
                 $this->wins[$pet2->pet->getId()]++;
-                $this->defeatedBy[$pet1->pet->getId()] = $pet2->pet;
             }
         }
 

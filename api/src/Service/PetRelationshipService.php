@@ -397,10 +397,12 @@ class PetRelationshipService
         if($p1Description) $petsInvolved[] = $p1->getPet();
         if($p2Description) $petsInvolved[] = $p2->getPet();
 
-        if(count($petsInvolved) === 0)
+        $description = $p1Description ?: $p2Description;
+
+        if(!$description)
             return;
 
-        PetActivityLogFactory::createUnreadGroupLog($this->em, $petsInvolved, $p1Description ?? $p2Description)
+        PetActivityLogFactory::createUnreadGroupLog($this->em, $petsInvolved, $description)
             ->setIcon($icon)
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, $groupTags))
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
@@ -457,7 +459,6 @@ class PetRelationshipService
         return $p1->hasStatusEffect(StatusEffectEnum::Cordial) || $p2->hasStatusEffect(StatusEffectEnum::Cordial);
     }
 
-    /**
     private function hangOutPrivatelyAsFriends(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         if($this->rng->rngNextInt(1, 20) === 1)

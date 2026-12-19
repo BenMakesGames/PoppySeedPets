@@ -444,21 +444,23 @@ class RelationshipChangeService
             $p2->setCurrentRelationship(RelationshipEnum::BrokeUp);
         }
 
-        [ $p1Log, $p2Log ] = self::createLog(
+        $log = self::createLog(
             $this->em,
             [ $p1->getPet(), $p2->getPet() ],
             $message
         );
 
-        $p1Log->addTags(PetActivityLogTagHelpers::findByNames($this->em, $tags));
-        $p2Log->addTags(PetActivityLogTagHelpers::findByNames($this->em, $tags));
+        $log->addTags(PetActivityLogTagHelpers::findByNames($this->em, $tags));
 
-        return [ $p1Log, $p2Log ];
+        return $log;
     }
 
+    /**
+     * @return array{bool, bool} whether p1 changes their mind, and whether p2 does
+     */
     private function determineWhoChangesTheirMind(
         PetRelationship $p1, PetRelationship $p2, int $chanceP1ChangesMind, int $chanceP2ChangesMind
-    ): PetActivityLog
+    ): array
     {
         $p1IsFriendOfTheWorld = $p1->getPet()->hasMerit(MeritEnum::FRIEND_OF_THE_WORLD);
         $p2IsFriendOfTheWorld = $p2->getPet()->hasMerit(MeritEnum::FRIEND_OF_THE_WORLD);
@@ -575,17 +577,16 @@ class RelationshipChangeService
             $p2->setCurrentRelationship(RelationshipEnum::BrokeUp);
         }
 
-        [ $p1Log, $p2Log ] = self::createLog(
+        $log = self::createLog(
             $this->em,
             [ $p1->getPet(), $p2->getPet() ],
             $message,
             $icon
         );
 
-        $p1Log->addTags(PetActivityLogTagHelpers::findByNames($this->em, $tags));
-        $p2Log->addTags(PetActivityLogTagHelpers::findByNames($this->em, $tags));
+        $log->addTags(PetActivityLogTagHelpers::findByNames($this->em, $tags));
 
-        return [ $p1Log, $p2Log ];
+        return $log;
     }
 
     /**
