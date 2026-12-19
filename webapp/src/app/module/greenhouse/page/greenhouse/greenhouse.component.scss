@@ -27,21 +27,6 @@
   }
 }
 
-.underground {
-  // cancel main's padding, so the ground reaches the content edges
-  margin: 0 -0.5rem 1rem;
-
-  // the ground crumbles away, rather than ending in a hard line
-  &::after {
-    content: '';
-    display: block;
-    height: 28px; // the height of dissolve.svg
-    margin-top: -1px; // overlap the ground, so that rounding can't leave a gap
-    background-color: #4f3429; // the bottom of the ground's gradient
-    mask: url('/assets/images/ui/dissolve.svg') left top repeat-x;
-  }
-}
-
 .horizon {
   position: relative;
   z-index: 1; // the helper's feet overlap the ground
@@ -64,6 +49,7 @@
 }
 
 .ground {
+  margin: 0 -0.5rem 1rem; // cancel main's padding, so the ground reaches the content edges
   display: grid;
   gap: 1rem 3rem;
   padding: 1rem 0.5rem;

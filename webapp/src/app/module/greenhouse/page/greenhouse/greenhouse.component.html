@@ -8,7 +8,7 @@
   ~ You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
   -->
 <main>
-  <div class="sky">
+  <div [class.sky]="greenhouse">
     <h2>Greenhouse</h2>
     @if(!allPlants || !fertilizer || !user || !greenhouse)
     {
@@ -26,41 +26,39 @@
   </div>
   @if(greenhouse)
   {
-    <section class="underground">
-      <div class="ground">
+    <section class="ground">
+      <div>
+        @if(weeds)
+        {
+          <p>Hey, there's, like, weeds and stuff all over the place!</p>
+          <div class="buttons centered">
+            <button type="button" (click)="doWeed()" [class.disabled]="waitingOnAJAX">{{ weeds }}</button>
+          </div>
+        }
+        @else
+        {
+          <p>No weeds here!</p>
+        }
+      </div>
+      @if(user.canAssignHelpers)
+      {
         <div>
-          @if(weeds)
+          @if(!greenhouse.helper)
           {
-            <p>Hey, there's, like, weeds and stuff all over the place!</p>
+            <p>No one is helping tend the greenhouse right now. (A pet that knows a lot about Nature would be good!)</p>
             <div class="buttons centered">
-              <button type="button" (click)="doWeed()" [class.disabled]="waitingOnAJAX">{{ weeds }}</button>
+              <button type="button" (click)="doAssignHelper()" [class.disabled]="waitingOnAJAX">Assign a Helper</button>
             </div>
           }
           @else
           {
-            <p>No weeds here!</p>
+            <p>{{ greenhouse.helper.name }} is helping tend the greenhouse!</p>
+            <div class="buttons centered" [class.disabled]="waitingOnAJAX">
+              <button type="button" (click)="doRecallHelper()">Take Home</button>
+            </div>
           }
         </div>
-        @if(user.canAssignHelpers)
-        {
-          <div>
-            @if(!greenhouse.helper)
-            {
-              <p>No one is helping tend the greenhouse right now. (A pet that knows a lot about Nature would be good!)</p>
-              <div class="buttons centered">
-                <button type="button" (click)="doAssignHelper()" [class.disabled]="waitingOnAJAX">Assign a Helper</button>
-              </div>
-            }
-            @else
-            {
-              <p>{{ greenhouse.helper.name }} is helping tend the greenhouse!</p>
-              <div class="buttons centered" [class.disabled]="waitingOnAJAX">
-                <button type="button" (click)="doRecallHelper()">Take Home</button>
-              </div>
-            }
-          </div>
-        }
-      </div>
+      }
     </section>
   }
   @if(allPlants && fertilizer && user && greenhouse)
