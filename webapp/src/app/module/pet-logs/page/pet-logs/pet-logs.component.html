@@ -39,33 +39,20 @@
         @for(log of results.results; track $index)
         {
           <div class="entry">
-            <div class="pet">
+            <div class="details">
+              <markdown [data]="log.entry" />
               <div class="pets">
                 @for(logPet of log.pets; track logPet.pet.id)
                 {
-                  <a [routerLink]="'/poppyopedia/pet/' + logPet.pet.id" [title]="logPet.pet.name"><app-pet-appearance [pet]="logPet.pet" [showTool]="false" [showHat]="false" [size]="log.pets.length === 1 ? '0.5in' : (log.pets.length <= 4 ? '0.4in' : '0.25in')" /></a>
-                }
-              </div>
-              @if(log.icon)
-              {
-                <img [src]="'/assets/images/' + log.icon + '.svg'" alt="" aria-hidden="true">
-              }
-            </div>
-            <div>
-              <markdown [data]="log.entry" />
-              @for(logPet of log.pets; track logPet.pet.id)
-              {
-                @if(logPet.changes)
-                {
-                  <div class="pet-changes">
-                    @if(log.pets.length > 1)
+                  <div class="pet">
+                    <a [routerLink]="'/poppyopedia/pet/' + logPet.pet.id" [title]="logPet.pet.name"><app-pet-appearance [pet]="logPet.pet" [showTool]="false" [showHat]="false" size="0.4in" /></a>
+                    @if(logPet.changes)
                     {
-                      <span class="pet-changes-name">{{ logPet.pet.name }}:</span>
+                      <app-pet-changes [changes]="logPet.changes" />
                     }
-                    <app-pet-changes [changes]="logPet.changes" />
                   </div>
                 }
-              }
+              </div>
               @if(log.tags)
               {
                 <div>
@@ -80,9 +67,7 @@
             </div>
             @if(log.tags|containsLocationTag)
             {
-              <div style="margin-left: auto">
-                <button type="button" class="link-text" style="padding:0.5em" (click)="doViewEvent(log)"><i class="fa-regular fa-eye"></i></button>
-              </div>
+              <button type="button" class="link-text view-event" (click)="doViewEvent(log)"><i class="fa-regular fa-eye"></i></button>
             }
           </div>
         }

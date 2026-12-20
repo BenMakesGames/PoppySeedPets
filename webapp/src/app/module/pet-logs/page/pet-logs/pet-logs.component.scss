@@ -7,52 +7,56 @@
  *
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
-.pet {
-  padding-right: 0;
-  padding-left: 0.25rem;
+.pet-logs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0.5rem 0;
 
-  > * {
-    display: block;
-    margin: 0 auto;
-    padding: 0;
-  }
-
-  // an activity can involve several pets (hangouts, group activities, park events...)
-  > .pets {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    max-width: 1in;
-
-    > a > app-pet-appearance {
-      display: block;
-      padding: 0;
-    }
-  }
-
-  > .activity-log-icon {
-    padding-top: 0.25rem;
-    float: none;
+  // wide enough for two columns of at least 520px each, plus the gap, page padding, and a scrollbar
+  @media (min-width: 1090px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 .entry {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.5rem;
+  padding: 0.5rem 2.25rem; // the sides leave room for .view-event, while keeping the content centered
+  border-radius: 0.5rem;
+  background-color: rgb(var(--color-speech-bubble-background));
+  --color-link-and-button: var(--color-link-on-speech-bubble); // also reaches links inside <markdown>
+  text-align: center;
+}
 
-  > .pet > img {
-    display: block;
-    width: 1.3333rem;
-  }
+.view-event {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0.5em;
+}
 
-  .pet-changes-name {
-    font-size: 80%;
-    margin-right: 0.25em;
-  }
+.details {
+  flex: 1;
+  min-width: 0;
+}
 
-  &:nth-child(2n+1) {
-    background-color: rgba(0, 0, 0, 0.15);
+// an activity can involve several pets (hangouts, group activities, park events...)
+.pets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  margin: 0.25rem 0;
+}
+
+.pet {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  > a {
+    flex-shrink: 0;
   }
 }
