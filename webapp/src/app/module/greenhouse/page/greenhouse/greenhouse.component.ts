@@ -442,7 +442,7 @@ export class GreenhouseComponent implements OnInit, OnDestroy {
 }
 
 // takes the place of weeds; mirrors the API's GreenhouseEventEnum
-type GreenhouseEvent = 'goat';
+type GreenhouseEvent = 'goat'|'gravitational-waves'|'old-mechanism'|'meteorite';
 
 interface GreenhouseResponse
 {

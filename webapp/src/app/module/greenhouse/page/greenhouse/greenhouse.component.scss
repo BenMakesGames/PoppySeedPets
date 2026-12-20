@@ -52,18 +52,54 @@
     }
   }
 
-  > .goat {
+  > .event {
     position: absolute;
     bottom: -0.5rem;
     left: calc(50% - 1.6in); // beside the helper
     width: 1in;
     height: 1in;
-    transform: scaleX(-1); // faces the helper
 
     @media (min-width: 560px) {
       // centered above .ground's left column, mirroring the helper
       left: calc(25% - 0.5rem - 0.5in);
     }
+
+    &.goat {
+      transform: scaleX(-1); // faces the helper
+    }
+
+    // item art is drawn at a larger scale than the goat & pets
+    &.gravitational-waves, &.old-mechanism, &.meteorite {
+      width: 0.5in;
+      height: 0.5in;
+      margin: 0 0.25in; // stays centered where a 1in event would be
+    }
+
+    &.gravitational-waves {
+      bottom: 0.5rem; // floats above the ground
+    }
+
+    &.old-mechanism, &.meteorite {
+      bottom: -0.22in; // the art has empty space beneath it, so it's sunk further, to rest on the grass
+    }
+
+    &.meteorite {
+      animation: smolder 2s ease-in-out infinite alternate;
+      // cuts the rock & its glow off flat, just above the rock's base, so that it looks half-buried. the negative
+      // insets leave room for the glow on the other sides
+      clip-path: inset(-0.25in -0.25in 29% -0.25in);
+    }
+  }
+}
+
+// the same red as the Fireplace's fire. it's a drop-shadow, so that it follows the art's outline
+@keyframes smolder {
+  from {
+    filter: drop-shadow(0 0 2px rgba(226, 15, 0, 0.4));
+  }
+
+  to {
+    filter: drop-shadow(0 0 6px rgba(226, 15, 0, 1));
   }
 }
 

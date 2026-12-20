@@ -19,6 +19,7 @@ use App\Enum\GreenhouseEventEnum;
 use App\Enum\LocationEnum;
 use App\Exceptions\PSPInvalidOperationException;
 use App\Exceptions\PSPNotUnlockedException;
+use App\Functions\EnchantmentRepository;
 use App\Functions\PlayerLogFactory;
 use App\Service\GreenhouseService;
 use App\Service\InventoryService;
@@ -33,7 +34,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class ResolveEventController
 {
     public function __construct(
-        private readonly InventoryService $inventoryService
+        private readonly InventoryService $inventoryService,
+        private readonly EntityManagerInterface $em
     )
     {
     }
@@ -41,8 +43,7 @@ class ResolveEventController
     #[Route("/resolveEvent", methods: ["POST"])]
     #[IsGranted("IS_AUTHENTICATED_FULLY")]
     public function resolveEvent(
-        ResponseService $responseService, EntityManagerInterface $em, GreenhouseService $greenhouseService,
-        UserAccessor $userAccessor
+        ResponseService $responseService, GreenhouseService $greenhouseService, UserAccessor $userAccessor
     ): JsonResponse
     {
         $user = $userAccessor->getUserOrThrow();
@@ -56,13 +57,16 @@ class ResolveEventController
         $message = match($event)
         {
             GreenhouseEventEnum::Goat => $this->shooGoat($user),
+            GreenhouseEventEnum::GravitationalWaves => $this->fixSpaceTime($user),
+            GreenhouseEventEnum::OldMechanism => $this->digUpMechanism($user),
+            GreenhouseEventEnum::Meteorite => $this->pokeMeteorite($user),
         };
 
         $greenhouseService->restartWeedTimer($greenhouse);
 
-        PlayerLogFactory::create($em, $user, $message, [ 'Greenhouse' ]);
+        PlayerLogFactory::create($this->em, $user, $message, [ 'Greenhouse' ]);
 
-        $em->flush();
+        $this->em->flush();
 
         return $responseService->success($message);
     }
@@ -73,5 +77,30 @@ class ResolveEventController
             $this->inventoryService->receiveItem($itemName, $user, $user, 'Left behind by a goat that visited ' . $user->getName() . '\'s Greenhouse.', LocationEnum::Home);
 
         return 'You shoo away the goat. It bounds off into the jungle, leaving behind some Creamy Milk, Plain Yogurt, Fluff, and a Talon!';
+    }
+
+    private function fixSpaceTime(User $user): string
+    {
+        for($i = 0; $i < 2; $i++)
+            $this->inventoryService->receiveItem('Gravitational Waves', $user, $user, $user->getName() . ' smoothed this out of the space-time continuum in their Greenhouse.', LocationEnum::Home);
+
+        return 'You smooth out the space-time continuum, and are left holding two Gravitational Waves!';
+    }
+
+    private function digUpMechanism(User $user): string
+    {
+        $this->inventoryService->receiveItem('Rusted, Busted Mechanism', $user, $user, $user->getName() . ' dug this up outside their Greenhouse.', LocationEnum::Home);
+
+        return 'You dig up the contraption. It\'s a Rusted, Busted Mechanism! Who knows how long it\'s been buried out here...';
+    }
+
+    private function pokeMeteorite(User $user): string
+    {
+        $this->inventoryService->receiveItem('Meteorite', $user, $user, 'This fell out of the sky, and landed outside ' . $user->getName() . '\'s Greenhouse.', LocationEnum::Home);
+
+        $this->inventoryService->receiveItem('Crooked Stick', $user, $user, $user->getName() . ' poked a smoking Meteorite with this.', LocationEnum::Home)
+            ->setEnchantment(EnchantmentRepository::findOneByName($this->em, 'Burnt'));
+
+        return 'You poke it with a Crooked Stick, which immediately catches fire! Once everything\'s cooled down, you collect the Meteorite, and your now-Burnt Crooked Stick.';
     }
 }

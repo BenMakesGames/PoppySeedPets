@@ -22,4 +22,7 @@ namespace App\Enum;
 enum GreenhouseEventEnum: string
 {
     case Goat = 'goat';
+    case GravitationalWaves = 'gravitational-waves';
+    case OldMechanism = 'old-mechanism';
+    case Meteorite = 'meteorite';
 }
