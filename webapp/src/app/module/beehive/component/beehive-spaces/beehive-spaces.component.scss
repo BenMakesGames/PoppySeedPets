@@ -11,6 +11,8 @@
   display: block;
   --hex-width: 3rem;
   --hex-gap: 0.25rem;
+  --hex-shape: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  --hex-backing-margin: 0.25rem; // at least half of --hex-gap, or the page will show between the hexes
 }
 
 .hex-grid {
@@ -19,6 +21,7 @@
   align-items: center;
   width: max-content;
   max-width: 100%;
+  isolation: isolate; // keeps the spaces' solid backgrounds in front of the page
 }
 
 .hex-row {
@@ -33,6 +36,27 @@
   }
 }
 
+// a slightly-larger, solid hex behind each hex. together, they trace the map's outline, and keep the
+// page's jungle from showing between (or through) the hexes
+.hex-backing {
+  position: relative;
+
+  &::before {
+    --width: calc(var(--hex-width) + var(--hex-backing-margin) * 2);
+
+    content: '';
+    position: absolute;
+    z-index: -1; // behind every hex, not just this one
+    top: 50%;
+    left: 50%;
+    width: var(--width);
+    height: calc(var(--width) * 1.1547);
+    transform: translate(-50%, -50%);
+    clip-path: var(--hex-shape);
+    background-color: rgb(var(--color-content-background));
+  }
+}
+
 .hex {
   // undo the global button look; the hexagon is the whole affordance
   padding: 0;
@@ -40,7 +64,7 @@
   border-radius: 0;
   width: var(--hex-width);
   height: calc(var(--hex-width) * 1.1547);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  clip-path: var(--hex-shape);
   display: flex;
   align-items: center;
   justify-content: center;
