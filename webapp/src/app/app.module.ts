@@ -61,6 +61,10 @@ declare global {
 
 Array.prototype.listNice = function(separator: string = ', ', lastSeparator = ', and ')
 {
+  // "A and B", but "A, B, and C". the API has its own version of this: ArrayFunctions::list_nice
+  if(this.length === 2)
+    lastSeparator = lastSeparator.replace(/^, (and|_and_|or) $/, ' $1 ');
+
   let niceList = '';
 
   for(let i = 0; i < this.length; i++)
