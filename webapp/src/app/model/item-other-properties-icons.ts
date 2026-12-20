@@ -17,5 +17,5 @@ export const ItemOtherPropertiesIcons = {
   Tool: 'fa-solid fa-sword',
   Hat: 'fa-solid fa-hat-beach',
   Recyclable: 'fa-solid fa-recycle',
-  Flower: 'fa-solid fa-flower-tulip',
+  BeeFood: 'fa-solid fa-bee',
 };
