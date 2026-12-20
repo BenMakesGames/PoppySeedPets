@@ -16,6 +16,7 @@ namespace App\Controller\HollowEarth;
 use App\Entity\User;
 use App\Enum\LocationEnum;
 use App\Enum\UnlockableFeatureEnum;
+use App\Exceptions\PSPFormValidationException;
 use App\Exceptions\PSPInvalidOperationException;
 use App\Exceptions\PSPNotFoundException;
 use App\Functions\ItemRepository;
@@ -84,6 +85,9 @@ class TradesController
             throw new PSPNotFoundException('No such trade exists...');
 
         $quantity = $request->request->getInt('quantity', 1);
+
+        if($quantity < 1)
+            throw new PSPFormValidationException('Quantity must be 1, or more.');
 
         if($trade['maxQuantity'] < $quantity)
             throw new PSPInvalidOperationException('You do not have enough goods to make ' . $quantity . ' trade' . ($quantity == 1 ? '' : 's') . '; you can do up to ' . $trade['maxQuantity'] . ', at most.');
