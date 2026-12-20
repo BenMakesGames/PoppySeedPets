@@ -46,7 +46,6 @@ class AntQueensFavorController
         $possibleItems = [
             'Ants on a Log',
             'Trowel',
-            'Magic Smoke',
             'NUL',
             'Rock',
             'Glowing Six-sided Die',
@@ -147,7 +146,6 @@ class AntQueensFavorController
             'Iron Bar',
             'Silver Bar',
             'Hand Rake',
-            'Magic Smoke',
             'Paint Stripper',
             'Potion of Crafts',
             'Rusted, Busted Mechanism',

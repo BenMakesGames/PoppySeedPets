@@ -51,7 +51,7 @@ class CryptocurrencyWalletController
 
         $userStatsRepository->incrementStat($user, 'Opened a ' . $inventory->getItem()->getName());
 
-        if($rng->rngNextInt(1, 4) === 1)
+        if($rng->rngNextInt(1, 10) === 1)
         {
             $inventoryService->receiveItem('Magic Smoke', $user, $user, 'Escaped from a Cryptocurrency Wallet, ruining it.', $inventory->getLocation());
 

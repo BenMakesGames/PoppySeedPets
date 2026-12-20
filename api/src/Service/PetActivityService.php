@@ -382,7 +382,7 @@ class PetActivityService
             'Sand Dollar', 'Sunflower', 'Sunflower', 'Merigold',
             'Magic Hourglass', 'Brownie', 'Flower Basket', 'Fish Stew',
             'Slice of Pumpkin Pie', 'Mysterious Seed', 'Decorated Flute',
-            'Laufabrauð', 'Fisherman\'s Pie', 'Magic Smoke', 'Wings', 'Wings', 'Wings',
+            'Laufabrauð', 'Fisherman\'s Pie', 'Wings', 'Wings', 'Wings',
             'Coreopsis', 'Harvest Staff', 'Pumpkin Bread', 'White Feathers',
             'Really Big Leaf', 'Caramel-covered Red', 'Largish Bowl of Smallish Pumpkin Soup',
             'Whisper Stone', 'Everybeans', 'Dreamwalker\'s Tea', 'Dreamwalker\'s Tea',

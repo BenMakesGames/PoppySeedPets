@@ -535,7 +535,6 @@ class TreasureMapService
                         [ 'item' => 'Paper Bag', 'weight' => 50, 'message' => 'I really hope there isn\'t just another Fluff in here. Or roaches. (Which would be worse, actually?)' ],
                         [ 'item' => 'Secret Seashell', 'weight' => 5, 'message' => 'It\'s a secret to everyone,' ],
                         [ 'item' => 'Silica Grounds', 'weight' => 50, 'message' => 'I mean, you could just scoop some up on the beach, but if you insist...' ],
-                        [ 'item' => 'Magic Smoke', 'weight' => 35, 'message' => 'Are you going to make something with that?' ],
                     ]);
 
                     if($pet->getOwner()->hasUnlockedFeature(UnlockableFeatureEnum::Trader))
@@ -546,6 +545,9 @@ class TreasureMapService
 
                     if($pet->getOwner()->hasUnlockedFeature(UnlockableFeatureEnum::Fireplace))
                         $possibleTrades[] = [ 'item' => 'Charcoal', 'weight' => 40, 'message' => 'Trying to keep that Fireplace going? Have you got a Fairy Ring, yet?' ];
+
+                    if($pet->getOwner()->hasUnlockedFeature(UnlockableFeatureEnum::Greenhouse))
+                        $possibleTrades[] = [ 'item' => 'Small Bag of Fertilizer', 'weight' => 40, 'message' => 'How\'s the garden? I tried planting Fluff, once. Don\'t bother.' ];
                 }
 
                 if($fluffTradedStat->getValue() > 40)

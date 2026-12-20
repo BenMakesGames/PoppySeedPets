@@ -55,7 +55,7 @@ class BaabbleController
 
     private const array RareStuff = [
         'Blackonite', 'Everice', 'Striped Microcline', 'Firestone', 'Black Feathers',
-        'Magic Smoke', 'Lightning in a Bottle',
+        'Lightning in a Bottle',
     ];
 
     #[Route("/black/{inventory}/open", methods: ["POST"])]
