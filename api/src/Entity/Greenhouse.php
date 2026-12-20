@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\BirdBathBirdEnum;
+use App\Enum\GreenhouseEventEnum;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 
@@ -81,6 +82,10 @@ class Greenhouse
     #[Groups(["myGreenhouse"])]
     #[ORM\Column]
     private bool $hasMoondial = false;
+
+    // takes the place of the next batch of weeds. it's decided in advance, so don't serialize it directly; use GreenhouseService::getCurrentEvent
+    #[ORM\Column(type: 'string', length: 20, nullable: true, enumType: GreenhouseEventEnum::class)]
+    private ?GreenhouseEventEnum $nextEvent = null;
 
     public function __construct(User $owner)
     {
@@ -280,6 +285,18 @@ class Greenhouse
     public function setHasMoondial(bool $hasMoondial): static
     {
         $this->hasMoondial = $hasMoondial;
+
+        return $this;
+    }
+
+    public function getNextEvent(): ?GreenhouseEventEnum
+    {
+        return $this->nextEvent;
+    }
+
+    public function setNextEvent(?GreenhouseEventEnum $nextEvent): self
+    {
+        $this->nextEvent = $nextEvent;
 
         return $this;
     }

@@ -27,9 +27,9 @@ use App\Functions\PetActivityLogFactory;
 use App\Functions\PetActivityLogTagHelpers;
 use App\Functions\PetBadgeHelpers;
 use App\Functions\PlayerLogFactory;
-use App\Functions\UserQuestRepository;
 use App\Model\PetChanges;
 use App\Service\Clock;
+use App\Service\GreenhouseService;
 use App\Service\InventoryService;
 use App\Service\IRandom;
 use App\Service\PetAssistantService;
@@ -48,7 +48,7 @@ class WeedController
     #[IsGranted("IS_AUTHENTICATED_FULLY")]
     public function weedPlants(
         ResponseService $responseService, EntityManagerInterface $em, InventoryService $inventoryService,
-        IRandom $rng, Clock $clock,
+        IRandom $rng, Clock $clock, GreenhouseService $greenhouseService,
         UserAccessor $userAccessor
     ): JsonResponse
     {
@@ -59,14 +59,10 @@ class WeedController
         if(!$greenhouse)
             throw new PSPNotFoundException('You don\'t have a Greenhouse plot.');
 
-        $weeds = UserQuestRepository::findOrCreate($em, $user, 'Greenhouse Weeds', new \DateTimeImmutable()->modify('-1 minutes')->format('Y-m-d H:i:s'));
-
-        $weedTime = \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $weeds->getValue());
-
-        if($weedTime > new \DateTimeImmutable())
+        if(!$greenhouseService->hasWeeds($greenhouse))
             throw new PSPInvalidOperationException('Your garden\'s doin\' just fine right now, weed-wise.');
 
-        $weeds->setValue(new \DateTimeImmutable()->modify('+18 hours')->format('Y-m-d H:i:s'));
+        $greenhouseService->restartWeedTimer($greenhouse);
 
         if($rng->rngNextInt(1, 4) === 1)
             $itemName = $rng->rngNextFromArray([ 'Fluff', 'Red Clover', 'Talon', 'Feathers' ]);

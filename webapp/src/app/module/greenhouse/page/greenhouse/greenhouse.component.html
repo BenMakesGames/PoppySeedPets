@@ -17,6 +17,13 @@
     @if(greenhouse)
     {
       <div class="horizon" [class.weedy]="weeds">
+        @switch(event)
+        {
+          @case('goat')
+          {
+            <img class="goat" src="/assets/images/plants/adult-goat.svg" alt="a goat" />
+          }
+        }
         @if(greenhouse.helper)
         {
           <button type="button" class="helper link-text" [class.disabled]="waitingOnAJAX" (click)="doViewHelper()"><app-pet-appearance [pet]="greenhouse.helper" /></button>
@@ -28,7 +35,20 @@
   {
     <section class="ground">
       <div>
-        @if(weeds)
+        @if(event)
+        {
+          @switch(event)
+          {
+            @case('goat')
+            {
+              <p>There's a goat out here, and it looks like he's trying to figure out how to get into the greenhouse!</p>
+              <div class="buttons centered">
+                <button type="button" (click)="doResolveEvent()" [class.disabled]="waitingOnAJAX">Shoo!</button>
+              </div>
+            }
+          }
+        }
+        @else if(weeds)
         {
           <p>Hey, there's, like, weeds and stuff all over the place!</p>
           <div class="buttons centered">

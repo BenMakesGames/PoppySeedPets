@@ -1021,12 +1021,6 @@ parameters:
 			path: src/Controller/Greenhouse/UpdatePlantOrderController.php
 
 		-
-			message: '#^Parameter \#2 \$datetime of static method DateTimeImmutable\:\:createFromFormat\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/Greenhouse/WeedController.php
-
-		-
 			message: '#^Binary operation "\*" between mixed and int\<1, max\> results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1

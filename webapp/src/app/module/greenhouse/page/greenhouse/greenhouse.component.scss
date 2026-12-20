@@ -51,6 +51,20 @@
       left: calc(75% + 0.5rem - 0.5in);
     }
   }
+
+  > .goat {
+    position: absolute;
+    bottom: -0.5rem;
+    left: calc(50% - 1.6in); // beside the helper
+    width: 1in;
+    height: 1in;
+    transform: scaleX(-1); // faces the helper
+
+    @media (min-width: 560px) {
+      // centered above .ground's left column, mirroring the helper
+      left: calc(25% - 0.5rem - 0.5in);
+    }
+  }
 }
 
 .ground {
