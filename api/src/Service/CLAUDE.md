@@ -89,6 +89,8 @@ A log belongs to one *or more* pets. Solo activities (crafting, fishing, ...) us
 
 Pets in a group log may belong to different players, so the text must read correctly for every reader: refer to pets by `%pet:ID.name%` and to owners with `ActivityHelpers::UserName()` / `UserNamePossessive()` (which render as "you"/"your" for the viewer), never "your pet". `ActivityHelpers::PetNames($pets)` gives a nicely-joined list of pet names.
 
+If something happens to just *one* of the pets, and it matters to their owner (unlocking a Hattier style, for example), give that pet its own log. Don't append it to the shared one.
+
 ### How It Works
 
 1. **Creation**:

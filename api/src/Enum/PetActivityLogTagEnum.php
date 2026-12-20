@@ -48,6 +48,7 @@ final class PetActivityLogTagEnum
     public const string Group_Hangout = 'Group Hangout';
     public const string Guild = 'Guild';
     public const string Halloween = 'Halloween';
+    public const string Hattier = 'Hattier';
     public const string Heart_Dimension = 'Heart Dimension';
     public const string Heatstroke = 'Heatstroke';
     public const string Holi = 'Holi';

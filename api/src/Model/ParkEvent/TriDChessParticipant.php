@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace App\Model\ParkEvent;
 
 use App\Entity\Pet;
-use App\Entity\PetActivityLog;
 use App\Enum\MeritEnum;
 
 class TriDChessParticipant implements ParkEventParticipant
@@ -22,7 +21,6 @@ class TriDChessParticipant implements ParkEventParticipant
     public Pet $pet;
     public int $skill;
     public bool $isWinner = false;
-    public PetActivityLog $activityLog;
 
     public function __construct(Pet $pet)
     {
@@ -48,10 +46,5 @@ class TriDChessParticipant implements ParkEventParticipant
     public function getIsWinner(): bool
     {
         return $this->isWinner;
-    }
-
-    public function getActivityLog(): PetActivityLog
-    {
-        return $this->activityLog;
     }
 }

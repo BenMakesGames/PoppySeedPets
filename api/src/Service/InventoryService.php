@@ -29,6 +29,7 @@ use App\Enum\StatusEffectEnum;
 use App\Enum\UnlockableFeatureEnum;
 use App\Enum\MoonNameEnum;
 use App\Exceptions\PSPNotFoundException;
+use App\Functions\ActivityHelpers;
 use App\Functions\ArrayFunctions;
 use App\Functions\DateFunctions;
 use App\Functions\ItemRepository;
@@ -213,7 +214,7 @@ class InventoryService
                 if(DateFunctions::isCornMoon($this->clock->now))
                 {
                     $activityLog
-                        ->appendEntry('The ' . $item->getName() . ' was transformed into... Corn??? (That\'s not how the curse is supposed to work!)')
+                        ->appendEntry(ActivityHelpers::PetName($pet) . '\'s ' . $item->getName() . ' was transformed into... Corn??? (That\'s not how the curse is supposed to work!)')
                         ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
                     ;
 
@@ -222,7 +223,7 @@ class InventoryService
                 else
                 {
                     $activityLog
-                        ->appendEntry('The ' . $item->getName() . ' was transformed into Wheat by their curse!')
+                        ->appendEntry(ActivityHelpers::PetName($pet) . '\'s ' . $item->getName() . ' was transformed into Wheat by their curse!')
                         ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
                     ;
 
@@ -232,7 +233,7 @@ class InventoryService
             else if($item->getName() === 'Wheat' || $item->getName() === 'Wheat Flower')
             {
                 $activityLog
-                    ->appendEntry('The ' . $item->getName() . ' was transformed into a Gold Bar by their curse!')
+                    ->appendEntry(ActivityHelpers::PetName($pet) . '\'s ' . $item->getName() . ' was transformed into a Gold Bar by their curse!')
                     ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
                 ;
 
@@ -459,9 +460,9 @@ class InventoryService
         if($cancelGather)
         {
             if(count($replacementItemNames) > 0)
-                $activityLog->appendEntry('And the ' . $item->getName() . ' transformed into ' . ArrayFunctions::list_nice($replacementItemNames) . '!');
+                $activityLog->appendEntry('And ' . ActivityHelpers::PetName($pet) . '\'s ' . $item->getName() . ' transformed into ' . ArrayFunctions::list_nice($replacementItemNames) . '!');
             else
-                $activityLog->appendEntry('However, the ' . $item->getName() . ' melted away instantly!');
+                $activityLog->appendEntry('However, ' . ActivityHelpers::PetName($pet) . '\'s ' . $item->getName() . ' melted away instantly!');
 
             return null;
         }

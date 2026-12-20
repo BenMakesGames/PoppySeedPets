@@ -2466,17 +2466,13 @@ class MagicBindingService implements IPetActivity
             {
                 $watchfulEnchantment = EnchantmentRepository::findOneByName($this->em, 'Watchful');
 
-                if(!$this->hattierService->userHasUnlocked($pet->getOwner(), $watchfulEnchantment))
-                {
-                    $this->hattierService->unlockAuraDuringPetActivity(
-                        $pet,
-                        $activityLog,
-                        $watchfulEnchantment,
-                        'The watchful eye of Noetala focuses its gaze on ' . ActivityHelpers::PetName($pet) . ', attuning with their hat...',
-                        'The watchful eye of Noetala focuses its gaze on ' . ActivityHelpers::PetName($pet) . '...',
-                        ActivityHelpers::PetName($pet) . ' became aware of the watchful eye of Noetala...'
-                    );
-                }
+                $this->hattierService->petMaybeUnlockAura(
+                    $pet,
+                    $watchfulEnchantment,
+                    'The watchful eye of Noetala focuses its gaze on ' . ActivityHelpers::PetName($pet) . ', attuning with their hat...',
+                    'The watchful eye of Noetala focuses its gaze on ' . ActivityHelpers::PetName($pet) . '...',
+                    ActivityHelpers::PetName($pet) . ' became aware of the watchful eye of Noetala...'
+                );
             }
 
             return $activityLog;

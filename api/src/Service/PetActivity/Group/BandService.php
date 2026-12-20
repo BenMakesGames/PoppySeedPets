@@ -324,8 +324,6 @@ class BandService
             {
                 $member->increaseEsteem($this->rng->rngNextInt(8, 12));
 
-                $activityLog->setChanges($member, $petChanges[$member->getId()]->compare($member));
-
                 $this->inventoryService->petCollectsItem($item, $member, $member->getName() . '\'s band made this!', $activityLog);
             }
         }
@@ -355,8 +353,6 @@ class BandService
                     $member->increaseLove($this->rng->rngNextInt(2, 6));
                 else if($sentiment === 1)
                     $member->increaseEsteem($this->rng->rngNextInt(2, 6));
-
-                $activityLog->setChanges($member, $petChanges[$member->getId()]->compare($member));
             }
 
             foreach($dissentersBySentiment as $sentiment=>$dissenters)
@@ -364,7 +360,12 @@ class BandService
         }
 
         foreach($members as $pet)
+        {
             $this->petExperienceService->gainExp($pet, $expGainPerPet[$pet->getId()], [ PetSkillEnum::Music ], $activityLog);
+
+            // must come after everything that changes the pet, including gaining exp
+            $activityLog->setChanges($pet, $petChanges[$pet->getId()]->compare($pet));
+        }
 
         $this->petRelationshipService->groupGathering(
             $group->getMembers(),

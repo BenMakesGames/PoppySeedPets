@@ -18,7 +18,6 @@ use App\Entity\Pet;
 use App\Entity\PetActivityLog;
 use App\Enum\StatusEffectEnum;
 use App\Functions\ActivityHelpers;
-use App\Functions\EnchantmentRepository;
 use App\Functions\NumberFunctions;
 use App\Functions\PetActivityLogFactory;
 use App\Functions\PetActivityLogTagHelpers;
@@ -96,22 +95,14 @@ class GreenhouseAdventureService
         return $activityLog;
     }
 
-    public function maybeUnlockBeeAura(Pet $pet, PetActivityLog $activityLog): bool
+    public function maybeUnlockBeeAura(Pet $pet): void
     {
-        $forTheBees = EnchantmentRepository::findOneByName($this->em, 'for the Bees');
-
-        if($this->hattierService->userHasUnlocked($pet->getOwner(), $forTheBees))
-            return false;
-
-        $this->hattierService->unlockAuraDuringPetActivity(
+        $this->hattierService->petMaybeUnlockAura(
             $pet,
-            $activityLog,
-            $forTheBees,
-            'On the way back home, ' . ActivityHelpers::PetName($pet) . ' noticed that a worker bee had made a new home in their hat!',
-            'On the way back home, ' . ActivityHelpers::PetName($pet) . ' noticed that a worker bee had followed them home!',
+            'for the Bees',
+            'On the way back home from the Greenhouse, ' . ActivityHelpers::PetName($pet) . ' noticed that a worker bee had made a new home in their hat!',
+            'On the way back home from the Greenhouse, ' . ActivityHelpers::PetName($pet) . ' noticed that a worker bee had followed them home!',
             ActivityHelpers::PetName($pet) . ' was followed home by a worker bee...'
         );
-
-        return true;
     }
 }

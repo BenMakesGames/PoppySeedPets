@@ -102,17 +102,17 @@ class ParkService
 
             if(
                 $participant->getIsWinner() &&
-                $pet->hasMerit(MeritEnum::BEHATTED) &&
-                !$this->hattierService->userHasUnlocked($pet->getOwner(), $impressiveAura)
+                $pet->hasMerit(MeritEnum::BEHATTED)
             )
             {
-                $this->hattierService->unlockAuraDuringPetActivity(
+                $wonAnEvent = ActivityHelpers::PetName($pet) . ' won a ' . $parkEvent->getType() . ' event!';
+
+                $this->hattierService->petMaybeUnlockAura(
                     $pet,
-                    $participant->getActivityLog(),
                     $impressiveAura,
-                    '(Impressive victory! Wear it proudly!)',
-                    '(Impressive victory!)',
-                    ActivityHelpers::PetName($pet) . ' won a ' . $parkEvent->getType() . ' event!'
+                    $wonAnEvent . ' (Impressive victory! Wear it proudly!)',
+                    $wonAnEvent . ' (Impressive victory!)',
+                    $wonAnEvent
                 );
             }
 

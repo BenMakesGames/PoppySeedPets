@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace App\Model\ParkEvent;
 
 use App\Entity\Pet;
-use App\Entity\PetActivityLog;
 
 class KinBallParticipant implements ParkEventParticipant
 {
@@ -22,7 +21,6 @@ class KinBallParticipant implements ParkEventParticipant
     public int $skill;
     public int $team;
     public bool $isWinner = false;
-    public PetActivityLog $activityLog;
 
     public function __construct(Pet $pet, int $team)
     {
@@ -44,10 +42,5 @@ class KinBallParticipant implements ParkEventParticipant
     public function getIsWinner(): bool
     {
         return $this->isWinner;
-    }
-
-    public function getActivityLog(): PetActivityLog
-    {
-        return $this->activityLog;
     }
 }

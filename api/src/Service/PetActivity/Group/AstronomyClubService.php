@@ -15,7 +15,6 @@ namespace App\Service\PetActivity\Group;
 
 use App\Entity\Enchantment;
 use App\Entity\Pet;
-use App\Entity\PetActivityLog;
 use App\Entity\PetGroup;
 use App\Enum\MeritEnum;
 use App\Enum\PetActivityLogInterestingness;
@@ -142,8 +141,6 @@ class AstronomyClubService
             {
                 $member->increaseEsteem($this->rng->rngNextInt(3, 6));
 
-                $activityLog->setChanges($member, $petChanges[$member->getId()]->compare($member));
-
                 $this->inventoryService->petCollectsItem('Stardust', $member, $this->formatMessage($messageTemplate, $member->getName(), $group, 'this'), $activityLog);
             }
         }
@@ -160,8 +157,6 @@ class AstronomyClubService
             foreach($members as $member)
             {
                 $member->increaseEsteem($this->rng->rngNextInt(3, 6));
-
-                $activityLog->setChanges($member, $petChanges[$member->getId()]->compare($member));
 
                 $this->inventoryService->petCollectsItem('Stardust', $member, $this->formatMessage($messageTemplate, $member->getName(), $group, 'this'), $activityLog);
             }
@@ -247,12 +242,10 @@ class AstronomyClubService
             {
                 $member->increaseEsteem($this->rng->rngNextInt(3, 6));
 
-                $activityLog->setChanges($member, $petChanges[$member->getId()]->compare($member));
-
                 $this->inventoryService->petCollectsItem($item, $member, $this->formatMessage($messageTemplate, $member->getName(), $group, 'this'), $activityLog);
 
                 $this->maybeUnlockAuraAfterMakingDiscovery(
-                    $member, $activityLog, $astralEnchantment, $description, $group->getName(),
+                    $member, $astralEnchantment, $description, $group->getName(),
                 );
             }
         }
@@ -270,13 +263,16 @@ class AstronomyClubService
                     $member->increaseLove($this->rng->rngNextInt(2, 4));
                 else
                     $member->increaseEsteem($this->rng->rngNextInt(2, 4));
-
-                $activityLog->setChanges($member, $petChanges[$member->getId()]->compare($member));
             }
         }
 
         foreach($members as $pet)
+        {
             $this->petExperienceService->gainExp($pet, $expGainPerPet[$pet->getId()], [ PetSkillEnum::Science ], $activityLog);
+
+            // must come after everything that changes the pet, including gaining exp
+            $activityLog->setChanges($pet, $petChanges[$pet->getId()]->compare($pet));
+        }
 
         $this->petRelationshipService->groupGathering(
             $group->getMembers(),
@@ -291,18 +287,19 @@ class AstronomyClubService
         $group->setLastMetOn();
     }
 
-    private function maybeUnlockAuraAfterMakingDiscovery(Pet $pet, PetActivityLog $activityLog, Enchantment $enchantment, string $discoveredItemDescription, string $groupName): void
+    private function maybeUnlockAuraAfterMakingDiscovery(Pet $pet, Enchantment $enchantment, string $discoveredItemDescription, string $groupName): void
     {
-        if(!$pet->hasMerit(MeritEnum::BEHATTED) || $this->hattierService->userHasUnlocked($pet->getOwner(), $enchantment))
+        if(!$pet->hasMerit(MeritEnum::BEHATTED))
             return;
 
-        $this->hattierService->unlockAuraDuringPetActivity(
+        $inspiration = ActivityHelpers::PetName($pet) . ' was inspired by ' . $discoveredItemDescription . ' they found in space with ' . $groupName . '.';
+
+        $this->hattierService->petMaybeUnlockAura(
             $pet,
-            $activityLog,
             $enchantment,
-            '(Wow! Space is incredible! You know what\'s also incredible? SPACE ON A HAT!)',
-            '(Wow! Space is incredible!)',
-            ActivityHelpers::PetName($pet) . ' was inspired by ' . $discoveredItemDescription . ' they found in space with ' . $groupName . '.'
+            $inspiration . ' (Wow! Space is incredible! You know what\'s also incredible? SPACE ON A HAT!)',
+            $inspiration . ' (Wow! Space is incredible!)',
+            $inspiration
         );
     }
 

@@ -265,8 +265,6 @@ class KinBallService implements ParkEventInterface
                 );
 
                 $log->setChanges($participant->pet, $state->compare($participant->pet));
-
-                $participant->activityLog = $log;
             }
         }
 

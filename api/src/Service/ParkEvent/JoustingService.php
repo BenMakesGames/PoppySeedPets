@@ -476,7 +476,6 @@ class JoustingService implements ParkEventInterface
 
         $log->setChanges($pet, $changes->compare($pet));
 
-        $this->individualParticipants[$pet->getId()]->activityLog = $log;
         $this->individualParticipants[$pet->getId()]->isWinner = $team->wins === $this->round;
     }
 }

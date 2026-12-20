@@ -19,6 +19,7 @@ use App\Entity\PetSpecies;
 use App\Enum\FlavorEnum;
 use App\Enum\MeritEnum;
 use App\Enum\PetActivityLogInterestingness;
+use App\Enum\PetActivityLogTagEnum;
 use App\Enum\PetActivityStatEnum;
 use App\Enum\PetBadgeEnum;
 use App\Enum\PetLocationEnum;
@@ -291,10 +292,12 @@ class PregnancyService
 
         $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $otherParent ? [ $pet, $otherParent ] : [ $pet ], $message);
 
-        if($otherParent)
-            PetBadgeHelpers::awardBadge($this->em, $otherParent, PetBadgeEnum::HadABaby, $activityLog);
-
-        PetBadgeHelpers::awardBadge($this->em, $pet, PetBadgeEnum::HadABaby, $activityLog);
+        // each parent gets their own log about the badge, since the parents may belong to different players
+        foreach($activityLog->getPets() as $logPet)
+        {
+            PetBadgeHelpers::awardBadgeAndLog($this->em, $logPet->getPet(), PetBadgeEnum::HadABaby, null)
+                ?->addTag(PetActivityLogTagHelpers::findOneByName($this->em, PetActivityLogTagEnum::Pregnancy));
+        }
 
         $activityLog
             ->addInterestingness(PetActivityLogInterestingness::GaveBirth)

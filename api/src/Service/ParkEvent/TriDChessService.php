@@ -319,8 +319,6 @@ class TriDChessService implements ParkEventInterface
             );
 
             $log->setChanges($participant->pet, $state->compare($participant->pet));
-
-            $participant->activityLog = $log;
         }
 
         return $log;

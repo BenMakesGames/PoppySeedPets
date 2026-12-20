@@ -180,6 +180,7 @@ class PetActivityLog
 
     /**
      * Record how this activity changed the given pet (which must be part of this log).
+     * Call this last, after everything that changes the pet (gaining exp, collecting items, ...).
      */
     public function setChanges(Pet $pet, ?PetChangesSummary $changes): self
     {

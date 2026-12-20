@@ -87,7 +87,7 @@ final class PetBadgeHelpers
         PetBadgeEnum::OutsmartedAThievingMagpie => 'Such a good civil servant! %pet.name% receives the Magpie Masher badge.',
         PetBadgeEnum::DeceivedAVampire => 'Deceiving masters of deceit?! That definitely deserves a badge! %pet.name% received the Vampire Deceiver badge!',
         PetBadgeEnum::FoundCetguelisTreasure => 'And %pet.name% didn\'t just get a treasure, they got the Treasure Hunter badge!',
-        PetBadgeEnum::HadABaby => 'And guess what: a pet that has a baby has a Baby-maker badge!',
+        PetBadgeEnum::HadABaby => 'A pet that has a baby has a Baby-maker badge, so %pet.name% has a Baby-maker badge!',
         PetBadgeEnum::ClimbedToTopOfBeanstalk => 'Such climb! Very high! %pet.name% gets the Castle in the Clouds badge!',
         PetBadgeEnum::SungWithWhales => 'Beautiful! %pet.name% received the Songs of the Deep badge.',
         PetBadgeEnum::ProducedASkillScroll => '(Dang! That\'s a hard one! %pet.name% FOR SURE gets the Skill Scribe badge!)',
