@@ -193,7 +193,7 @@ try {
 }
 ```
 
-Though many operations rely on Symfony's automatic flush at end of request.
+Nothing flushes automatically - call `$em->flush()` yourself. (`ResponseService::success()` also flushes when a player is logged in, but treat that as a safety net: `error()`, commands, and cron jobs don't get it.)
 
 ### The Clock Service
 For testability, don't use `new \DateTime()`. Use `Clock`:
