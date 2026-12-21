@@ -62,7 +62,7 @@ You\'ll definitely want a 3D Printer to print some of the components for this bu
 
 * Plastic
 * Silver (Iron will also work, if that\'s all you have)
-* Magic Smoke
+* Pointer
 
 <i>(a strangely-complicated wiring diagram follows.)</i>
 

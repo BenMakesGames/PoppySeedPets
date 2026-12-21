@@ -85,7 +85,7 @@ class CookAndCombineControllerTest extends TestCase
             ->getMock();
         $responseService->expects($this->once())
             ->method('addFlashMessage')
-            ->with('2× Egg are now seasoned: Tomato Ketchup, and Onion - but there wasn\'t enough for the last 2× Egg so they\'re plain for now.')
+            ->with('2× Egg are now seasoned: Tomato Ketchup and Onion - but there wasn\'t enough for the last 2× Egg so they\'re plain for now.')
             ->willReturnSelf();
         $responseService->method('success')->willReturn(new JsonResponse());
 

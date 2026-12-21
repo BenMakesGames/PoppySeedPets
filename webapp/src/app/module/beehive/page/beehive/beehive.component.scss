@@ -13,12 +13,37 @@ app-progress-bar {
   flex: 1 1 auto;
 }
 
+main {
+  position: relative;
+  z-index: 0; // keeps the jungle in front of the page's color, but behind everything else
+}
+
+// the jungle outside the hive. it covers the whole page, so that the image inside can stick to the
+// bottom of the screen no matter how far the page is scrolled
+.jungle {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: flex;
+  align-items: flex-end;
+
+  > div {
+    position: sticky;
+    bottom: 0;
+    width: 100%;
+    aspect-ratio: 2560 / 500.6; // the image's own size
+    background: url('/assets/backgrounds/jungle.svg') center / 100% 100% no-repeat;
+    opacity: 0.2; // same as the Greenhouse's
+  }
+}
+
 // the queen, the colony, & the helper are all "inside" the hive: the honeycomb runs from the
 // top of the page down to the border, where we step back outside
 .hive-interior {
   // negative margins cancel main's padding, so the honeycomb reaches the content edges & the page top
   margin: -2.75rem -0.5rem 1rem;
   padding: 2.75rem 0.5rem 1rem;
+  background-color: rgb(var(--color-content-background)); // hides the jungle, which is outside
   background-image: url('/assets/images/locations/beehive.svg');
   background-position-x: 0;
   background-position-y: 100%;

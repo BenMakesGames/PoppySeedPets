@@ -76,7 +76,7 @@ class HoliService
         }
 
         $activityLog
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
             ->addInterestingness(PetActivityLogInterestingness::HolidayOrSpecialEvent)
             // tags set in other methods
         ;
@@ -148,31 +148,16 @@ class HoliService
 
         $tags = PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Holi, PetActivityLogTagEnum::Special_Event, PetActivityLogTagEnum::One_on_One_Hangout ]);
 
-        $otherPetLogMessage = 'In the spirit of Holi, ' . ActivityHelpers::PetName($pet) . ' talked with ' . ActivityHelpers::PetName($otherPet) . '. The two reconciled, and are now friends!';
-
-        $otherPetLog = $pet->getOwner()->getId() === $otherPet->getOwner()->getId()
-            ? PetActivityLogFactory::createReadLog($this->em, $otherPet, $otherPetLogMessage)
-            : PetActivityLogFactory::createUnreadLog($this->em, $otherPet, $otherPetLogMessage);
-
-        $otherPetLog
-            ->setIcon(self::HOLI_ACTIVITY_LOG_ICON)
-            ->addInterestingness(PetActivityLogInterestingness::RelationshipDiscussion)
-            ->setChanges($otherPetChanges->compare($otherPet))
-            ->addTags($tags)
-        ;
-
-        $activityLog = PetActivityLogFactory::createUnreadLog(
+        // a single log for both pets; $pet's changes are recorded by the caller
+        return PetActivityLogFactory::createUnreadGroupLog(
             $this->em,
-            $pet,
+            [ $pet, $otherPet ],
             'In the spirit of Holi, ' . ActivityHelpers::PetName($pet) . ' talked with ' . ActivityHelpers::PetName($otherPet) . '. The two reconciled, and are now friends!',
-        );
-
-        $activityLog
+        )
             ->setIcon(self::HOLI_ACTIVITY_LOG_ICON)
             ->addInterestingness(PetActivityLogInterestingness::RelationshipDiscussion)
+            ->setChanges($otherPet, $otherPetChanges->compare($otherPet))
             ->addTags($tags)
         ;
-
-        return $activityLog;
     }
 }

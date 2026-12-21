@@ -39,19 +39,20 @@
         @for(log of results.results; track $index)
         {
           <div class="entry">
-            <div class="pet">
-              <a [routerLink]="'/poppyopedia/pet/' + log.pet.id"><app-pet-appearance [pet]="log.pet" [showTool]="false" [showHat]="false" size="0.5in" /></a>
-              @if(log.icon)
-              {
-                <img [src]="'/assets/images/' + log.icon + '.svg'" alt="" aria-hidden="true">
-              }
-            </div>
-            <div>
+            <div class="details">
               <markdown [data]="log.entry" />
-              @if(log.changes)
-              {
-                <app-pet-changes [changes]="log.changes" />
-              }
+              <div class="pets">
+                @for(logPet of log.pets; track logPet.pet.id)
+                {
+                  <div class="pet">
+                    <a [routerLink]="'/poppyopedia/pet/' + logPet.pet.id" [title]="logPet.pet.name"><app-pet-appearance [pet]="logPet.pet" [showTool]="false" [showHat]="false" size="0.4in" /></a>
+                    @if(logPet.changes)
+                    {
+                      <app-pet-changes [changes]="logPet.changes" />
+                    }
+                  </div>
+                }
+              </div>
               @if(log.tags)
               {
                 <div>
@@ -66,9 +67,7 @@
             </div>
             @if(log.tags|containsLocationTag)
             {
-              <div style="margin-left: auto">
-                <button type="button" class="link-text" style="padding:0.5em" (click)="doViewEvent(log)"><i class="fa-regular fa-eye"></i></button>
-              </div>
+              <button type="button" class="link-text view-event" (click)="doViewEvent(log)"><i class="fa-regular fa-eye"></i></button>
             }
           </div>
         }

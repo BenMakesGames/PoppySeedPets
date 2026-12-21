@@ -11,10 +11,12 @@ import {RouterModule, Routes} from "@angular/router";
 import {NgModule} from "@angular/core";
 import {ParkComponent} from "./page/park/park.component";
 import {HistoryComponent} from "./page/history/history.component";
+import {EventComponent} from "./page/event/event.component";
 
 const routes: Routes = [
   { path: '', component: ParkComponent },
-  { path: 'history', component: HistoryComponent}
+  { path: 'history', component: HistoryComponent },
+  { path: 'history/:id', component: EventComponent }
 ];
 
 @NgModule({

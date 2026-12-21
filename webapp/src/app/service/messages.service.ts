@@ -34,7 +34,7 @@ export class MessagesService {
     let sortedMessages = newMessages
       .sort((a, b) => b.interestingness - a.interestingness);
 
-    const petLogs = sortedMessages.filter(m => m.hasOwnProperty('pet') && m.pet);
+    const petLogs = sortedMessages.filter(m => (m.pets?.length ?? 0) > 0);
 
     const messageWeCanRender = petLogs
       .filter(m => m.tags.some(t => ReenactmentDialog.locationPictures.hasOwnProperty(t.title)));
@@ -45,8 +45,7 @@ export class MessagesService {
         this.matDialog,
         messageWeCanRender.map(m => {
           return {
-            pet: m.pet,
-            tool: m.equippedItem,
+            pets: m.pets!.map(p => ({ pet: p.pet, tool: p.equippedItem })),
             tags: m.tags,
             createdItems: m.createdItems,
             caption: m.entry

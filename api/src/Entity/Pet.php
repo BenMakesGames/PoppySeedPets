@@ -46,7 +46,7 @@ class Pet
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]
-    #[Groups([SerializationGroupEnum::MY_PET, 'userPublicProfile', 'petPublicProfile', 'myInventory', 'parkEvent', 'petFriend', 'hollowEarth', 'petGroupDetails', 'spiritCompanionPublicProfile', 'petActivityLogAndPublicPet', 'helperPet'])]
+    #[Groups([SerializationGroupEnum::MY_PET, 'userPublicProfile', 'petPublicProfile', 'myInventory', 'parkEvent', 'petFriend', 'hollowEarth', 'petGroupDetails', 'spiritCompanionPublicProfile', 'petActivityLogAndPublicPet', 'helperPet', 'petActivityLogs'])]
     /** @phpstan-ignore property.unusedType */
     private ?int $id = null;
 
@@ -55,7 +55,7 @@ class Pet
     private User $owner;
 
     #[ORM\Column(type: 'string', length: 40)]
-    #[Groups([SerializationGroupEnum::MY_PET, 'userPublicProfile', 'petPublicProfile', 'parkEvent', 'petFriend', 'hollowEarth', 'petGroupDetails', 'spiritCompanionPublicProfile', 'petActivityLogAndPublicPet', 'helperPet'])]
+    #[Groups([SerializationGroupEnum::MY_PET, 'userPublicProfile', 'petPublicProfile', 'parkEvent', 'petFriend', 'hollowEarth', 'petGroupDetails', 'spiritCompanionPublicProfile', 'petActivityLogAndPublicPet', 'helperPet', 'petActivityLogs'])]
     private string $name;
 
     #[ORM\Column(type: 'integer')]

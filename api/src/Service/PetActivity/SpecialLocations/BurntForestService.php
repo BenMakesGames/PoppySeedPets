@@ -130,7 +130,7 @@ class BurntForestService implements IPetActivity
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [
                 PetActivityLogTagEnum::Location_The_Burnt_Forest
             ]))
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
         ;
 
         $this->fieldGuideService->maybeUnlock($pet->getOwner(), 'Burnt Forest', ActivityHelpers::PetName($pet) . ' used their ' . $pet->getTool()->getFullItemName() . ' to visit the Burnt Forest.');
@@ -326,17 +326,13 @@ class BurntForestService implements IPetActivity
                 {
                     $livingFlame = EnchantmentRepository::findOneByName($this->em, 'of Living Flame');
 
-                    if(!$this->hattierService->userHasUnlocked($pet->getOwner(), $livingFlame))
-                    {
-                        $this->hattierService->unlockAuraDuringPetActivity(
-                            $pet,
-                            $activityLog,
-                            $livingFlame,
-                            'After finishing its Charcoal, the spirit decided to follow ' . ActivityHelpers::PetName($pet) . ' home in their hat!',
-                            'After finishing its Charcoal, the spirit decided to follow ' . ActivityHelpers::PetName($pet) . ' home!',
-                            ActivityHelpers::PetName($pet) . ' fed a hungry fire spirit a bit of Charcoal, and the spirit followed them home...'
-                        );
-                    }
+                    $this->hattierService->petMaybeUnlockAura(
+                        $pet,
+                        $livingFlame,
+                        'After finishing its Charcoal, the fire spirit from the Burnt Forest decided to follow ' . ActivityHelpers::PetName($pet) . ' home in their hat!',
+                        'After finishing its Charcoal, the fire spirit from the Burnt Forest decided to follow ' . ActivityHelpers::PetName($pet) . ' home!',
+                        ActivityHelpers::PetName($pet) . ' fed a hungry fire spirit a bit of Charcoal, and the spirit followed them home...'
+                    );
                 }
 
                 // triggers Hyssop letter #2

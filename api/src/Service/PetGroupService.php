@@ -142,9 +142,19 @@ class PetGroupService
         /** @var Pet $unhappiestPet */
         $unhappiestPet = $unhappyMembers[0]['pet'];
 
-        $userIdsMessaged = [];
+        $members = $group->getMembers()->toArray();
 
-        foreach($group->getMembers() as $member)
+        $message = count($members) === 1
+            ? ($unhappiestPet->getName() . ' abandoned ' . $group->getName() . '...')
+            : ($unhappiestPet->getName() . ' left ' . $group->getName() . '...')
+        ;
+
+        $log = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, $message)
+            ->addInterestingness(PetActivityLogInterestingness::RelationshipDiscussion)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
+        ;
+
+        foreach($members as $member)
         {
             $changes = new PetChanges($member);
 
@@ -162,27 +172,7 @@ class PetGroupService
                     $member->increaseLove(-$this->rng->rngNextInt(2, 4));
             }
 
-            $message = count($group->getMembers()) === 1
-                ? ($unhappiestPet->getName() . ' abandoned ' . $group->getName() . '...')
-                : ($unhappiestPet->getName() . ' left ' . $group->getName() . '...')
-            ;
-
-            // if the group has many pets from the same house, we should mark subsequent messages
-            // as viewed, so we don't spam the player.
-            $alreadyMessagedThisPlayer = in_array($member->getOwner()->getId(), $userIdsMessaged);
-
-            if(!$alreadyMessagedThisPlayer)
-                $userIdsMessaged[] = $member->getOwner()->getId();
-
-            $log = $alreadyMessagedThisPlayer
-                ? PetActivityLogFactory::createReadLog($this->em, $member, $message)
-                : PetActivityLogFactory::createUnreadLog($this->em, $member, $message);
-
-            $log
-                ->setChanges($changes->compare($member))
-                ->addInterestingness(PetActivityLogInterestingness::RelationshipDiscussion)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
-            ;
+            $log->setChanges($member, $changes->compare($member));
         }
 
         $unhappiestPet->removeGroup($group);
@@ -242,38 +232,29 @@ class PetGroupService
             return true;
         }
 
-        $usersAlerted = [];
+        $message = $group->getName() . ' tried to recruit another member, but couldn\'t find anyone.';
 
-        foreach($group->getMembers() as $member)
-        {
-            $message = $group->getName() . ' tried to recruit another member, but couldn\'t find anyone.';
+        if(count($group->getMembers()) < $group->getMinimumSize())
+            $message .= ' They decided to try again, later...';
 
-            if(count($group->getMembers()) < $group->getMinimumSize())
-                $message .= ' They decided to try again, later...';
-
-            // if the group has many pets from the same house, we should mark subsequent messages
-            // as viewed, so we don't spam the player.
-            $alreadyMessagedThisPlayer = in_array($member->getOwner()->getId(), $usersAlerted);
-
-            if(!$alreadyMessagedThisPlayer)
-                $usersAlerted[] = $member->getOwner()->getId();
-
-            $log = $alreadyMessagedThisPlayer
-                ? PetActivityLogFactory::createReadLog($this->em, $member, $message)
-                : PetActivityLogFactory::createUnreadLog($this->em, $member, $message);
-
-            $log
-                ->addInterestingness(PetActivityLogInterestingness::RareActivity)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
-            ;
-        }
+        PetActivityLogFactory::createUnreadGroupLog($this->em, $group->getMembers()->toArray(), $message)
+            ->addInterestingness(PetActivityLogInterestingness::RareActivity)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
+        ;
 
         return true;
     }
 
     private function disbandGroup(PetGroup $group): void
     {
-        foreach($group->getMembers() as $member)
+        $members = $group->getMembers()->toArray();
+
+        $log = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, $group->getName() . ' tried to recruit another member, but couldn\'t find anyone. They decided to disband :(')
+            ->addInterestingness(PetActivityLogInterestingness::RelationshipDiscussion)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
+        ;
+
+        foreach($members as $member)
         {
             $changes = new PetChanges($member);
 
@@ -283,11 +264,7 @@ class PetGroupService
                 ->increaseLove(-$this->rng->rngNextInt(2, 4))
             ;
 
-            PetActivityLogFactory::createUnreadLog($this->em, $member, $group->getName() . ' tried to recruit another member, but couldn\'t find anyone. They decided to disband :(')
-                ->setChanges($changes->compare($member))
-                ->addInterestingness(PetActivityLogInterestingness::RelationshipDiscussion)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
-            ;
+            $log->setChanges($member, $changes->compare($member));
         }
 
         $this->em->remove($group);
@@ -295,11 +272,24 @@ class PetGroupService
 
     private function recruitMember(PetGroup $group, Pet $recruit): void
     {
-        $usersAlerted = [];
-
         $recruit->addGroup($group);
 
-        foreach($group->getMembers() as $member)
+        // if the group was at risk of disbanding, a special message, and the pets feel extra good about it
+        $groupWasSaved = count($group->getMembers()) === $group->getMinimumSize();
+
+        $members = $group->getMembers()->toArray();
+
+        $message = $group->getName() . ' invited ' . $recruit->getName() . ' to join; they accepted!';
+
+        if($groupWasSaved)
+            $message .= ' ' . $group->getName() . ' is saved!';
+
+        $log = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, $message)
+            ->addInterestingness(PetActivityLogInterestingness::RareActivity)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
+        ;
+
+        foreach($members as $member)
         {
             $changes = new PetChanges($member);
 
@@ -308,40 +298,15 @@ class PetGroupService
                 ->increaseEsteem($this->rng->rngNextInt(2, 4))
             ;
 
-            if($member->getId() === $recruit->getId())
+            if($groupWasSaved && $member->getId() !== $recruit->getId())
             {
-                $message = $member->getName() . ' was invited to join ' . $group->getName() . '! They accepted!';
-            }
-            else
-            {
-                $message = $group->getName() . ' invited ' . $recruit->getName() . ' to join; they accepted!';
-
-                // if the group was at risk of disbanding, a special message, and the pets feel extra good about it
-                if(count($group->getMembers()) === $group->getMinimumSize())
-                {
-                    $message .= ' ' . $group->getName() . ' is saved!';
-
-                    $member
-                        ->increaseEsteem($this->rng->rngNextInt(2, 4))
-                        ->increaseSafety($this->rng->rngNextInt(2, 4))
-                    ;
-                }
+                $member
+                    ->increaseEsteem($this->rng->rngNextInt(2, 4))
+                    ->increaseSafety($this->rng->rngNextInt(2, 4))
+                ;
             }
 
-            $alreadyMessagedThisPlayer = in_array($member->getOwner()->getId(), $usersAlerted);
-
-            if(!$alreadyMessagedThisPlayer)
-                $usersAlerted[] = $member->getOwner()->getId();
-
-            $log = $alreadyMessagedThisPlayer
-                ? PetActivityLogFactory::createReadLog($this->em, $member, $message)
-                : PetActivityLogFactory::createUnreadLog($this->em, $member, $message);
-
-            $log
-                ->setChanges($changes->compare($member))
-                ->addInterestingness(PetActivityLogInterestingness::RareActivity)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
-            ;
+            $log->setChanges($member, $changes->compare($member));
         }
     }
 
@@ -482,21 +447,18 @@ class PetGroupService
         $friendsToInvite = array_slice($availableFriends, 0, min(count($availableFriends), $this->rng->rngNextInt(2, $this->rng->rngNextInt(3, 4))));
         $friendNames = array_map(fn(ComputedPetSkills $p) => $p->getPet()->getName(), $friendsToInvite);
 
-        foreach($friendsToInvite as $friend)
-        {
-            $friendPet = $friend->getPet();
-            $friendPet->addGroup($group);
+        $friendPets = array_map(fn(ComputedPetSkills $p) => $p->getPet(), $friendsToInvite);
 
-            PetActivityLogFactory::createUnreadLog($this->em, $friendPet, $friendPet->getName() . ' was invited to join ' . $pet->getName() . '\'s new ' . self::GroupTypeNames[$type->value] . ', ' . $group->getName() . '!')
-                ->addInterestingness(PetActivityLogInterestingness::NewRelationship)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
-            ;
-        }
+        foreach($friendPets as $friendPet)
+            $friendPet->addGroup($group);
 
         $this->petExperienceService->spendSocialEnergy($pet, PetExperienceService::SocialEnergyPerHangOut);
 
-        PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% started a new ' . $groupType['description'] . ' with ' . ArrayFunctions::list_nice($friendNames) . '.')
-            ->setIcon($groupType['icon']);
+        PetActivityLogFactory::createUnreadGroupLog($this->em, [ $pet, ...$friendPets ], '%pet:' . $pet->getId() . '.name% started a new ' . $groupType['description'] . ', ' . $group->getName() . ', with ' . ArrayFunctions::list_nice($friendNames) . '.')
+            ->setIcon($groupType['icon'])
+            ->addInterestingness(PetActivityLogInterestingness::NewRelationship)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout' ]))
+        ;
 
         return $group;
     }

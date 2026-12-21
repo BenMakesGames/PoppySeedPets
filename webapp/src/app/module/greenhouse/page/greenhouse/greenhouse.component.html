@@ -8,54 +8,111 @@
   ~ You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
   -->
 <main>
-  <h2>Greenhouse</h2>
-  @if(!allPlants || !fertilizer || !user || !greenhouse)
-  {
-    <p><app-loading-throbber [randomText]="true" /></p>
-  }
+  <div [class.sky]="greenhouse">
+    <h2>Greenhouse</h2>
+    @if(!allPlants || !fertilizer || !user || !greenhouse)
+    {
+      <p><app-loading-throbber [randomText]="true" /></p>
+    }
+    @if(greenhouse)
+    {
+      <div class="horizon" [class.weedy]="weeds">
+        @switch(event)
+        {
+          @case('goat')
+          {
+            <img class="event goat" src="/assets/images/plants/adult-goat.svg" alt="a goat" />
+          }
+          @case('gravitational-waves')
+          {
+            <img class="event gravitational-waves" src="/assets/images/items/ambiguous/gravitational-wave.svg" alt="gravitational waves" />
+          }
+          @case('old-mechanism')
+          {
+            <img class="event old-mechanism" src="/assets/images/items/old-mechanism/busted.svg" alt="an old, clockwork contraption" />
+          }
+          @case('meteorite')
+          {
+            <img class="event meteorite" src="/assets/images/items/mineral/meteorite.svg" alt="a meteorite" />
+          }
+        }
+        @if(greenhouse.helper)
+        {
+          <button type="button" class="helper link-text" [class.disabled]="waitingOnAJAX" (click)="doViewHelper()"><app-pet-appearance [pet]="greenhouse.helper" /></button>
+        }
+      </div>
+    }
+  </div>
   @if(greenhouse)
   {
-    <div>
-      <div [class.with-helper]="user.canAssignHelpers">
-        <div>
-          <h4>Weeds</h4>
-          @if(weeds)
+    <section class="ground">
+      <div>
+        @if(event)
+        {
+          @switch(event)
           {
-            <p>Hey, there's, like, weeds and stuff all over the place!</p>
-            <img src="/assets/images/plants/weeds.svg" class="weeds" alt="weeds" />
-            <div class="buttons">
-              <button type="button" (click)="doWeed()" [class.disabled]="waitingOnAJAX">{{ weeds }}</button>
+            @case('goat')
+            {
+              <p>There's a goat out here, and it looks like it's trying to figure out how to get into the greenhouse!</p>
+              <div class="buttons centered">
+                <button type="button" (click)="doResolveEvent()" [class.disabled]="waitingOnAJAX">Shoo!</button>
+              </div>
+            }
+            @case('gravitational-waves')
+            {
+              <p>Yikes! It looks like the space-time continuum is gettin' all wibbly-wobbly out here! (You know how to fix that kind of thing, right?)</p>
+              <div class="buttons centered">
+                <button type="button" (click)="doResolveEvent()" [class.disabled]="waitingOnAJAX">I can sure as heck try!</button>
+              </div>
+            }
+            @case('old-mechanism')
+            {
+              <p>Huh! Some kind of old, clockwork contraption is poking up out of the dirt!</p>
+              <div class="buttons centered">
+                <button type="button" (click)="doResolveEvent()" [class.disabled]="waitingOnAJAX">Dig it up!</button>
+              </div>
+            }
+            @case('meteorite')
+            {
+              <p>Something fell out of the sky, and it's still smoking!</p>
+              <div class="buttons centered">
+                <button type="button" (click)="doResolveEvent()" [class.disabled]="waitingOnAJAX">Poke it with a stick!</button>
+              </div>
+            }
+          }
+        }
+        @else if(weeds)
+        {
+          <p>Hey, there's, like, weeds and stuff all over the place!</p>
+          <div class="buttons centered">
+            <button type="button" (click)="doWeed()" [class.disabled]="waitingOnAJAX">{{ weeds }}</button>
+          </div>
+        }
+        @else
+        {
+          <p>No weeds out here!</p>
+        }
+      </div>
+      @if(user.canAssignHelpers)
+      {
+        <div>
+          @if(!greenhouse.helper)
+          {
+            <p>No one is helping tend the greenhouse right now. (A pet that knows a lot about Nature would be good!)</p>
+            <div class="buttons centered">
+              <button type="button" (click)="doAssignHelper()" [class.disabled]="waitingOnAJAX">Assign a Helper</button>
             </div>
           }
           @else
           {
-            <p>No weeds here!</p>
+            <p>{{ greenhouse.helper.name }} is helping tend the greenhouse.</p>
+            <div class="buttons centered" [class.disabled]="waitingOnAJAX">
+              <button type="button" (click)="doRecallHelper()">Take Home</button>
+            </div>
           }
         </div>
-        @if(user.canAssignHelpers)
-        {
-          <div>
-            <h4>Helper</h4>
-            @if(!greenhouse.helper)
-            {
-              <p>No one is helping tend the greenhouse right now. (A pet that knows a lot about Nature would be good!)</p>
-              <div class="buttons">
-                <button type="button" (click)="doAssignHelper()" [class.disabled]="waitingOnAJAX">Assign a Helper</button>
-              </div>
-            }
-            @else
-            {
-              <p>{{ greenhouse.helper.name }} is helping tend the greenhouse!</p>
-              <p><button type="button" class="link-text" (click)="doViewHelper()"><app-pet-appearance [pet]="greenhouse.helper" /></button></p>
-              <div class="buttons" [class.disabled]="waitingOnAJAX">
-                <button type="button" (click)="doRecallHelper()">Take Home</button>
-              </div>
-            }
-          </div>
-        }
-      </div>
-      <hr style="margin-top:1em;">
-    </div>
+      }
+    </section>
   }
   @if(allPlants && fertilizer && user && greenhouse)
   {
@@ -90,20 +147,22 @@
           [class.water]="plant.plant.type === GreenhousePlantTypeEnum.Water"
           [class.moved]="lastMovedPlant == plant.id"
         >
-          <div class="background"></div>
-          <img [src]="'/assets/images/plants/' + plant.image + '.svg'" [class.shaking]="mode === 'pull-up'" [alt]="plant.plant.name" />
-          @if(plant.pollinators)
-          {
-            <app-plant-pollinator [pollinator]="plant.pollinators" />
-          }
-          @if(canInteract[plant.id])
-          {
-            <app-progress-bar [percent]="plant.progress" [label]="plant.isAdult && plant.progress >= 1 ? (plant.plant.name === 'Earth Tree' ? 'replant!' : 'harvest!') : 'fertilize!'" />
-          }
-          @else
-          {
-            <app-progress-bar [percent]="plant.previousProgress" [nextPercent]="plant.progress" [label]="plant.isAdult ? 'growing fruit' : 'growing up'" />
-          }
+          <div class="planter">
+            <div class="background"></div>
+            <img [src]="'/assets/images/plants/' + plant.image + '.svg'" [class.shaking]="mode === 'pull-up'" [alt]="plant.plant.name" />
+            @if(plant.pollinators)
+            {
+              <app-plant-pollinator [pollinator]="plant.pollinators" />
+            }
+            @if(canInteract[plant.id])
+            {
+              <app-progress-bar [percent]="plant.progress" [label]="plant.isAdult && plant.progress >= 1 ? (plant.plant.name === 'Earth Tree' ? 'replant!' : 'harvest!') : 'fertilize!'" />
+            }
+            @else
+            {
+              <app-progress-bar [percent]="plant.previousProgress" [nextPercent]="plant.progress" [label]="plant.isAdult ? 'growing fruit' : 'growing up'" />
+            }
+          </div>
           <span class="plant-name link-text" aria-hidden="true">{{ plant.plant.name }}</span>
           @if(mode === 'rearrange')
           {

@@ -20,15 +20,12 @@ use Doctrine\ORM\EntityManagerInterface;
 
 final class PetActivityLogFactory
 {
+    /**
+     * Create a log about a single pet, which the pet's owner will be shown the next time they load a page.
+     */
     public static function createUnreadLog(EntityManagerInterface $em, Pet $pet, string $message): PetActivityLog
     {
-        $log = self::createReadLog($em, $pet, $message);
-
-        $unreadLog = new UnreadPetActivityLog(pet: $pet, petActivityLog: $log);
-
-        $em->persist($unreadLog);
-
-        return $log;
+        return self::createUnreadGroupLog($em, [ $pet ], $message);
     }
 
     /**
@@ -36,10 +33,58 @@ final class PetActivityLogFactory
      */
     public static function createReadLog(EntityManagerInterface $em, Pet $pet, string $message): PetActivityLog
     {
-        $log = new PetActivityLog(pet: $pet, entry: $message);
+        return self::createReadGroupLog($em, [ $pet ], $message);
+    }
+
+    /**
+     * Create ONE log shared by several pets (a hangout, a group activity, a park event...), which every
+     * participating pet's owner will be shown. A player who owns several of the participants sees the log once.
+     *
+     * Use $log->setChanges($pet, ...) to record each pet's stat changes.
+     *
+     * @param Pet[] $pets must not be empty (throws if it is)
+     */
+    public static function createUnreadGroupLog(EntityManagerInterface $em, array $pets, string $message): PetActivityLog
+    {
+        $log = self::createReadGroupLog($em, $pets, $message);
+
+        foreach($log->getPets() as $logPet)
+            self::markUnreadForPet($em, $log, $logPet->getPet());
+
+        return $log;
+    }
+
+    /**
+     * Create ONE log shared by several pets, already marked as having been read.
+     *
+     * @param Pet[] $pets must not be empty (throws if it is)
+     */
+    public static function createReadGroupLog(EntityManagerInterface $em, array $pets, string $message): PetActivityLog
+    {
+        $log = new PetActivityLog(pets: $pets, entry: $message);
 
         $em->persist($log);
 
         return $log;
+    }
+
+    /**
+     * Add another pet to an existing log, and mark it as unread for that pet's owner.
+     */
+    public static function addUnreadPet(EntityManagerInterface $em, PetActivityLog $log, Pet $pet): PetActivityLog
+    {
+        if($log->hasPet($pet))
+            return $log;
+
+        $log->addPet($pet);
+
+        self::markUnreadForPet($em, $log, $pet);
+
+        return $log;
+    }
+
+    private static function markUnreadForPet(EntityManagerInterface $em, PetActivityLog $log, Pet $pet): void
+    {
+        $em->persist(new UnreadPetActivityLog(pet: $pet, petActivityLog: $log));
     }
 }

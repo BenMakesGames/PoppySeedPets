@@ -61,7 +61,7 @@ class BlueprintHelpers
 
         $activityLog = PetActivityLogFactory::createUnreadLog($em, $pet, $logMessage)
             ->setIcon('ui/affection')
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
             ->addInterestingness(PetActivityLogInterestingness::RareActivity)
         ;
 

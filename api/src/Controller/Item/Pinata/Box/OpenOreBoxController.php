@@ -91,7 +91,7 @@ class OpenOreBoxController
                 $message .= "\n\nA lobster claw reached out from underneath and tried to pinch you, but " . $pet->getName() . " stepped in and beat it up!\n\nThat was a little scary, but hey: +1 Fish meat!";
 
                 $activityLog = PetActivityLogFactory::createUnreadLog($em, $pet, 'While ' . $user->getName() . ' was sifting through a box of ore, a lobster jumped out and tried to attack them! ' . $pet->getName() . ' stepped in and saved the day! It was a little scary, but hey: +1 Fish meat!')
-                    ->setChanges($changes->compare($pet));
+                    ->setChanges($pet, $changes->compare($pet));
 
                 $petExperienceService->gainExp($pet, 2, [ PetSkillEnum::Brawl ], $activityLog);
             }

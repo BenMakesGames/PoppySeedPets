@@ -15,17 +15,20 @@ namespace App\Service\ParkEvent;
 
 use App\Entity\ParkEvent;
 use App\Entity\Pet;
+use App\Entity\PetActivityLog;
 use App\Enum\MeritEnum;
 use App\Enum\ParkEventTypeEnum;
 use App\Enum\PetActivityLogInterestingness;
 use App\Enum\PetBadgeEnum;
 use App\Enum\PetSkillEnum;
 use App\Functions\ArrayFunctions;
+use App\Functions\ActivityHelpers;
 use App\Functions\PetActivityLogFactory;
 use App\Functions\PetActivityLogTagHelpers;
 use App\Functions\PetBadgeHelpers;
 use App\Model\ParkEvent\KinBallParticipant;
 use App\Model\ParkEvent\KinBallTeam;
+use App\Model\ParkEvent\ParkEventOutcome;
 use App\Model\PetChanges;
 use App\Service\InventoryService;
 use App\Service\IRandom;
@@ -79,7 +82,7 @@ class KinBallService implements ParkEventInterface
     /**
      * @param Pet[] $pets
      */
-    public function play(array $pets): ParkEvent
+    public function play(array $pets): ParkEventOutcome
     {
         if(!$this->isGoodNumberOfPets(count($pets)))
             throw new \InvalidArgumentException('Exactly 12 pets are required to play Kin-Ball.');
@@ -136,7 +139,7 @@ class KinBallService implements ParkEventInterface
         $this->results .= 'Game Results' . "\n---\n\n";
         $this->results .= '**' . ucfirst($this->teams[$winningTeamIndex]->color) . ' Team wins the game!**' . "\n\n";
 
-        $this->awardExp();
+        $activityLog = $this->awardExp();
 
         $parkEvent->setResults($this->results);
 
@@ -180,10 +183,10 @@ class KinBallService implements ParkEventInterface
 
         $this->parkService->giveOutParticipationRewards($parkEvent, $participants);
 
-        return $parkEvent;
+        return new ParkEventOutcome($parkEvent, $activityLog);
     }
 
-    private function awardExp(): void
+    private function awardExp(): PetActivityLog
     {
         $affectionTotal = 0;
 
@@ -199,6 +202,29 @@ class KinBallService implements ParkEventInterface
         $firstPlaceMoneys += (int)ceil($affectionTotal / 12); // affection bonus
         $firstPlaceMoneys += (int)floor($firstPlaceMoneys * 3 / 4); // usually there's a second-place prize; not in Kin-Ball!
         $firstPlaceMoneys = (int)ceil($firstPlaceMoneys / 4); // the prize is shared by all four members of the team
+
+        $allPets = [];
+
+        foreach($this->teams as $team)
+        {
+            foreach($team->pets as $participant)
+                $allPets[] = $participant->pet;
+        }
+
+        $winningPets = $winningTeamIndex === null
+            ? []
+            : array_map(fn(KinBallParticipant $p) => $p->pet, $this->teams[$winningTeamIndex]->pets);
+
+        $message = ActivityHelpers::PetNames($allPets) . ' played a game of Kin-Ball!';
+
+        if(count($winningPets) > 0)
+            $message .= ' ' . ActivityHelpers::PetNames($winningPets) . ' were on the winning team, and each received ' . $firstPlaceMoneys . '~~m~~! (It was a good game for everyone!)';
+
+        $log = PetActivityLogFactory::createUnreadGroupLog($this->em, $allPets, $message)
+            ->setIcon('icons/activity-logs/park')
+            ->addInterestingness(PetActivityLogInterestingness::ParkEvent)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Park Event', 'Kin-ball' ]))
+        ;
 
         foreach($this->teams as $teamIndex=>$team)
         {
@@ -219,20 +245,11 @@ class KinBallService implements ParkEventInterface
                     $this->transactionService->getMoney($participant->pet->getOwner(), $firstPlaceMoneys, $comment);
                     $trophyItem = 'Kin-Ball Gold Trophy';
                     $this->userStatsRepository->incrementStat($participant->pet->getOwner(), 'Gold Trophies Earned', 1);
-                    $activityLogEntry = $participant->pet->getName() . ' played a game of Kin-Ball, and was on the winning team! They received ' . $firstPlaceMoneys . '~~m~~!';
                 }
-                else
-                    $activityLogEntry = $participant->pet->getName() . ' played a game of Kin-Ball. ' . $participant->pet->getName() . ' wasn\'t on the winning team, but it was still a good game!';
 
                 $participant->pet->increaseSafety(3);
                 $participant->pet->increaseLove(3);
                 $participant->pet->increaseEsteem(3);
-
-                $log = PetActivityLogFactory::createUnreadLog($this->em, $participant->pet, $activityLogEntry)
-                    ->setIcon('icons/activity-logs/park')
-                    ->addInterestingness(PetActivityLogInterestingness::ParkEvent)
-                    ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Park Event', 'Kin-ball' ]))
-                ;
 
                 if($trophyItem)
                     $this->inventoryService->petCollectsItem($trophyItem, $participant->pet, $comment, $log);
@@ -247,15 +264,15 @@ class KinBallService implements ParkEventInterface
                     $log
                 );
 
-                $log->setChanges($state->compare($participant->pet));
-
-                $participant->activityLog = $log;
+                $log->setChanges($participant->pet, $state->compare($participant->pet));
             }
         }
 
         $this->results .= 'Members of the winning team each receive ' . $firstPlaceMoneys . ' ~~m~~:' . "\n";
         foreach($this->teams[$winningTeamIndex]->pets as $participant)
             $this->results .= '* ' . $participant->pet->getName() . "\n";
+
+        return $log;
     }
 
     private function assignDesignatedTeam(): void

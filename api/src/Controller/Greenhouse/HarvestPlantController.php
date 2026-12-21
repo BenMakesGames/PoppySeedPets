@@ -245,11 +245,11 @@ class HarvestPlantController
                 {
                     $helper = $rng->rngNextFromArray($eligiblePets);
 
-                    $activity = $greenhouseAdventureService->adventure($helper->getComputedSkills(), $plant);
+                    $greenhouseAdventureService->adventure($helper->getComputedSkills(), $plant);
 
                     if(($pollinators === PollinatorEnum::Bees1 || $pollinators === PollinatorEnum::Bees2) && $helper->hasMerit(MeritEnum::BEHATTED))
                     {
-                        $greenhouseAdventureService->maybeUnlockBeeAura($helper, $activity);
+                        $greenhouseAdventureService->maybeUnlockBeeAura($helper);
                     }
                 }
             }

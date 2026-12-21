@@ -19,8 +19,10 @@ use App\Entity\Inventory;
 use App\Entity\Merit;
 use App\Entity\PetSpecies;
 use App\Entity\User;
+use App\Entity\UserQuest;
 use App\Enum\BirdBathBirdEnum;
 use App\Enum\FlavorEnum;
+use App\Enum\GreenhouseEventEnum;
 use App\Enum\LocationEnum;
 use App\Enum\MeritEnum;
 use App\Enum\PetLocationEnum;
@@ -213,17 +215,20 @@ class GreenhouseService
     }
 
     /**
-     * @return array{greenhouse: Greenhouse|null, weeds: string|null, plants: GreenhousePlant[], fertilizer: array<array-key, mixed>, hasBubblegum: bool, hasOil: bool}
+     * @return array{greenhouse: Greenhouse|null, weeds: string|null, event: GreenhouseEventEnum|null, plants: GreenhousePlant[], fertilizer: array<array-key, mixed>, hasBubblegum: bool, hasOil: bool}
      */
     public function getGreenhouseResponseData(User $user): array
     {
         $fertilizers = $this->findFertilizers($user);
 
-        $hasBirdBath = $user->getGreenhouse()?->getHasBirdBath() ?? false;
+        $greenhouse = $user->getGreenhouse();
+        $hasBirdBath = $greenhouse?->getHasBirdBath() ?? false;
+        $event = $greenhouse ? $this->getCurrentEvent($greenhouse) : null;
 
         return [
-            'greenhouse' => $user->getGreenhouse(),
-            'weeds' => $this->getWeedText($user),
+            'greenhouse' => $greenhouse,
+            'weeds' => $event ? null : $this->getWeedText($user),
+            'event' => $event,
             'plants' => $this->em->getRepository(GreenhousePlant::class)->findBy([ 'owner' => $user->getId() ]),
             'fertilizer' => NormalizerHelpers::normalizeToArray($this->normalizer, $fertilizers, null, [ 'groups' => [ SerializationGroupEnum::GREENHOUSE_FERTILIZER ] ]),
             'hasBubblegum' => $hasBirdBath && $this->hasItemInBirdBath($user, 'Bubblegum'),
@@ -276,13 +281,49 @@ class GreenhouseService
         ;
     }
 
-    public function getWeedText(User $user): ?string
+    private function getWeedTimer(User $user): UserQuest
     {
-        $weeds = UserQuestRepository::findOrCreate($this->em, $user, 'Greenhouse Weeds', $this->clock->now->modify('-1 minutes')->format('Y-m-d H:i:s'));
+        return UserQuestRepository::findOrCreate($this->em, $user, 'Greenhouse Weeds', $this->clock->now->modify('-1 minutes')->format('Y-m-d H:i:s'));
+    }
 
-        $weedTime = \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $weeds->getValue());
+    private function isWeedTimerUp(User $user): bool
+    {
+        return \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $this->getWeedTimer($user)->getValue()) <= $this->clock->now;
+    }
 
-        if($weedTime > $this->clock->now)
+    /**
+     * When there's an event, it takes the place of weeds; there are never both.
+     */
+    public function getCurrentEvent(Greenhouse $greenhouse): ?GreenhouseEventEnum
+    {
+        return $this->isWeedTimerUp($greenhouse->getOwner()) ? $greenhouse->getNextEvent() : null;
+    }
+
+    public function hasWeeds(Greenhouse $greenhouse): bool
+    {
+        return $this->isWeedTimerUp($greenhouse->getOwner()) && !$greenhouse->getNextEvent();
+    }
+
+    /**
+     * Call after the player deals with their weeds, or with the event that took the weeds' place.
+     */
+    public function restartWeedTimer(Greenhouse $greenhouse): void
+    {
+        $this->getWeedTimer($greenhouse->getOwner())
+            ->setValue($this->clock->now->modify('+18 hours')->format('Y-m-d H:i:s'));
+
+        $greenhouse->setNextEvent(
+            $this->rng->rngNextInt(1, 20) === 1
+                ? $this->rng->rngNextFromArray(GreenhouseEventEnum::cases())
+                : null
+        );
+    }
+
+    private function getWeedText(User $user): ?string
+    {
+        $weeds = $this->getWeedTimer($user);
+
+        if(!$this->isWeedTimerUp($user))
             $weedText = null;
         else
         {

@@ -107,21 +107,20 @@ class NoetalaAdventureService
 
             $i = 0;
 
+            $log = PetActivityLogFactory::createReadGroupLog($this->em, $petsAtHome, $message)
+                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Fighting' ]))
+            ;
+
             foreach($petsAtHome as $pet)
             {
                 $pet->increaseEsteem(12)->increaseFood(-12);
-
-                $log = PetActivityLogFactory::createReadLog($this->em, $pet, $message);
 
                 StatusEffectHelpers::applyStatusEffect($this->em, $pet, StatusEffectEnum::BittenByAVampire, 1);
 
                 $this->inventoryService->petCollectsItem($rewards[$i], $pet, ArrayFunctions::list_nice($names) . ' defeated Noetala\'s Wing, and received this.', $log);
                 $this->inventoryService->petCollectsItem('Quintessence', $pet, ArrayFunctions::list_nice($names) . ' defeated Noetala\'s Wing, and received this.', $log);
 
-                $log
-                    ->setChanges($petChanges[$pet->getId()]->compare($pet))
-                    ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Fighting' ]))
-                ;
+                $log->setChanges($pet, $petChanges[$pet->getId()]->compare($pet));
 
                 PetBadgeHelpers::awardBadge($this->em, $pet, PetBadgeEnum::DefeatedNoetalasWing, $log);
 

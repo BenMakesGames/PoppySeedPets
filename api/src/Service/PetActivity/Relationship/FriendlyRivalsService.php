@@ -31,9 +31,9 @@ class FriendlyRivalsService
     }
 
     /**
-     * @return PetActivityLog[]
+     * @return PetActivityLog
      */
-    public function hangOutPrivatelyAsFriendlyRivals(PetRelationship $p1, PetRelationship $p2): array
+    public function hangOutPrivatelyAsFriendlyRivals(PetRelationship $p1, PetRelationship $p2): PetActivityLog
     {
         $p1WithSkills = $p1->getPet()->getComputedSkills();
         $p2WithSkills = $p2->getPet()->getComputedSkills();
@@ -79,7 +79,7 @@ class FriendlyRivalsService
             $p1->decrementTimeUntilChange();
             $p2->decrementTimeUntilChange();
 
-            return $this->createLogs($p1->getPet(), $p2->getPet(), $message);
+            return $this->createLog($p1->getPet(), $p2->getPet(), $message);
         }
 
         if ($p2->getRelationshipGoal() !== RelationshipEnum::FriendlyRival && $this->rng->rngNextInt(1, 3) === 1)
@@ -92,7 +92,7 @@ class FriendlyRivalsService
             $p1->decrementTimeUntilChange();
             $p2->decrementTimeUntilChange();
 
-            return $this->createLogs($p1->getPet(), $p2->getPet(), $message);
+            return $this->createLog($p1->getPet(), $p2->getPet(), $message);
         }
 
         $message = $p1->getPet()->getName() . ' and ' . $p2->getPet()->getName() . ' met to compare their accomplishments, but just ended up bickering over which types of accomplishments are even worth mentioning.';
@@ -141,25 +141,13 @@ class FriendlyRivalsService
             }
         }
 
-        return $this->createLogs($p1->getPet(), $p2->getPet(), $message);
+        return $this->createLog($p1->getPet(), $p2->getPet(), $message);
     }
 
-    /**
-     * @return PetActivityLog[]
-     */
-    private function createLogs(Pet $p1, Pet $p2, string $message): array
+    private function createLog(Pet $p1, Pet $p2, string $message): PetActivityLog
     {
-        $p1Log = PetActivityLogFactory::createUnreadLog($this->em, $p1, $message)
+        return PetActivityLogFactory::createUnreadGroupLog($this->em, [ $p1, $p2 ], $message)
             ->setIcon('icons/activity-logs/friend')
         ;
-
-        if($p1->getOwner()->getId() == $p2->getOwner()->getId())
-            $p2Log = PetActivityLogFactory::createReadLog($this->em, $p2, $message);
-        else
-            $p2Log = PetActivityLogFactory::createUnreadLog($this->em, $p2, $message);
-
-        $p2Log->setIcon('icons/activity-logs/friend');
-
-        return [ $p1Log, $p2Log ];
     }
 }

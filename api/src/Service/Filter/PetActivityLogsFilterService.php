@@ -72,25 +72,34 @@ class PetActivityLogsFilterService implements FilterServiceInterface
         ;
     }
 
+    // pet & user filters use EXISTS subqueries, rather than joins, so that a log shared by several of the
+    // matching pets is still only returned once.
+
     public function filterPet(QueryBuilder $qb, mixed $value): void
     {
         $qb
-            ->andWhere('l.pet = :pet')
+            ->andWhere('EXISTS (
+                SELECT 1 FROM App\Entity\PetActivityLogPet petFilterLogPet
+                WHERE petFilterLogPet.log = l AND petFilterLogPet.pet = :pet
+            )')
             ->setParameter('pet', (int)$value)
         ;
     }
 
     public function filterUser(QueryBuilder $qb, mixed $value): void
     {
-        if(!in_array('pet', $qb->getAllAliases()))
-            $qb->innerJoin('l.pet', 'pet');
+        $ownerCondition = is_array($value)
+            ? 'userFilterPet.owner IN (:userId)'
+            : 'userFilterPet.owner = :userId';
 
-        if(is_array($value))
-            $qb->andWhere('pet.owner IN (:userId)');
-        else
-            $qb->andWhere('pet.owner=:userId');
-
-        $qb->setParameter('userId', $value);
+        $qb
+            ->andWhere('EXISTS (
+                SELECT 1 FROM App\Entity\PetActivityLogPet userFilterLogPet
+                JOIN userFilterLogPet.pet userFilterPet
+                WHERE userFilterLogPet.log = l AND ' . $ownerCondition . '
+            )')
+            ->setParameter('userId', $value)
+        ;
     }
 
     public function filterTags(QueryBuilder $qb, mixed $value): void

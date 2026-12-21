@@ -64,20 +64,22 @@
         {
           <p [class.disabled]="waitingOnAjax"><app-url-paginator path="/library" [page]="page" [pageCount]="results.pageCount" [params]="{ }" /></p>
         }
-        <div class="inventory" [class.disabled]="waitingOnAjax || !inventoryAjax.closed">
-          @for(i of inventory; track i.id)
-          {
-            <app-inventory-item
-              [inventory]="i"
-              [attr.role]="this.mode === InventoryModeEnum.Browsing ? 'button' : 'checkbox'"
-              [attr.aria-checked]="i.selected ? 'true' : 'false'"
-              [class.selected]="i.selected"
-              [class.disabled]="i.lockedToOwner && mode === InventoryModeEnum.Selling"
-              tabindex="0"
-              (click)="doClickItem(i)"
-              [showRecycleValue]="mode === InventoryModeEnum.Trashing"
-            />
-          }
+        <div class="bookcase-container">
+          <div class="inventory bookcase" [class.disabled]="waitingOnAjax || !inventoryAjax.closed">
+            @for(i of inventory; track i.id)
+            {
+              <app-inventory-item
+                [inventory]="i"
+                [attr.role]="this.mode === InventoryModeEnum.Browsing ? 'button' : 'checkbox'"
+                [attr.aria-checked]="i.selected ? 'true' : 'false'"
+                [class.selected]="i.selected"
+                [class.disabled]="i.lockedToOwner && mode === InventoryModeEnum.Selling"
+                tabindex="0"
+                (click)="doClickItem(i)"
+                [showRecycleValue]="mode === InventoryModeEnum.Trashing"
+              />
+            }
+          </div>
         </div>
         @if(results.pageCount > 1)
         {

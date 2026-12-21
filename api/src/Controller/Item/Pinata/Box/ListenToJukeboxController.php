@@ -20,6 +20,7 @@ use App\Enum\LocationEnum;
 use App\Enum\PetLocationEnum;
 use App\Enum\PetSkillEnum;
 use App\Functions\ArrayFunctions;
+use App\Functions\ActivityHelpers;
 use App\Functions\PetActivityLogFactory;
 use App\Functions\UserQuestRepository;
 use App\Model\PetChanges;
@@ -65,6 +66,8 @@ class ListenToJukeboxController
 
         $petNames = [];
 
+        $activityLog = PetActivityLogFactory::createUnreadGroupLog($em, $pets, ActivityHelpers::PetNames($pets) . ' listened to the Jukebox.');
+
         foreach($pets as $pet)
         {
             $petNames[] = $pet->getName();
@@ -72,11 +75,9 @@ class ListenToJukeboxController
 
             $pet->increaseSafety(2);
 
-            $activityLog = PetActivityLogFactory::createUnreadLog($em, $pet, $pet->getName() . ' listened to the Jukebox.');
-
             $petExperienceService->gainExp($pet, 1, [ PetSkillEnum::Music ], $activityLog);
 
-            $activityLog->setChanges($changes->compare($pet));
+            $activityLog->setChanges($pet, $changes->compare($pet));
         }
 
         $em->flush();

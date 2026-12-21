@@ -17,11 +17,19 @@
       }
       @if(fireplace)
       {
-        <div>
+        <div class="fire-details">
           <p><app-fire [strength]="fireplace.heat" /></p>
           @if(fireplace.heatDescription)
           {
             <p>Your <strong>{{ fireplace.heatDescription }} fire</strong> has been burning for {{ (fireplace.currentStreak * 60)|describeAge }}.</p>
+          }
+          @if(fireplace.longestStreak > fireplace.currentStreak)
+          {
+            <p><small>The longest you've kept a fire going is {{ (fireplace.longestStreak * 60)|describeAge }}.</small></p>
+          }
+          @if(fireplace.currentStreak > 8 * 60 && fireplace.currentStreak === fireplace.longestStreak)
+          {
+            <p><small>This is your longest-burning fire yet!</small></p>
           }
           @if(fireplace.hasReward)
           {
@@ -40,28 +48,19 @@
           {
             <p class="good-idea">{{ goodIdea }}</p>
           }
-          <p class="buttons">
+          <p class="buttons centered">
             <button type="button" (click)="doFeedFire()" [class.disabled]="interactingWithFire">Add <i [class]="itemOtherPropertiesIcons.Flammable"></i></button>
             @if(fireplace.hasReward)
             {
               <button type="button" (click)="doClaimReward()" [class.disabled]="interactingWithFire">Grab!</button>
             }
           </p>
-          <hr>
-          @if(fireplace.longestStreak > fireplace.currentStreak)
-          {
-            <p>The longest you've kept a fire going is {{ (fireplace.longestStreak * 60)|describeAge }}.</p>
-          }
-          @if(fireplace.currentStreak > 8 * 60 && fireplace.currentStreak === fireplace.longestStreak)
-          {
-            <p>This is your longest-burning fire yet!</p>
-          }
         </div>
       }
     </div>
     @if(fireplace && showRightRail)
     {
-      <div class="helpers" [class.has-helper]="!!fireplace.helper" [class.has-whelp]="!!whelp">
+      <div class="helpers">
         @if(whelp)
         {
           <div>
@@ -74,7 +73,7 @@
                   <app-progress-bar [percent]="whelp.growthPercent" />
                 }
               </div>
-              <div class="buttons"><button type="button" (click)="doFeedWhelp()">Feed</button></div>
+              <div class="buttons centered"><button type="button" (click)="doFeedWhelp()">Feed</button></div>
             </div>
           </div>
         }
@@ -86,7 +85,7 @@
               <div>
                 <button type="button" class="link-text" (click)="doViewHelper()"><app-pet-appearance [pet]="fireplace.helper" /></button>
               </div>
-              <div class="buttons">
+              <div class="buttons centered">
                 <button type="button" (click)="doRecallHelper()" [class.disabled]="interactingWithFire">Take Home</button>
               </div>
             </div>
@@ -98,7 +97,7 @@
           <div>
             <h3>Helper</h3>
             <p>No one's helping keep the chimney tidy. (A tough pet that's good at climbing would be ideal here!)</p>
-            <div class="buttons">
+            <div class="buttons centered">
               <button type="button" (click)="doAssignHelper()" [class.disabled]="interactingWithFire">Assign a Helper</button>
             </div>
           </div>
@@ -111,7 +110,7 @@
               <div>
                 <app-image [colors]="fireplace.stocking" [path]="'stockings/' + fireplace.stocking.appearance" width="1in" height="0.6in" />
               </div>
-              <div class="buttons"><button [class.disabled]="!lootStockingAjax.closed" type="button" (click)="doLookInStocking()">Reach Inside</button></div>
+              <div class="buttons centered"><button [class.disabled]="!lootStockingAjax.closed" type="button" (click)="doLookInStocking()">Reach Inside</button></div>
             </div>
           </div>
         }

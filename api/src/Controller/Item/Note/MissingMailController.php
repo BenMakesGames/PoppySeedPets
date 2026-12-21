@@ -40,6 +40,8 @@ class MissingMailController
             ->addComment('Once a piece of Missing Mail. As it was read the words vanished leaving behind this blank sheet of Paper.')
         ;
 
+        $em->flush();
+
         $responseService->setReloadInventory();
 
         return $responseService->itemActionSuccess($rng->rngNextFromArray(self::Letters), [ 'itemDeleted' => true ]);

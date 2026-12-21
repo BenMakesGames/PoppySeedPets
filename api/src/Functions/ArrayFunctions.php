@@ -151,6 +151,13 @@ final class ArrayFunctions
 
 
     /**
+     * "A", "A and B", "A, B, and C"
+     *
+     * The comma before a plain "and" or "or" is dropped when there are only two items; any other $lastSeparator
+     * (", but ", for example) is used as-is.
+     *
+     * The webapp has its own version of this: Array.prototype.listNice, in app.module.ts.
+     *
      * @param string[]|int[] $strings
      */
     public static function list_nice(array $strings, string $separator = ', ', string $lastSeparator = ', and '): string
@@ -159,6 +166,15 @@ final class ArrayFunctions
             return '';
         else if(count($strings) === 1)
             return (string)reset($strings);
+        else if(count($strings) === 2)
+        {
+            $lastSeparator = match($lastSeparator)
+            {
+                ', and ' => ' and ',
+                ', or ' => ' or ',
+                default => $lastSeparator,
+            };
+        }
 
         $list = '';
 

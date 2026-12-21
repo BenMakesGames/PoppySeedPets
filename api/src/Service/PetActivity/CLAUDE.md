@@ -76,7 +76,7 @@ When choosing a normal activity:
 Each activity returns a `PetActivityLog` which contains:
 - Text description of what happened (with placeholders like `%pet:123.name%`)
 - Icon to display
-- `PetChanges` summary (changes to needs, stats, inventory, etc.)
+- The pet(s) involved, each with a `PetChanges` summary (changes to needs, stats, inventory, etc.) and their equipped tool
 - Tags for categorization
 - Interestingness level (affects UI presentation)
 - Created items (to display in the activity log)
@@ -111,7 +111,7 @@ Tracks changes during an activity:
 ```php
 $changes = new PetChanges($pet);  // Snapshot current state
 // ... modify pet entity ...
-$activityLog->setChanges($changes->compare($pet));  // Calculate delta
+$activityLog->setChanges($pet, $changes->compare($pet));  // Calculate delta
 ```
 
 ### Activity Desire Calculation
@@ -139,9 +139,20 @@ return PetActivityLogFactory::createUnreadLog(
     ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [
         PetActivityLogTagEnum::Fishing
     ]))
-    ->setEquippedItem($pet->getTool()?->getItem())
 ;
 ```
+
+The pet's currently-equipped tool is recorded automatically when the log is created.
+
+### Activities Involving Several Pets
+When pets do something *together*, create ONE log for all of them - not one per pet:
+```php
+$log = PetActivityLogFactory::createUnreadGroupLog($this->em, $pets, ActivityHelpers::PetNames($pets) . ' played Sportsball.');
+
+foreach($pets as $pet)
+    $log->setChanges($pet, $changes[$pet->getId()]->compare($pet));
+```
+The pets may belong to different players, so write text that makes sense to every reader (see `Service/CLAUDE.md`).
 
 ### Spending Time
 ```php

@@ -43,6 +43,8 @@ class DeleteBidController
 
         $transactionService->getMoney($user, $bid->getQuantity() * $bid->getBid(), 'Money refunded from canceling bid on ' . $bid->getQuantity() . 'x ' . $bid->getItem()->getName() . '.');
 
+        $em->flush();
+
         return $responseService->success();
     }
 }

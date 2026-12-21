@@ -63,7 +63,7 @@ class FoodFightDaydream
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Dream ]))
             ->setIcon('icons/status-effect/daydream-food-fight')
             ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
-            ->setChanges($changes->compare($pet));
+            ->setChanges($pet, $changes->compare($pet));
 
         return $log;
     }

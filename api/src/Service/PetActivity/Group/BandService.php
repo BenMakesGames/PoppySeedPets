@@ -20,6 +20,7 @@ use App\Enum\PetActivityLogInterestingness;
 use App\Enum\PetActivityLogTagEnum;
 use App\Enum\PetSkillEnum;
 use App\Functions\GroupNameGenerator;
+use App\Functions\ActivityHelpers;
 use App\Functions\PetActivityLogFactory;
 use App\Functions\PetActivityLogTagHelpers;
 use App\Model\PetChanges;
@@ -177,6 +178,13 @@ class BandService
         'It was a little stressful, but they made good progress!',
     ];
 
+    // for members whose sentiment differed from the rest of the band; same order as BandActivitySentimentMessages
+    private const array BandMemberSentimentMessages = [
+        '(It was fun for %pets%!)',
+        '(It was a good session for %pets%!)',
+        '(It was a little stressful for %pets%.)',
+    ];
+
     public function meet(PetGroup $group): void
     {
         if($group->getNumberOfProducts() > 0 && $this->rng->rngNextInt(1, 10) === 1)
@@ -201,33 +209,47 @@ class BandService
 
     public function receiveFanMail(PetGroup $group): void
     {
-        foreach($group->getMembers() as $pet)
-        {
-            $changes = new PetChanges($pet);
+        $members = $group->getMembers()->toArray();
+        $feelings = [];
+        $petChanges = [];
 
-            $feels = self::FanMailFeels[($pet->getId() * 89) % count(self::FanMailFeels)];
+        foreach($members as $pet)
+        {
+            $petChanges[$pet->getId()] = new PetChanges($pet);
+
+            $feelings[] = '%pet:' . $pet->getId() . '.name% was ' . self::FanMailFeels[($pet->getId() * 89) % count(self::FanMailFeels)];
 
             $pet
                 ->increaseEsteem($this->rng->rngNextInt(6, 12))
                 ->increaseLove($this->rng->rngNextInt(2, 4))
             ;
-
-            PetActivityLogFactory::createUnreadLog($this->em, $pet, $group->getName() . ' received some fan mail! %pet:' . $pet->getId() . '.name% was ' . $feels)
-                ->setIcon(self::ActivityIcon)
-                ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
-                ->setChanges($changes->compare($pet))
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', PetActivityLogTagEnum::Band ]))
-            ;
         }
+
+        $log = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, $group->getName() . ' received some fan mail! ' . implode(' ', $feelings))
+            ->setIcon(self::ActivityIcon)
+            ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', PetActivityLogTagEnum::Band ]))
+        ;
+
+        foreach($members as $pet)
+            $log->setChanges($pet, $petChanges[$pet->getId()]->compare($pet));
     }
 
     public function receiveRoyalties(PetGroup $group): void
     {
+        $members = $group->getMembers()->toArray();
+
         $moneys = $this->rng->rngNextInt(1, 3) + (int)floor(
-            sqrt($group->getNumberOfProducts() * 10) / count($group->getMembers())
+            sqrt($group->getNumberOfProducts() * 10) / count($members)
         );
 
-        foreach($group->getMembers() as $pet)
+        $log = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, ActivityHelpers::PetNames($members) . ' got royalties from ' . $group->getName() . ' sales!')
+            ->setIcon(self::ActivityIcon)
+            ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', PetActivityLogTagEnum::Band, 'Moneys' ]))
+        ;
+
+        foreach($members as $pet)
         {
             $changes = new PetChanges($pet);
 
@@ -235,12 +257,7 @@ class BandService
 
             $pet->increaseEsteem($this->rng->rngNextInt(4, 8));
 
-            PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% got royalties from ' . $group->getName() . ' sales!')
-                ->setIcon(self::ActivityIcon)
-                ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
-                ->setChanges($changes->compare($pet))
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', PetActivityLogTagEnum::Band, 'Moneys' ]))
-            ;
+            $log->setChanges($pet, $changes->compare($pet));
         }
     }
 
@@ -249,7 +266,7 @@ class BandService
      */
     public function produceAlbum(PetGroup $group): void
     {
-        $activityLogsPerPet = [];
+        $members = $group->getMembers()->toArray();
         $expGainPerPet = [];
         $bandSize = count($group->getMembers());
 
@@ -297,18 +314,15 @@ class BandService
             else //if($totalRoll < 300)
                 $item = 'LP';
 
-            foreach($group->getMembers() as $member)
+            $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, $group->getName() . ($this->rng->rngNextInt(1, 5) === 1 ? ' finally' : '') . ' released a new ' . $item . '!')
+                ->setIcon(self::ActivityIcon)
+                ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
+                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', PetActivityLogTagEnum::Band ]))
+            ;
+
+            foreach($members as $member)
             {
                 $member->increaseEsteem($this->rng->rngNextInt(8, 12));
-
-                $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $member, $group->getName() . ($this->rng->rngNextInt(1, 5) === 1 ? ' finally' : '') . ' released a new ' . $item . '!')
-                    ->setIcon(self::ActivityIcon)
-                    ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
-                    ->setChanges($petChanges[$member->getId()]->compare($member))
-                    ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', PetActivityLogTagEnum::Band ]))
-                ;
-
-                $activityLogsPerPet[$member->getId()] = $activityLog;
 
                 $this->inventoryService->petCollectsItem($item, $member, $member->getName() . '\'s band made this!', $activityLog);
             }
@@ -317,31 +331,41 @@ class BandService
         {
             $groupSentiment = $this->rng->rngNextFromArray([ 0, 0, 1, 1, 1, 2 ]);
 
-            foreach($group->getMembers() as $member)
+            $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, ActivityHelpers::PetNames($members) . ' jammed with ' . $group->getName() . '. ' . self::BandActivitySentimentMessages[$groupSentiment])
+                ->setIcon(self::ActivityIcon)
+                ->addInterestingness(PetActivityLogInterestingness::HoHum)
+                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', PetActivityLogTagEnum::Band ]))
+            ;
+
+            $dissentersBySentiment = [];
+
+            foreach($members as $member)
             {
                 if($this->rng->rngNextInt(1, 8) === 1)
                     $sentiment = $this->rng->rngNextFromArray([ 0, 0, 1, 1, 1, 2 ]);
                 else
                     $sentiment = $groupSentiment;
 
+                if($sentiment !== $groupSentiment)
+                    $dissentersBySentiment[$sentiment][] = $member;
+
                 if($sentiment === 0)
                     $member->increaseLove($this->rng->rngNextInt(2, 6));
                 else if($sentiment === 1)
                     $member->increaseEsteem($this->rng->rngNextInt(2, 6));
-
-                $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $member, $member->getName() . ' jammed with ' . $group->getName() . '. ' . self::BandActivitySentimentMessages[$sentiment])
-                    ->setIcon(self::ActivityIcon)
-                    ->addInterestingness(PetActivityLogInterestingness::HoHum)
-                    ->setChanges($petChanges[$member->getId()]->compare($member))
-                    ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', PetActivityLogTagEnum::Band ]))
-                ;
-
-                $activityLogsPerPet[$member->getId()] = $activityLog;
             }
+
+            foreach($dissentersBySentiment as $sentiment=>$dissenters)
+                $activityLog->appendEntry(str_replace('%pets%', ActivityHelpers::PetNames($dissenters), self::BandMemberSentimentMessages[$sentiment]));
         }
 
-        foreach($group->getMembers() as $pet)
-            $this->petExperienceService->gainExp($pet, $expGainPerPet[$pet->getId()], [ PetSkillEnum::Music ], $activityLogsPerPet[$pet->getId()]);
+        foreach($members as $pet)
+        {
+            $this->petExperienceService->gainExp($pet, $expGainPerPet[$pet->getId()], [ PetSkillEnum::Music ], $activityLog);
+
+            // must come after everything that changes the pet, including gaining exp
+            $activityLog->setChanges($pet, $petChanges[$pet->getId()]->compare($pet));
+        }
 
         $this->petRelationshipService->groupGathering(
             $group->getMembers(),

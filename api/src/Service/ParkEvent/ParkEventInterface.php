@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace App\Service\ParkEvent;
 
-use App\Entity\ParkEvent;
 use App\Entity\Pet;
+use App\Model\ParkEvent\ParkEventOutcome;
 
 interface ParkEventInterface
 {
@@ -23,5 +23,5 @@ interface ParkEventInterface
     /**
      * @param Pet[] $pets
      */
-    public function play(array $pets): ParkEvent;
+    public function play(array $pets): ParkEventOutcome;
 }

@@ -48,6 +48,21 @@ final class ActivityHelpers
         return '%pet:' . $pet->getId() . '.name%';
     }
 
+    /**
+     * "%pet:1.name%, %pet:2.name%, and %pet:3.name%"
+     *
+     * @param iterable<Pet> $pets
+     */
+    public static function PetNames(iterable $pets): string
+    {
+        $names = [];
+
+        foreach($pets as $pet)
+            $names[] = self::PetName($pet);
+
+        return ArrayFunctions::list_nice($names);
+    }
+
     public static function UserName(User $user, bool $capitalize = false): string
     {
         if($capitalize)

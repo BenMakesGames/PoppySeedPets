@@ -109,7 +109,7 @@ class SportsBallActivityService
                 PetActivityLogTagEnum::Adventure,
                 PetActivityLogTagEnum::Sportsball
             ]))
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
         ;
         
         return $activityLog;
@@ -164,7 +164,7 @@ class SportsBallActivityService
                 PetActivityLogTagEnum::Adventure,
                 PetActivityLogTagEnum::Sportsball
             ]))
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
         ;
         
         return $activityLog;
@@ -223,7 +223,7 @@ class SportsBallActivityService
                 PetActivityLogTagEnum::Adventure,
                 PetActivityLogTagEnum::Sportsball
             ]))
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
         ;
         
         return $activityLog;
@@ -285,7 +285,7 @@ class SportsBallActivityService
                 PetActivityLogTagEnum::Adventure,
                 PetActivityLogTagEnum::Sportsball
             ]))
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
         ;
         
         return $activityLog;

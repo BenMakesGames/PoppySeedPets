@@ -69,7 +69,7 @@ class JumpRopeService
         $activityLog
             ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Adventure ]))
-            ->setChanges($changes->compare($pet))
+            ->setChanges($pet, $changes->compare($pet))
         ;
 
         $bugChance = $pet->getBadges()->exists(Fn(int $i, PetBadge $p) => $p->getBadge() === PetBadgeEnum::JumpedRopeWithABug)

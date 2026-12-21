@@ -626,6 +626,7 @@ final class RecipeRepository
             new Recipe('Purple Hard Candy', '5:1,12:1', '75:2', 0),
             new Recipe('Qabrêk Splàdj', '315:1,1430:1', '1105:2', 0),
             new Recipe('Qatayef', '12:1,13:1,15:1,16:1,109:1,111:1,511:1', '1094:3', 0),
+            new Recipe('Quintessence', '444:1', '108:1', 0),
             new Recipe('Really Big Leaf', '978:1,1130:1', '536:1', 0),
             new Recipe('Red Cobbler', '2:1,12:1,13:1,16:1,65:1,109:1', '297:3', 0),
             new Recipe('Red Gummies (with Agar-agar)', '2:1,12:1,357:1', '27:6', 0),

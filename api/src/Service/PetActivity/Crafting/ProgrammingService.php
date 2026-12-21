@@ -773,17 +773,13 @@ class ProgrammingService implements IPetActivity
             {
                 $consoleCowboy = EnchantmentRepository::findOneByName($this->em, 'Console Cowboy\'s');
 
-                if(!$this->hattierService->userHasUnlocked($pet->getOwner(), $consoleCowboy))
-                {
-                    $this->hattierService->unlockAuraDuringPetActivity(
-                        $pet,
-                        $activityLog,
-                        $consoleCowboy,
-                        'They added some 1s and 0s to their hat, while they were at it, for maximum l33t-ness!',
-                        'It occurred to them that 1s and 0s would make great bells and whistles for a hat!',
-                        ActivityHelpers::PetName($pet) . ' thought the 1s and 0s of a l33t h4xx0r would look killer on a hat...'
-                    );
-                }
+                $this->hattierService->petMaybeUnlockAura(
+                    $pet,
+                    $consoleCowboy,
+                    'While becoming a l33t h4xx0r, ' . ActivityHelpers::PetName($pet) . ' added some 1s and 0s to their hat, for maximum l33t-ness!',
+                    'While becoming a l33t h4xx0r, it occurred to ' . ActivityHelpers::PetName($pet) . ' that 1s and 0s would make great bells and whistles for a hat!',
+                    ActivityHelpers::PetName($pet) . ' thought the 1s and 0s of a l33t h4xx0r would look killer on a hat...'
+                );
             }
         }
         else

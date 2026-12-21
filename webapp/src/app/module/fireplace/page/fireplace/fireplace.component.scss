@@ -18,7 +18,7 @@ app-inventory-item {
 // largest width: > 950px
 .fireplace-with-right-rail {
   display: grid;
-  grid-template-columns: 400px auto;
+  grid-template-columns: 400px 210px;
   gap: 1em;
 }
 
@@ -26,13 +26,17 @@ app-inventory-item {
   margin-top: 1rem;
 }
 
-.helpers {
-  &.has-whelp {
-    padding-top: 230px;
-  }
+.fire-details, .helpers {
+  text-align: center;
+}
 
-  &.has-helper {
-    padding-top: 200px;
+// bottom-align with the fire's column
+.helpers {
+  align-self: end;
+
+  // match the margin below the fire's buttons, so that the bottoms line up
+  > :last-child > :last-child {
+    margin-bottom: 0.5rem;
   }
 }
 
@@ -50,9 +54,7 @@ app-inventory-item {
   .helpers {
     display: flex;
     flex-direction: row;
-    &.has-whelp, &.has-helper {
-      padding-top: 0;
-    }
+    justify-content: center;
     > * {
       width: 50%;
     }
@@ -85,16 +87,13 @@ app-inventory-item {
 .helper
 {
   display:flex;
-  flex-direction: row;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
 
   > :first-child {
     position: relative;
     width: 1in;
-  }
-
-  > .buttons {
-    padding-left: 1em;
   }
 }
 
@@ -102,6 +101,10 @@ app-inventory-item {
 {
   font-size: 75%;
   opacity: 0.5;
+}
+
+p > small {
+  font-style: italic;
 }
 
 h3 > small {

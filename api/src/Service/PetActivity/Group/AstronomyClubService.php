@@ -15,7 +15,6 @@ namespace App\Service\PetActivity\Group;
 
 use App\Entity\Enchantment;
 use App\Entity\Pet;
-use App\Entity\PetActivityLog;
 use App\Entity\PetGroup;
 use App\Enum\MeritEnum;
 use App\Enum\PetActivityLogInterestingness;
@@ -101,9 +100,9 @@ class AstronomyClubService
 
     public function meet(PetGroup $group): void
     {
-        $activityLogsPerPet = [];
+        $members = $group->getMembers()->toArray();
         $expGainPerPet = [];
-        $groupSize = count($group->getMembers());
+        $groupSize = count($members);
 
         $skill = 0;
         $progress = $this->rng->rngNextInt(20, 35 + $groupSize * 2);
@@ -132,40 +131,34 @@ class AstronomyClubService
         {
             $messageTemplate = '%pet% watched the Perseids with %group%, and collected some of their Stardust!';
 
-            foreach($group->getMembers() as $member)
+            $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, $this->formatMessage($messageTemplate, ActivityHelpers::PetNames($members), $group, ''))
+                ->setIcon(self::ActivityIcon)
+                ->addInterestingness(PetActivityLogInterestingness::HolidayOrSpecialEvent)
+                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', 'Astronomy Lab', 'Special Event', 'Perseids' ]))
+            ;
+
+            foreach($members as $member)
             {
                 $member->increaseEsteem($this->rng->rngNextInt(3, 6));
 
-                $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $member, $this->formatMessage($messageTemplate, $member, $group, ''))
-                    ->setIcon(self::ActivityIcon)
-                    ->addInterestingness(PetActivityLogInterestingness::HolidayOrSpecialEvent)
-                    ->setChanges($petChanges[$member->getId()]->compare($member))
-                    ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', 'Astronomy Lab', 'Special Event', 'Perseids' ]))
-                ;
-
-                $this->inventoryService->petCollectsItem('Stardust', $member, $this->formatMessage($messageTemplate, $member, $group, 'this'), $activityLog);
-
-                $activityLogsPerPet[$member->getId()] = $activityLog;
+                $this->inventoryService->petCollectsItem('Stardust', $member, $this->formatMessage($messageTemplate, $member->getName(), $group, 'this'), $activityLog);
             }
         }
         else if(CalendarFunctions::isLeonidPeakOrAdjacent($this->clock->now))
         {
             $messageTemplate = '%pet% watched the Leonids with %group%, and collected some of their Stardust!';
 
-            foreach($group->getMembers() as $member)
+            $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, $this->formatMessage($messageTemplate, ActivityHelpers::PetNames($members), $group, ''))
+                ->setIcon(self::ActivityIcon)
+                ->addInterestingness(PetActivityLogInterestingness::HolidayOrSpecialEvent)
+                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', 'Astronomy Lab', 'Special Event', 'Leonids' ]))
+            ;
+
+            foreach($members as $member)
             {
                 $member->increaseEsteem($this->rng->rngNextInt(3, 6));
 
-                $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $member, $this->formatMessage($messageTemplate, $member, $group, ''))
-                    ->setIcon(self::ActivityIcon)
-                    ->addInterestingness(PetActivityLogInterestingness::HolidayOrSpecialEvent)
-                    ->setChanges($petChanges[$member->getId()]->compare($member))
-                    ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', 'Astronomy Lab', 'Special Event', 'Leonids' ]))
-                ;
-
-                $this->inventoryService->petCollectsItem('Stardust', $member, $this->formatMessage($messageTemplate, $member, $group, 'this'), $activityLog);
-
-                $activityLogsPerPet[$member->getId()] = $activityLog;
+                $this->inventoryService->petCollectsItem('Stardust', $member, $this->formatMessage($messageTemplate, $member->getName(), $group, 'this'), $activityLog);
             }
         }
         else if($group->getProgress() >= 100)
@@ -239,48 +232,47 @@ class AstronomyClubService
 
             $astralEnchantment = EnchantmentRepository::findOneByName($this->em, 'Astral');
 
-            foreach($group->getMembers() as $member)
+            $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, $this->formatMessage($messageTemplate, ActivityHelpers::PetNames($members), $group, $description))
+                ->setIcon(self::ActivityIcon)
+                ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
+                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', 'Astronomy Lab' ]))
+            ;
+
+            foreach($members as $member)
             {
                 $member->increaseEsteem($this->rng->rngNextInt(3, 6));
 
-                $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $member, $this->formatMessage($messageTemplate, $member, $group, $description))
-                    ->setIcon(self::ActivityIcon)
-                    ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
-                    ->setChanges($petChanges[$member->getId()]->compare($member))
-                    ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', 'Astronomy Lab' ]))
-                ;
-
-                $this->inventoryService->petCollectsItem($item, $member, $this->formatMessage($messageTemplate, $member, $group, 'this'), $activityLog);
+                $this->inventoryService->petCollectsItem($item, $member, $this->formatMessage($messageTemplate, $member->getName(), $group, 'this'), $activityLog);
 
                 $this->maybeUnlockAuraAfterMakingDiscovery(
-                    $member, $activityLog, $astralEnchantment, $description, $group->getName(),
+                    $member, $astralEnchantment, $description, $group->getName(),
                 );
-
-                $activityLogsPerPet[$member->getId()] = $activityLog;
             }
         }
         else
         {
-            foreach($group->getMembers() as $member)
+            $activityLog = PetActivityLogFactory::createUnreadGroupLog($this->em, $members, ActivityHelpers::PetNames($members) . ' explored the cosmos with ' . $group->getName() . '.')
+                ->setIcon(self::ActivityIcon)
+                ->addInterestingness(PetActivityLogInterestingness::HoHum)
+                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', 'Astronomy Lab' ]))
+            ;
+
+            foreach($members as $member)
             {
                 if($this->rng->rngNextInt(1, 3) === 1)
                     $member->increaseLove($this->rng->rngNextInt(2, 4));
                 else
                     $member->increaseEsteem($this->rng->rngNextInt(2, 4));
-
-                $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $member,  $member->getName() . ' explored the cosmos with ' . $group->getName() . '.')
-                    ->setIcon(self::ActivityIcon)
-                    ->addInterestingness(PetActivityLogInterestingness::HoHum)
-                    ->setChanges($petChanges[$member->getId()]->compare($member))
-                    ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Group Hangout', 'Astronomy Lab' ]))
-                ;
-
-                $activityLogsPerPet[$member->getId()] = $activityLog;
             }
         }
 
-        foreach($group->getMembers() as $pet)
-            $this->petExperienceService->gainExp($pet, $expGainPerPet[$pet->getId()], [ PetSkillEnum::Science ], $activityLogsPerPet[$pet->getId()]);
+        foreach($members as $pet)
+        {
+            $this->petExperienceService->gainExp($pet, $expGainPerPet[$pet->getId()], [ PetSkillEnum::Science ], $activityLog);
+
+            // must come after everything that changes the pet, including gaining exp
+            $activityLog->setChanges($pet, $petChanges[$pet->getId()]->compare($pet));
+        }
 
         $this->petRelationshipService->groupGathering(
             $group->getMembers(),
@@ -295,27 +287,28 @@ class AstronomyClubService
         $group->setLastMetOn();
     }
 
-    private function maybeUnlockAuraAfterMakingDiscovery(Pet $pet, PetActivityLog $activityLog, Enchantment $enchantment, string $discoveredItemDescription, string $groupName): void
+    private function maybeUnlockAuraAfterMakingDiscovery(Pet $pet, Enchantment $enchantment, string $discoveredItemDescription, string $groupName): void
     {
-        if(!$pet->hasMerit(MeritEnum::BEHATTED) || $this->hattierService->userHasUnlocked($pet->getOwner(), $enchantment))
+        if(!$pet->hasMerit(MeritEnum::BEHATTED))
             return;
 
-        $this->hattierService->unlockAuraDuringPetActivity(
+        $inspiration = ActivityHelpers::PetName($pet) . ' was inspired by ' . $discoveredItemDescription . ' they found in space with ' . $groupName . '.';
+
+        $this->hattierService->petMaybeUnlockAura(
             $pet,
-            $activityLog,
             $enchantment,
-            '(Wow! Space is incredible! You know what\'s also incredible? SPACE ON A HAT!)',
-            '(Wow! Space is incredible!)',
-            ActivityHelpers::PetName($pet) . ' was inspired by ' . $discoveredItemDescription . ' they found in space with ' . $groupName . '.'
+            $inspiration . ' (Wow! Space is incredible! You know what\'s also incredible? SPACE ON A HAT!)',
+            $inspiration . ' (Wow! Space is incredible!)',
+            $inspiration
         );
     }
 
-    private function formatMessage(string $template, Pet $member, PetGroup $group, string $findings): string
+    private function formatMessage(string $template, string $petNames, PetGroup $group, string $findings): string
     {
         return strtr(
             $template,
             [
-                '%pet%' => $member->getName(),
+                '%pet%' => $petNames,
                 '%group%' => $group->getName(),
                 '%this%' => $findings,
             ]

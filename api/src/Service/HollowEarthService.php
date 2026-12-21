@@ -423,7 +423,7 @@ class HollowEarthService
             $player->setCurrentAction($event);
 
         if($activityLog)
-            $activityLog->setChanges($petChanges->compare($pet));
+            $activityLog->setChanges($pet, $petChanges->compare($pet));
     }
 
     /**
@@ -441,7 +441,7 @@ class HollowEarthService
             $activityLog = PetActivityLogFactory::createReadLog($this->em, $player->getChosenPet(), 'While exploring the Hollow Earth, ' . $player->getChosenPet()->getName() . ' received ' . ArrayFunctions::list_nice_sorted($items) . '.')
                 ->setIcon(($currentCard && $currentCard->getImage()) ? ('hollow-earth/tile/' . $currentCard->getImage()) : '')
                 ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Hollow Earth' ]))
-                ->setChanges($petChanges->compare($pet))
+                ->setChanges($pet, $petChanges->compare($pet))
             ;
         }
 
@@ -490,9 +490,9 @@ class HollowEarthService
             'Potion of Stealth',
             'Fruits & Veggies Box',
             'Small Box of Ores',
-            'Magic Smoke',
             'Quintessence',
             'Bag of Beans',
+            'Bag of Feathers',
         ]);
 
         return [
@@ -503,11 +503,11 @@ class HollowEarthService
             self::createTrade($player, $items, 'skillpotion4', 'Potion of Nature', [ 'fruit' => 4, 'salt' => 4 ]),
             self::createTrade($player, $items, 'skillpotion5', 'Potion of Science', [ 'amber' => 4, 'salt' => 4 ]),
             self::createTrade($player, $items, 'skillpotion6', 'Potion of Stealth', [ 'incense' => 4, 'salt' => 4 ]),
-            self::createTrade($player, $items, 'magic1', 'Magic Smoke', [ 'jade' => 2 ]),
             self::createTrade($player, $items, 'magic2', 'Quintessence', [ 'incense' => 2 ]),
             self::createTrade($player, $items, 'box2', 'Small Box of Ores', [ 'salt' => 2 ]),
             self::createTrade($player, $items, 'box1', 'Fruits & Veggies Box', [ 'amber' => 2 ]),
             self::createTrade($player, $items, 'box3', 'Bag of Beans', [ 'fruit' => 2 ]),
+            self::createTrade($player, $items, 'box4', 'Bag of Feathers', [ 'jade' => 4 ]),
         ];
     }
 

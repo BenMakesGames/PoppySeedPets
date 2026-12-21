@@ -77,7 +77,8 @@ class LogsController
         // TODO: replace with SimpleDb access
         $qb = $em->getRepository(PetActivityLog::class)->createQueryBuilder('l')
             ->select('COUNT(l) AS quantity,SUM(l.interestingness)/COUNT(l) AS averageInterestingness, DATE(l.createdOn) AS yearMonthDay')
-            ->andWhere('l.pet = :pet')
+            ->join('l.pets', 'lp')
+            ->andWhere('lp.pet = :pet')
             ->andWhere('l.createdOn >= :firstDayOfMonth')
             ->andWhere('l.createdOn < :firstDayOfNextMonth')
             ->addGroupBy('yearMonthDay')

@@ -173,7 +173,7 @@ class FishingService implements IPetActivity
             }
         }
 
-        $activityLog->setChanges($changes->compare($pet));
+        $activityLog->setChanges($pet, $changes->compare($pet));
 
         if(AdventureMath::petAttractsBug($this->rng, $pet, 75))
             $this->inventoryService->petAttractsRandomBug($pet);
@@ -214,9 +214,9 @@ class FishingService implements IPetActivity
         }
     }
 
-    private function creditLackOfReflection(PetActivityLog $activityLog): void
+    private function creditLackOfReflection(Pet $pet, PetActivityLog $activityLog): void
     {
-        $hasNoReflection = $activityLog->getPet()->hasStatusEffect(StatusEffectEnum::Invisible) || $activityLog->getPet()->hasMerit(MeritEnum::NO_SHADOW_OR_REFLECTION);
+        $hasNoReflection = $pet->hasStatusEffect(StatusEffectEnum::Invisible) || $pet->hasMerit(MeritEnum::NO_SHADOW_OR_REFLECTION);
 
         if($hasNoReflection && $this->rng->rngNextInt(1, 4) === 1)
             $activityLog->appendEntry('(Having no reflection is pretty useful!)');
@@ -285,7 +285,7 @@ class FishingService implements IPetActivity
             $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::FISH, true);
             $this->petExperienceService->gainExp($pet, 1, [ PetSkillEnum::Nature ], $activityLog);
 
-            $this->creditLackOfReflection($activityLog);
+            $this->creditLackOfReflection($pet, $activityLog);
         }
         else if($this->rng->rngNextInt(1, 15) === 1)
         {
@@ -340,7 +340,7 @@ class FishingService implements IPetActivity
 
             $this->petExperienceService->gainExp($pet, 1, [ PetSkillEnum::Nature ], $activityLog);
 
-            $this->creditLackOfReflection($activityLog);
+            $this->creditLackOfReflection($pet, $activityLog);
 
             $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::FISH, true);
         }
@@ -529,7 +529,7 @@ class FishingService implements IPetActivity
 
                 $this->petExperienceService->gainExp($pet, 2, [ PetSkillEnum::Nature ], $activityLog);
 
-                $this->creditLackOfReflection($activityLog);
+                $this->creditLackOfReflection($pet, $activityLog);
 
                 $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 75), PetActivityStatEnum::FISH, true);
             }
@@ -567,7 +567,7 @@ class FishingService implements IPetActivity
                 if($gotMusic)
                     $this->inventoryService->petCollectsItem('Music Note', $pet, 'From a Singing Fish that ' . $pet->getName() . ' fished at a Roadside Creek.', $activityLog);
 
-                $this->creditLackOfReflection($activityLog);
+                $this->creditLackOfReflection($pet, $activityLog);
 
                 $this->petExperienceService->gainExp($pet, 2, [ PetSkillEnum::Nature ], $activityLog);
 
@@ -703,7 +703,7 @@ class FishingService implements IPetActivity
                 if($this->rng->rngSkillRoll($petWithSkills->getNature()->getTotal()) >= 10)
                     $this->inventoryService->petCollectsItem('Fish', $pet, 'From a Medium Minnow that ' . $pet->getName() . ' fished in a Waterfall Basin.', $activityLog);
 
-                $this->creditLackOfReflection($activityLog);
+                $this->creditLackOfReflection($pet, $activityLog);
 
                 $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::FISH, true);
             }
@@ -798,7 +798,7 @@ class FishingService implements IPetActivity
             $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::FISH, true);
             $this->petExperienceService->gainExp($pet, 2, [ PetSkillEnum::Nature ], $activityLog);
 
-            $this->creditLackOfReflection($activityLog);
+            $this->creditLackOfReflection($pet, $activityLog);
         }
         else
         {
@@ -848,7 +848,7 @@ class FishingService implements IPetActivity
 
             $this->petExperienceService->gainExp($pet, 1, [ PetSkillEnum::Nature ], $activityLog);
 
-            $this->creditLackOfReflection($activityLog);
+            $this->creditLackOfReflection($pet, $activityLog);
 
             $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::FISH, true);
         }
@@ -950,7 +950,7 @@ class FishingService implements IPetActivity
                 $this->petExperienceService->gainExp($pet, 2, [ PetSkillEnum::Nature ], $activityLog);
             }
 
-            $this->creditLackOfReflection($activityLog);
+            $this->creditLackOfReflection($pet, $activityLog);
 
             $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::FISH, true);
         }
@@ -1012,7 +1012,7 @@ class FishingService implements IPetActivity
             $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::FISH, true);
             $this->petExperienceService->gainExp($pet, 2, [ PetSkillEnum::Nature ], $activityLog);
 
-            $this->creditLackOfReflection($activityLog);
+            $this->creditLackOfReflection($pet, $activityLog);
         }
         else
         {
@@ -1139,7 +1139,7 @@ class FishingService implements IPetActivity
 
             $this->petExperienceService->gainExp($pet, 2, [ PetSkillEnum::Nature ], $activityLog);
 
-            $this->creditLackOfReflection($activityLog);
+            $this->creditLackOfReflection($pet, $activityLog);
 
             $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::FISH, true);
         }

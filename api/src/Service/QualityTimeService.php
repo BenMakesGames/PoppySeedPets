@@ -64,6 +64,11 @@ class QualityTimeService
 
         $qualityTime = $this->pickQualityTimeEvent($user, $pets);
 
+        $log = PetActivityLogFactory::createReadGroupLog($this->em, $pets, $qualityTime->message)
+            ->setIcon('ui/affection')
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::QualityTime ]))
+        ;
+
         foreach($pets as $pet)
         {
             $changes = new PetChanges($pet);
@@ -100,11 +105,7 @@ class QualityTimeService
 
             $this->cravingService->maybeAddCraving($pet);
 
-            PetActivityLogFactory::createReadLog($this->em, $pet, $qualityTime->message)
-                ->setIcon('ui/affection')
-                ->setChanges($changes->compare($pet))
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::QualityTime ]))
-            ;
+            $log->setChanges($pet, $changes->compare($pet));
         }
 
         $this->userStatsRepository->incrementStat($user, UserStat::PettedAPet, count($pets));

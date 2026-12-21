@@ -7,11 +7,116 @@
  *
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
-.weeds {
-  width: 2in;
+.sky {
+  // negative margins cancel main's padding, so the sky reaches the content edges & the page top
+  margin: -2.75rem -0.5rem 0;
+  padding: 2.75rem 0.5rem 0;
+  background-color: skyblue;
+  color: #333; // the sky is always light, so don't use the theme's text color
+  position: relative;
+  z-index: 0; // keeps the jungle in front of the sky's color, but behind everything else
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    // sunk 1px, so that rounding can't leave a gap above the ground
+    background: url('/assets/backgrounds/jungle.svg') left 0 bottom -1px / 100% auto no-repeat;
+    opacity: 0.2;
+  }
+}
+
+.horizon {
+  position: relative;
+  z-index: 1; // the helper's feet overlap the ground
   height: 1in;
-  display: block;
-  margin-bottom: 0.5em;
+  margin: 0 -0.5rem; // cancel the sky's padding, so the weeds reach the content edges
+
+  &.weedy {
+    background-image: url('/assets/images/plants/weeds-horizon.svg');
+    background-position: left bottom;
+    background-repeat: repeat-x;
+  }
+
+  > .helper {
+    position: absolute;
+    bottom: -0.5rem;
+    left: calc(50% - 0.5in); // centered above .ground's only column
+    width: 1in;
+    height: 1in;
+
+    @media (min-width: 560px) {
+      // centered above .ground's right column; the 0.5rem accounts for .ground's gap & padding
+      left: calc(75% + 0.5rem - 0.5in);
+    }
+  }
+
+  > .event {
+    position: absolute;
+    bottom: -0.5rem;
+    left: calc(50% - 1.6in); // beside the helper
+    width: 1in;
+    height: 1in;
+
+    @media (min-width: 560px) {
+      // centered above .ground's left column, mirroring the helper
+      left: calc(25% - 0.5rem - 0.5in);
+    }
+
+    &.goat {
+      transform: scaleX(-1); // faces the helper
+    }
+
+    // item art is drawn at a larger scale than the goat & pets
+    &.gravitational-waves, &.old-mechanism, &.meteorite {
+      width: 0.5in;
+      height: 0.5in;
+      margin: 0 0.25in; // stays centered where a 1in event would be
+    }
+
+    &.gravitational-waves {
+      bottom: 0.5rem; // floats above the ground
+    }
+
+    &.old-mechanism, &.meteorite {
+      bottom: -0.22in; // the art has empty space beneath it, so it's sunk further, to rest on the grass
+    }
+
+    &.meteorite {
+      animation: smolder 2s ease-in-out infinite alternate;
+      // cuts the rock & its glow off flat, just above the rock's base, so that it looks half-buried. the negative
+      // insets leave room for the glow on the other sides
+      clip-path: inset(-0.25in -0.25in 29% -0.25in);
+    }
+  }
+}
+
+// the same red as the Fireplace's fire. it's a drop-shadow, so that it follows the art's outline
+@keyframes smolder {
+  from {
+    filter: drop-shadow(0 0 2px rgba(226, 15, 0, 0.4));
+  }
+
+  to {
+    filter: drop-shadow(0 0 6px rgba(226, 15, 0, 1));
+  }
+}
+
+.ground {
+  margin: 0 -0.5rem 1rem; // cancel main's padding, so the ground reaches the content edges
+  display: grid;
+  gap: 1rem 3rem;
+  padding: 1rem 0.5rem;
+  border-top: 10px solid green;
+  background-image: linear-gradient(to bottom, #6b4a35, #4f3429);
+  color: #fff;
+  text-align: center;
+
+  @media (min-width: 560px) {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
 }
 
 .plants {
@@ -28,42 +133,71 @@ button.plant {
   display: flex;
   flex-direction: column;
   width: 1.5in;
-  padding: 0.5rem;
+  padding: 0;
   text-align: center;
   position: relative;
   background: transparent;
   color: rgb(var(--color-text-on-content-background));
   border-radius: 0;
 
-  > .background
-  {
-    display: block;
-    position: absolute;
-    top: 0.625in;
-    left: 0.5rem;
-    width: calc(100% - 1rem);
-    height: 0.5in;
-    border-radius: 0.25in;
+  > .planter {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    isolation: isolate; // keeps .background behind the plant, but in front of the page
+    padding: 0.5rem 0.5rem 0.875rem;
+
+    // the planter's front face is the same shape as its top, so that their curves match
+    > .background {
+      --rim: 0.5rem;
+      --soil-height: 0.5in;
+      --corner: calc(var(--soil-height) / 2 + var(--rim));
+
+      position: absolute;
+      z-index: -1;
+      inset: calc(0.625in - var(--rim)) 0 0;
+      border-radius: var(--corner);
+      background: #74492f;
+
+      // the planter's top: soil, surrounded by a rim
+      &::before {
+        content: '';
+        display: block;
+        height: var(--soil-height);
+        border: var(--rim) solid #a87350;
+        border-radius: var(--corner);
+        background: var(--soil);
+        box-shadow: inset 0 4px 1px rgba(0, 0, 0, 0.25);
+      }
+    }
+
+    > app-progress-bar {
+      padding-top: 0.875em; // clears the planter's rim
+      width: 80%;
+      align-self: center;
+      color: #fff; // the planter's front face is always dark, so don't use the theme's text color
+    }
   }
 
-  &.earth > .background {
-    background: #370;
+  &.earth {
+    --soil: #370;
   }
 
-  &.dark > .background {
-    background: #523;
+  &.dark {
+    --soil: #523;
   }
 
-  &.water > .background {
-    background: #369;
+  &.water {
+    --soil: #369;
   }
 
   > .plant-name {
     font-size: 0.8rem;
     display: block;
+    padding: 0.25rem 0;
   }
 
-  > img,> i {
+  > .planter > img, > i {
     position: relative;
     display: block;
     margin: 0 auto;
@@ -72,10 +206,8 @@ button.plant {
     align-content: center;
   }
 
-  > app-progress-bar {
-    padding-top: 0.25em;
-    width: 80%;
-    align-self: center;
+  > i {
+    margin-top: 0.5rem; // level with the plants
   }
 }
 
@@ -137,7 +269,7 @@ button.plant {
 
 .move-left,.move-right {
   position: absolute;
-  bottom: 0.75in;
+  top: 0.625in; // level with the soil
   padding: 0;
   height: 0.5in;
   width: 0.5in;

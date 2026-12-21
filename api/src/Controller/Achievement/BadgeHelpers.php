@@ -551,7 +551,7 @@ final class BadgeHelpers
                         UserStat::RECEIVED_A_MAJOR_PRIZE_FROM_AN_EIRI_PERSONA
                     ], $em, $cache)
                 ];
-                $reward = TraderOfferCostOrYield::createItem(ItemRepository::findOneByName($em, 'Magic Smoke'), 3);
+                $reward = TraderOfferCostOrYield::createItem(ItemRepository::findOneByName($em, 'Livewire'), 1);
                 break;
 
             case BadgeEnum::MISREAD_SCROLL:

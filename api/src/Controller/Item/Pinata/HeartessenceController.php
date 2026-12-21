@@ -51,31 +51,6 @@ class HeartessenceController
         return $responseService->itemActionSuccess('The Heartessence twists, and pulls itself apart into three motes of Quintessence!', [ 'itemDeleted' => true ]);
     }
 
-    #[Route("/{inventory}/magicSmoke", methods: ["POST"])]
-    #[IsGranted("IS_AUTHENTICATED_FULLY")]
-    public function getMagicSmoke(
-        Inventory $inventory, ResponseService $responseService, InventoryService $inventoryService,
-        EntityManagerInterface $em,
-        UserAccessor $userAccessor
-    ): JsonResponse
-    {
-        $user = $userAccessor->getUserOrThrow();
-
-        ItemControllerHelpers::validateInventory($user, $inventory, 'heartessence/#/magicSmoke');
-        ItemControllerHelpers::validateLocationSpace($inventory, $em);
-
-        $location = $inventory->getLocation();
-
-        for($i = 0; $i < 3; $i++)
-            $inventoryService->receiveItem('Magic Smoke', $user, $user, $user->getName() . ' got this from a Heartessence.', $location);
-
-        $em->remove($inventory);
-
-        $em->flush();
-
-        return $responseService->itemActionSuccess('The Heartessence twists, and pulls itself apart into three wisps of Magic Smoke!', [ 'itemDeleted' => true ]);
-    }
-
     #[Route("/{inventory}/hatBox", methods: ["POST"])]
     #[IsGranted("IS_AUTHENTICATED_FULLY")]
     public function getHatBox(
@@ -86,7 +61,7 @@ class HeartessenceController
     {
         $user = $userAccessor->getUserOrThrow();
 
-        ItemControllerHelpers::validateInventory($user, $inventory, 'heartessence/#/magicSmoke');
+        ItemControllerHelpers::validateInventory($user, $inventory, 'heartessence/#/hatBox');
         ItemControllerHelpers::validateLocationSpace($inventory, $em);
 
         $location = $inventory->getLocation();

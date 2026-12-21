@@ -15,8 +15,118 @@ app-inventory-item {
   cursor: pointer;
 }
 
-.inventory {
+.bookcase-container {
+  container-type: inline-size;
   margin-bottom: 0.5rem;
+}
+
+// only look like a bookcase when there's room for 3 or more columns (6in is when the .inventory grid first fits 3 of its
+// 2in columns); on smaller screens, it's a regular .inventory grid
+@container (min-width: 6in) {
+  .bookcase {
+    --wood: #7a4a24;
+    --wood-light: #a06a3a;
+    --wood-back: #3b2415;
+    --wood-shaded: color-mix(in srgb, var(--wood), var(--wood-back)); // halfway between the two
+
+    // the back of the bookcase is dark in every theme, so the text on it must always be light:
+    --color-tool-bonus: 0, 204, 204;
+    color: #f5e9dc;
+
+    // whole-pixel sizes, so that every shelf is drawn at the same thickness, and the feet line up with the sides:
+    --row-height: 58px;
+    --shelf-thickness: 10px;
+    --shelf-overlap: 6px; // how much of the shelf overlaps the bottom of the row
+    --shelf-gap: calc(var(--shelf-thickness) - var(--shelf-overlap));
+    --shelf-opening: calc(var(--row-height) - var(--shelf-overlap)); // the visible space between two shelves
+    --shelf-depth: calc(var(--shelf-opening) * 0.25); // how much of each shelf's top surface is visible
+    --taper: 45deg; // how sharply the top surfaces - of the shelves, and of the bookcase - narrow toward the back; 0 = not at all
+    --book-lift: 4px; // raises the books, so that they stand on the shelf's top surface, instead of at its very front
+    --side-thickness: 8px;
+    --foot-height: 12px;
+    --top-height: var(--shelf-depth);
+    --top-inset: calc(var(--top-height) * tan(var(--taper)));
+
+    position: relative;
+    box-sizing: border-box;
+    margin: var(--top-height) 0 var(--foot-height);
+    padding-bottom: var(--shelf-gap);
+    border: solid var(--wood);
+    border-width: var(--shelf-thickness) var(--side-thickness) 0;
+    // the sides take up some width; 33% ensures there's still always room for at least 3 columns
+    grid-template-columns: repeat(auto-fill, minmax(min(2.375in, 33%), 1fr));
+    grid-auto-rows: var(--row-height);
+    row-gap: var(--shelf-gap);
+
+    // the shelves are a background - not item borders - so that they span the whole row, even when it's not full of books
+    // the first two layers cut off the left & right corners of each shelf's top surface, so that it narrows toward the
+    // back (the 2deg of blending is for anti-aliasing)
+    background-image:
+      conic-gradient(
+        at 0 var(--shelf-opening),
+        var(--wood-back) calc(var(--taper) - 1deg),
+        transparent calc(var(--taper) + 1deg)
+      ),
+      conic-gradient(
+        at 100% var(--shelf-opening),
+        transparent calc(359deg - var(--taper)),
+        var(--wood-back) calc(361deg - var(--taper))
+      ),
+      linear-gradient(
+        to bottom,
+        var(--wood-back) 0 calc(var(--shelf-opening) - var(--shelf-depth)),
+        var(--wood-shaded) calc(var(--shelf-opening) - var(--shelf-depth)) var(--shelf-opening),
+        var(--wood) var(--shelf-opening)
+      );
+    background-position: left top, right top, left top;
+    background-repeat: repeat-y;
+    background-size:
+      1in calc(var(--row-height) + var(--shelf-gap)),
+      1in calc(var(--row-height) + var(--shelf-gap)),
+      100% calc(var(--row-height) + var(--shelf-gap));
+
+    // fill the whole row (for clicking, and the selection highlight), but keep the book near the bottom, on the shelf
+    > app-inventory-item {
+      height: var(--row-height);
+      padding-top: calc(var(--row-height) - 0.4in - 0.5rem - var(--book-lift));
+      padding-bottom: var(--book-lift);
+    }
+
+    // redraws the shelf over the selection highlight, which would otherwise cover part of it
+    > app-inventory-item.selected {
+      box-shadow: inset 0 calc(-1 * var(--shelf-overlap)) var(--wood);
+    }
+
+    // the top and feet each overlap the bookcase by 1px, to prevent hairline gaps from sub-pixel rounding.
+    // similarly, their clip-paths extend 1px past the left & right: browsers snap boxes to whole pixels, but not clip-paths,
+    // so a clip-path that ended exactly at the box's edge could shave a pixel off of it
+    &::before, &::after {
+      content: '';
+      position: absolute;
+      left: calc(-1 * var(--side-thickness));
+      right: calc(-1 * var(--side-thickness));
+    }
+
+    // the top surface, narrowing toward the back
+    &::before {
+      bottom: calc(100% + var(--shelf-thickness) - 1px);
+      height: calc(var(--top-height) + 1px);
+      background-color: var(--wood-light);
+      clip-path: polygon(var(--top-inset) 0, calc(100% - var(--top-inset)) 0, calc(100% + 1px) 100%, -1px 100%);
+    }
+
+    // the feet: a full-width strip, with the middle cut out
+    &::after {
+      top: calc(100% - 1px);
+      height: calc(var(--foot-height) + 1px);
+      background-color: var(--wood);
+      clip-path: polygon(
+        -1px 0, 0.4in 0, 0.24in 100%, -1px 100%,
+        -1px 0, calc(100% + 1px) 0,
+        calc(100% + 1px) 100%, calc(100% - 0.24in) 100%, calc(100% - 0.4in) 0
+      );
+    }
+  }
 }
 
 .add-ons

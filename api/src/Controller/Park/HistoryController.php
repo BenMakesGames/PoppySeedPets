@@ -13,9 +13,12 @@ declare(strict_types=1);
 
 namespace App\Controller\Park;
 
+use App\Entity\ParkEvent;
 use App\Enum\SerializationGroupEnum;
+use App\Exceptions\PSPNotFoundException;
 use App\Service\Filter\ParkEventHistoryFilterService;
 use App\Service\ResponseService;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -40,5 +43,15 @@ class HistoryController
             $parkEventHistoryFilterService->getResults($request->query),
             [ SerializationGroupEnum::FILTER_RESULTS, SerializationGroupEnum::PARK_EVENT ]
         );
+    }
+
+    #[Route("/history/{id}", methods: ["GET"], requirements: ["id" => "\d+"])]
+    #[IsGranted("IS_AUTHENTICATED_FULLY")]
+    public function getEvent(int $id, ResponseService $responseService, EntityManagerInterface $em): JsonResponse
+    {
+        $parkEvent = $em->getRepository(ParkEvent::class)->find($id)
+            ?? throw new PSPNotFoundException('There is no such park event.');
+
+        return $responseService->success($parkEvent, [ SerializationGroupEnum::PARK_EVENT ]);
     }
 }

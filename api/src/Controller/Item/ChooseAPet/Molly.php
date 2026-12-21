@@ -93,7 +93,7 @@ class Molly
 
         $petExperienceService->gainExp($pet, 2, [ PetSkillEnum::Nature ], $activityLog);
 
-        $activityLog->setChanges($petChanges->compare($pet));
+        $activityLog->setChanges($pet, $petChanges->compare($pet));
 
         $em->remove($inventory);
         $em->flush();

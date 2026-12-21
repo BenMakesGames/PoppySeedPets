@@ -13,12 +13,12 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Entity\ParkEvent;
 use App\Entity\Pet;
 use App\Enum\ParkEventTypeEnum;
 use App\Enum\PetLocationEnum;
 use App\Enum\StatusEffectEnum;
 use App\Model\ParkEvent\KinBallParticipant;
+use App\Model\ParkEvent\ParkEventOutcome;
 use App\Model\ParkEvent\TriDChessParticipant;
 use App\Service\IRandom;
 use App\Service\ParkEvent\JoustingService;
@@ -83,7 +83,7 @@ class RunParkEventsCommand extends Command
 
         $output->writeln('Looking for pets for a ' . $eventType . '.');
 
-        $parkEvent = match ($eventType)
+        $outcome = match ($eventType)
         {
             ParkEventTypeEnum::KinBall => $this->playKinBall(),
             ParkEventTypeEnum::TriDChess => $this->playTriDChess(),
@@ -91,23 +91,28 @@ class RunParkEventsCommand extends Command
             default => throw new \Exception('oops: support for events of type "' . $eventType . '" has not been coded!'),
         };
 
-        if($parkEvent)
+        if($outcome)
         {
             $this->em->getConnection()->executeQuery(
                 'UPDATE pet SET park_event_order=FLOOR(RAND() * 2000000000) WHERE park_event_type=:parkEventType',
                 [ 'parkEventType' => $eventType ]
             );
 
-            $this->em->persist($parkEvent);
+            $this->em->wrapInTransaction(function() use($outcome) {
+                $this->em->persist($outcome->parkEvent);
 
-            $this->em->flush();
+                // the event has no ID to link to until it has been flushed
+                $this->em->flush();
+
+                $outcome->activityLog->appendEntry('[See the full results!](/park/history/' . $outcome->parkEvent->getId() . ')');
+            });
         }
 
         $runTime = microtime(true) - $startTime;
 
-        if($parkEvent)
+        if($outcome)
         {
-            $this->logger->info('Ran park event ' . $parkEvent->getType() . ' with ' . count($parkEvent->getParticipants()) . ' participants. Took ' . round($runTime, 3) . 's.');
+            $this->logger->info('Ran park event ' . $outcome->parkEvent->getType() . ' with ' . count($outcome->parkEvent->getParticipants()) . ' participants. Took ' . round($runTime, 3) . 's.');
         }
         else
         {
@@ -117,7 +122,7 @@ class RunParkEventsCommand extends Command
         return self::SUCCESS;
     }
 
-    private function playKinBall(): ?ParkEvent
+    private function playKinBall(): ?ParkEventOutcome
     {
         $idealNumberOfPets = 12;
 
@@ -139,7 +144,7 @@ class RunParkEventsCommand extends Command
         return $this->kinBallService->play($pets);
     }
 
-    private function playTriDChess(): ?ParkEvent
+    private function playTriDChess(): ?ParkEventOutcome
     {
         $idealNumberOfPets = $this->rng->rngNextFromArray([ 8, 16, 16 ]);
 
@@ -164,7 +169,7 @@ class RunParkEventsCommand extends Command
         return $this->triDChessService->play($pets);
     }
 
-    private function playJousting(): ?ParkEvent
+    private function playJousting(): ?ParkEventOutcome
     {
         $idealNumberOfPets = $this->rng->rngNextFromArray([ 16, 16, 32 ]);
 

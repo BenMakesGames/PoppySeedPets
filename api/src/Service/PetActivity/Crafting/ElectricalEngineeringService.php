@@ -75,7 +75,7 @@ class ElectricalEngineeringService implements IPetActivity
             if($this->houseSimService->hasInventory('Glass') && ($this->houseSimService->hasInventory('Silver Bar') || $this->houseSimService->hasInventory('Gold Bar')))
                 $possibilities[] = $this->createLaserPointer(...);
 
-            if(($this->houseSimService->hasInventory('Silver Bar') || $this->houseSimService->hasInventory('Iron Bar')) && $this->houseSimService->hasInventory('Magic Smoke'))
+            if(($this->houseSimService->hasInventory('Silver Bar') || $this->houseSimService->hasInventory('Iron Bar')) && $this->houseSimService->hasInventory('Pointer'))
                 $possibilities[] = $this->createMetalDetector(...);
         }
 
@@ -106,17 +106,17 @@ class ElectricalEngineeringService implements IPetActivity
             }
         }
 
-        if($this->houseSimService->hasInventory('Magic Smoke'))
+        if($this->houseSimService->hasInventory('Quintessence'))
         {
             if($this->houseSimService->hasInventory('Laser Pointer') && $this->houseSimService->hasInventory('Toy Alien Gun'))
                 $possibilities[] = $this->createAlienGun(...);
 
             if($this->houseSimService->hasInventory('Lightning Sword') && $this->houseSimService->hasInventory('Alien Tissue'))
                 $possibilities[] = $this->createDNA(...);
-
-            if($this->houseSimService->hasInventory('Gold Tuning Fork') && $this->houseSimService->hasInventory('Crooked Stick'))
-                $possibilities[] = $this->createDIYTheremin(...);
         }
+
+        if($this->houseSimService->hasInventory('Antenna') && $this->houseSimService->hasInventory('Gold Tuning Fork') && $this->houseSimService->hasInventory('Crooked Stick'))
+            $possibilities[] = $this->createDIYTheremin(...);
 
         if($this->houseSimService->hasInventory('Sylvan Fishing Rod') && $this->houseSimService->hasInventory('Laser Pointer') && $this->houseSimService->hasInventory('Alien Tissue'))
             $possibilities[] = $this->createAlienFishingRod(...);
@@ -205,7 +205,7 @@ class ElectricalEngineeringService implements IPetActivity
             $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::PROGRAM, true);
 
             $this->houseSimService->getState()->loseItem('Plastic', 1);
-            $this->houseSimService->getState()->loseItem('Magic Smoke', 1);
+            $this->houseSimService->getState()->loseItem('Pointer', 1);
 
             $this->houseSimService->getState()->loseOneOf($this->rng, $metalToUse);
 
@@ -512,7 +512,7 @@ class ElectricalEngineeringService implements IPetActivity
 
             $pet->increasePsychedelic($this->rng->rngNextInt(1, 3));
 
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% tried to engineer an Alien Gun, but accidentally breathed in a little bit of Magic Smoke! :O')
+            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% tried to engineer an Alien Gun, but accidentally breathed in a little bit of Quintessence! :O')
                 ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Electronics', 'Magic-binding' ]))
             ;
 
@@ -522,7 +522,7 @@ class ElectricalEngineeringService implements IPetActivity
         else if($roll >= 15)
         {
             $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::PROGRAM, true);
-            $this->houseSimService->getState()->loseItem('Magic Smoke', 1);
+            $this->houseSimService->getState()->loseItem('Quintessence', 1);
             $this->houseSimService->getState()->loseItem('Laser Pointer', 1);
             $this->houseSimService->getState()->loseItem('Toy Alien Gun', 1);
             $pet->increaseEsteem(3);
@@ -557,7 +557,7 @@ class ElectricalEngineeringService implements IPetActivity
             $pet->increaseSafety(-1);
 
             $pet->increasePsychedelic($this->rng->rngNextInt(1, 3));
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% tried to improve a Lightning Sword, but accidentally breathed in a little bit of Magic Smoke! :O')
+            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% tried to improve a Lightning Sword, but accidentally breathed in a little bit of Quintessence! :O')
                 ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Electronics' ]))
             ;
 
@@ -567,7 +567,7 @@ class ElectricalEngineeringService implements IPetActivity
         else if($roll >= 20)
         {
             $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::PROGRAM, true);
-            $this->houseSimService->getState()->loseItem('Magic Smoke', 1);
+            $this->houseSimService->getState()->loseItem('Quintessence', 1);
             $this->houseSimService->getState()->loseItem('Lightning Sword', 1);
             $this->houseSimService->getState()->loseItem('Alien Tissue', 1);
             $pet->increaseEsteem(3);
@@ -609,7 +609,7 @@ class ElectricalEngineeringService implements IPetActivity
             $pet->increaseSafety(-1);
 
             $pet->increasePsychedelic($this->rng->rngNextInt(1, 3));
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% tried to make a theremin, but accidentally breathed in a little bit of Magic Smoke! :O')
+            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% tried to make a theremin, but accidentally tuned into a strange signal from outer space! :O')
                 ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ 'Electronics' ]))
             ;
 
@@ -619,7 +619,7 @@ class ElectricalEngineeringService implements IPetActivity
         else if($roll >= 18)
         {
             $this->petExperienceService->spendTime($pet, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::PROGRAM, true);
-            $this->houseSimService->getState()->loseItem('Magic Smoke', 1);
+            $this->houseSimService->getState()->loseItem('Antenna', 1);
             $this->houseSimService->getState()->loseItem('Gold Tuning Fork', 1);
             $this->houseSimService->getState()->loseItem('Crooked Stick', 1);
             $pet->increaseEsteem(2);

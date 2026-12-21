@@ -66,6 +66,7 @@ import { PlayerNameComponent } from "../shared/component/player-name/player-name
 import { InventoryItemComponent } from "../shared/component/inventory-item/inventory-item.component";
 import { ImageComponent } from "../shared/component/image/image.component";
 import { PetChangesComponent } from "../shared/component/pet-changes/pet-changes.component";
+import { PetChangesInLogPipe } from "../shared/pipe/pet-changes-in-log.pipe";
 import { PetActivityLogTagComponent } from "../shared/component/pet-activity-log-tag/pet-activity-log-tag.component";
 import { PetActivityLogCalendarComponent } from "../shared/component/pet-activity-log-calendar/pet-activity-log-calendar.component";
 import { DonutChartComponent } from "../shared/component/donut-chart/donut-chart.component";
@@ -151,6 +152,7 @@ import { InputYesNoBothComponent } from "../filters/components/input-yes-no-both
     InventoryItemComponent,
     ImageComponent,
     PetChangesComponent,
+    PetChangesInLogPipe,
     PetActivityLogTagComponent,
     PetActivityLogCalendarComponent,
     DonutChartComponent,

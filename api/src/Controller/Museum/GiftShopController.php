@@ -103,6 +103,8 @@ class GiftShopController
 
         $inventoryService->receiveItem($itemObject, $user, null, $user->getName() . ' bought this from the Museum Gift Shop.', $targetLocation, true);
 
+        $em->flush();
+
         if($targetLocation === LocationEnum::Basement)
             $responseService->addFlashMessage('You bought ' . $itemObject->getNameWithArticle() . '; your house is full, so it\'s been sent to your basement.');
         else

@@ -45,6 +45,7 @@ export class GreenhouseComponent implements OnInit, OnDestroy {
   mode = 'tend';
   waitingOnAJAX = false;
   weeds: string|null = null;
+  event: GreenhouseEvent|null = null;
   allPlants: GreenhousePlantSerializationGroup[];
   earthPlants: GreenhousePlantSerializationGroup[];
   waterPlants: GreenhousePlantSerializationGroup[];
@@ -93,6 +94,25 @@ export class GreenhouseComponent implements OnInit, OnDestroy {
     });
   }
 
+  doResolveEvent()
+  {
+    if(this.waitingOnAJAX) return;
+
+    this.waitingOnAJAX = true;
+
+    this.api.post<string>('/greenhouse/resolveEvent').subscribe({
+      next: (r) => {
+        this.event = null;
+        this.waitingOnAJAX = false;
+
+        this.messages.addGenericMessage(r.data);
+      },
+      error: () => {
+        this.waitingOnAJAX = false;
+      }
+    });
+  }
+
   private loadPlants()
   {
     if(!this.greenhouseAjax.closed)
@@ -118,6 +138,7 @@ export class GreenhouseComponent implements OnInit, OnDestroy {
 
     this.greenhouse = data.greenhouse;
     this.weeds = data.weeds;
+    this.event = data.event;
     this.fertilizer = data.fertilizer;
     this.hasBubblegum = data.hasBubblegum;
     this.hasOil = data.hasOil;
@@ -420,10 +441,14 @@ export class GreenhouseComponent implements OnInit, OnDestroy {
   }
 }
 
+// takes the place of weeds; mirrors the API's GreenhouseEventEnum
+type GreenhouseEvent = 'goat'|'gravitational-waves'|'old-mechanism'|'meteorite';
+
 interface GreenhouseResponse
 {
   greenhouse: MyGreenhouseSerializationGroup;
   weeds: string|null;
+  event: GreenhouseEvent|null;
   plants: GreenhousePlantSerializationGroup[];
   fertilizer: FertilizerSerializationGroup[];
   hasBubblegum: boolean;

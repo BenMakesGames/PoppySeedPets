@@ -20,12 +20,14 @@ use App\Entity\User;
 use App\Entity\UserUnlockedAura;
 use App\Enum\EnumInvalidValueException;
 use App\Enum\PetActivityLogInterestingness;
+use App\Enum\PetActivityLogTagEnum;
 use App\Enum\PlayerActivityLogTagEnum;
 use App\Enum\UnlockableFeatureEnum;
 use App\Exceptions\PSPNotFoundException;
 use App\Functions\ArrayFunctions;
 use App\Functions\EnchantmentRepository;
 use App\Functions\PetActivityLogFactory;
+use App\Functions\PetActivityLogTagHelpers;
 use App\Functions\PlayerLogFactory;
 use App\Functions\UserUnlockedFeatureHelpers;
 use Doctrine\ORM\EntityManagerInterface;
@@ -156,7 +158,7 @@ class HattierService
     /**
      * @throws EnumInvalidValueException
      */
-    public function petUnlockAura(User $user, Enchantment $enchantment, string $comment, PetActivityLog $activityLog, ?string $customActivityUnlockMessage = null): UserUnlockedAura
+    private function petUnlockAura(User $user, Enchantment $enchantment, string $comment, PetActivityLog $activityLog): UserUnlockedAura
     {
         $alreadyUnlocked = $this->auraAlreadyUnlocked($user, $enchantment);
 
@@ -173,10 +175,7 @@ class HattierService
         {
             UserUnlockedFeatureHelpers::create($this->em, $user, UnlockableFeatureEnum::Hattier);
 
-            if($customActivityUnlockMessage)
-                $activityLog->appendEntry($customActivityUnlockMessage);
-            else
-                $activityLog->appendEntry('(The Hattier has been unlocked! Check it out in the menu!)');
+            $activityLog->appendEntry('(The Hattier has been unlocked! Check it out in the menu!)');
 
             $this->unlockStartingAuras($user);
         }
@@ -221,6 +220,10 @@ class HattierService
     }
 
     /**
+     * If the pet's owner doesn't have the given style yet, unlocks it, and creates a NEW log about that for the pet.
+     * The messages are the new log's text, so must make sense on their own, without any other log for context.
+     *
+     * @return PetActivityLog|null the new log, or null if the owner already had the style
      * @throws PSPNotFoundException
      * @throws EnumInvalidValueException
      */
@@ -250,38 +253,10 @@ class HattierService
             ;
         }
 
+        $activityLog->addTag(PetActivityLogTagHelpers::findOneByName($this->em, PetActivityLogTagEnum::Hattier));
+
         $this->petUnlockAura($pet->getOwner(), $enchantment, $auraUnlockMessage, $activityLog);
 
         return $activityLog;
-    }
-
-    /**
-     * @throws EnumInvalidValueException
-     */
-    public function unlockAuraDuringPetActivity(
-        Pet $pet, PetActivityLog $activityLog, Enchantment $enchantment,
-        string $addedToHatDescription,
-        string $notAddedToHatDescription,
-        string $auraUnlockMessage
-    ): void
-    {
-        if($pet->getHat() && !$pet->getHat()->getEnchantment())
-        {
-            $activityLog
-                ->appendEntry($addedToHatDescription)
-                ->addInterestingness(PetActivityLogInterestingness::RareActivity)
-            ;
-
-            $pet->getHat()->setEnchantment($enchantment);
-        }
-        else
-        {
-            $activityLog
-                ->appendEntry($notAddedToHatDescription)
-                ->addInterestingness(PetActivityLogInterestingness::RareActivity)
-            ;
-        }
-
-        $this->petUnlockAura($pet->getOwner(), $enchantment, $auraUnlockMessage, $activityLog);
     }
 }
