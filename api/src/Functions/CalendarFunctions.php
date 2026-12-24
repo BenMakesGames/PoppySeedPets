@@ -337,6 +337,12 @@ final class CalendarFunctions
         return $monthAndDay >= 1200 && $monthAndDay <= 1231;
     }
 
+    public static function isFestiveMiniPalmSeason(\DateTimeInterface $dt): bool
+    {
+        $monthAndDay = (int)$dt->format('nd');
+        return $monthAndDay >= 1219 && $monthAndDay <= 1225;
+    }
+
     public static function isLeonidPeakOrAdjacent(\DateTimeInterface $dt): bool
     {
         $year = (int)$dt->format('Y');

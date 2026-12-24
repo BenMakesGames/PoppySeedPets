@@ -105,6 +105,16 @@ class FloristService
             ];
         }
 
+        if(CalendarFunctions::isFestiveMiniPalmSeason($this->clock->now))
+        {
+            $festiveMiniPalm = ItemRepository::findOneByName($this->em, 'Festive Mini-palm');
+
+            $inventory[] = [
+                'item' => [ 'name' => $festiveMiniPalm->getName(), 'image' => $festiveMiniPalm->getImage() ],
+                'cost' => 300
+            ];
+        }
+
         if($user->hasUnlockedFeature(UnlockableFeatureEnum::HollowEarth))
         {
             $flowerBasketTile = ItemRepository::findOneByName($this->em, 'Tile: Flower Basket');
