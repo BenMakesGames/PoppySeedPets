@@ -36,6 +36,8 @@ use Doctrine\ORM\EntityManagerInterface;
 
 class DragonService
 {
+    private const int MilestoneRecyclingPoints = 100;
+
     // currently sums to 75
     /**
      * @var array{weight:int,item:string}[]
@@ -345,42 +347,42 @@ class DragonService
             [ 'Dragon Den' ]
         );
 
-        $this->responseService->addReceivedItems($message, $extraItem ? [ ...$itemsReceived, $extraItem ] : $itemsReceived);
+        $this->responseService->addReceivedItems($message, $extraItem ? [ ...$itemsReceived, $extraItem ] : $itemsReceived, moneys: $totalMoneys);
 
         foreach($milestoneMessages as $milestoneMessage)
-            $this->responseService->addReceivedItems($milestoneMessage, []);
+            $this->responseService->addReceivedItems($milestoneMessage, [], recyclingPoints: self::MilestoneRecyclingPoints);
     }
 
     private function unlockWhiteDiamondHattierStyle(User $user): string
     {
         $enchantment = EnchantmentRepository::findOneByName($this->em, 'with White Diamonds');
 
-        $this->transactionService->getRecyclingPoints($user, 100, 'You received this from your dragon, for donating 50 gems.', [ 'Dragon Den' ]);
+        $this->transactionService->getRecyclingPoints($user, self::MilestoneRecyclingPoints, 'You received this from your dragon, for donating 50 gems.', [ 'Dragon Den' ]);
 
         $this->hattierService->playerUnlockAura($user, $enchantment, 'You received this from your dragon, for donating 50 gems.');
 
-        return '50 whole gems! Your dragon bestows an aura of White Diamonds upon you and your pets! (You can find it at the Hattier\'s!) Oh: and 100 recycling points! Dang! Nice!';
+        return '50 whole gems! Your dragon bestows an aura of White Diamonds upon you and your pets! (You can find it at the Hattier\'s!) Oh: and ' . self::MilestoneRecyclingPoints . ' recycling points! Dang! Nice!';
     }
 
     private function unlockBlackDiamondHattierStyle(User $user): string
     {
         $enchantment = EnchantmentRepository::findOneByName($this->em, 'with Black Diamonds');
 
-        $this->transactionService->getRecyclingPoints($user, 100, 'You received this from your dragon, for donating 100 gems.', [ 'Dragon Den' ]);
+        $this->transactionService->getRecyclingPoints($user, self::MilestoneRecyclingPoints, 'You received this from your dragon, for donating 100 gems.', [ 'Dragon Den' ]);
 
         $this->hattierService->playerUnlockAura($user, $enchantment, 'You received this from your dragon, for donating 100 gems.');
 
-        return '100 entire gems! Your dragon bestows an aura of Black Diamonds upon you and your pets! (You can find it at the Hattier\'s!) Oh: and 100 recycling points! Wow! Super!';
+        return '100 entire gems! Your dragon bestows an aura of Black Diamonds upon you and your pets! (You can find it at the Hattier\'s!) Oh: and ' . self::MilestoneRecyclingPoints . ' recycling points! Wow! Super!';
     }
 
     private function unlockLoadedHattierStyle(User $user): string
     {
         $enchantment = EnchantmentRepository::findOneByName($this->em, 'Loaded');
 
-        $this->transactionService->getRecyclingPoints($user, 100, 'You received this from your dragon, for donating 200 gold and 200 silver.', [ 'Dragon Den' ]);
+        $this->transactionService->getRecyclingPoints($user, self::MilestoneRecyclingPoints, 'You received this from your dragon, for donating 200 gold and 200 silver.', [ 'Dragon Den' ]);
 
         $this->hattierService->playerUnlockAura($user, $enchantment, 'You received this from your dragon, for donating 200 gold and 200 silver.');
 
-        return '200 gold and 200 silver! Your dragon bestows an aura of Coins upon you and your pets! (You can find it at the Hattier\'s!) Oh: and 100 recycling points! Goodness! Fantastic!';
+        return '200 gold and 200 silver! Your dragon bestows an aura of Coins upon you and your pets! (You can find it at the Hattier\'s!) Oh: and ' . self::MilestoneRecyclingPoints . ' recycling points! Goodness! Fantastic!';
     }
 }
