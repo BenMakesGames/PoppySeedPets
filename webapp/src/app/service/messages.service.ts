@@ -11,6 +11,8 @@ import { Injectable } from '@angular/core';
 import {BehaviorSubject} from "rxjs";
 import {PetActivitySerializationGroup} from "../model/pet-activity-logs/pet-activity.serialization-group";
 import { MatDialog } from "@angular/material/dialog";
+import { GotStuffDialog } from "../dialog/got-stuff/got-stuff.dialog";
+import { GotStuffSerializationGroup } from "../model/got-stuff.serialization-group";
 import { ReenactmentDialog } from "../module/pet-logs/dialogs/reenactment/reenactment.dialog";
 
 @Injectable({
@@ -66,6 +68,11 @@ export class MessagesService {
       messages = messages.slice(0, 5);
 
     this.activity.next(messages);
+  }
+
+  public showGotStuff(gotStuff: GotStuffSerializationGroup)
+  {
+    GotStuffDialog.open(this.matDialog, gotStuff);
   }
 
   public addGenericMessage(message: string)

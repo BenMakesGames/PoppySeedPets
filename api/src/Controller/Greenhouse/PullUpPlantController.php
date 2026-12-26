@@ -51,29 +51,33 @@ class PullUpPlantController
 
         if($plant->getPlant()->getName() === 'Magic Beanstalk')
         {
-            $flashMessage = 'Pulling up the stalk is surprisingly easy, but perhaps more surprising, you find yourself holding Magic Beans, instead of a stalk!';
-            $logMessage .= ' ' . $flashMessage;
-            $responseService->addFlashMessage($flashMessage);
+            $message = 'Pulling up the stalk is surprisingly easy, but perhaps more surprising, you find yourself holding Magic Beans, instead of a stalk!';
+            $logMessage .= ' ' . $message;
 
-            $inventoryService->receiveItem('Magic Beans', $user, $user, 'Received by pulling up a Magic Beanstalk, apparently. Magically.', LocationEnum::Home);
+            $magicBeans = $inventoryService->receiveItem('Magic Beans', $user, $user, 'Received by pulling up a Magic Beanstalk, apparently. Magically.', LocationEnum::Home);
+
+            $responseService->addReceivedItems($message, [ $magicBeans ]);
         }
         else if($plant->getPlant()->getName() === 'Midnight Arch')
         {
-            $flashMessage = 'Pulling up the arch is surprisingly easy, but perhaps more surprising, you find yourself a Mysterious Seed, instead of a stalk!';
-            $logMessage .= ' ' . $flashMessage;
-            $responseService->addFlashMessage($flashMessage);
+            $message = 'Pulling up the arch is surprisingly easy, but perhaps more surprising, you find yourself a Mysterious Seed, instead of a stalk!';
+            $logMessage .= ' ' . $message;
 
-            $inventoryService->receiveItem('Mysterious Seed', $user, $user, 'Received by pulling up a Midnight Arch, apparently. Magically.', LocationEnum::Home);
+            $mysteriousSeed = $inventoryService->receiveItem('Mysterious Seed', $user, $user, 'Received by pulling up a Midnight Arch, apparently. Magically.', LocationEnum::Home);
+
+            $responseService->addReceivedItems($message, [ $mysteriousSeed ]);
         }
         else if($plant->getPlant()->getName() === 'Goat' && $plant->getIsAdult())
         {
-            $flashMessage = 'The goat, startled, runs into the jungle, shedding a bit of Fluff in the process.';
-            $logMessage .= ' ' . $flashMessage;
-            $responseService->addFlashMessage($flashMessage);
+            $message = 'The goat, startled, runs into the jungle, shedding a bit of Fluff in the process.';
+            $logMessage .= ' ' . $message;
 
-            $inventoryService->receiveItem('Fluff', $user, $user, 'Dropped by a startled goat.', LocationEnum::Home);
+            $fluff = [ $inventoryService->receiveItem('Fluff', $user, $user, 'Dropped by a startled goat.', LocationEnum::Home) ];
+
             if($rng->rngNextInt(1, 2) === 1)
-                $inventoryService->receiveItem('Fluff', $user, $user, 'Dropped by a startled goat.', LocationEnum::Home);
+                $fluff[] = $inventoryService->receiveItem('Fluff', $user, $user, 'Dropped by a startled goat.', LocationEnum::Home);
+
+            $responseService->addReceivedItems($message, $fluff);
         }
 
         PlayerLogFactory::create($em, $user, $logMessage, [ 'Greenhouse' ]);

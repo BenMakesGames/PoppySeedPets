@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\Aura;
+use App\Entity\Enchantment;
+use App\Entity\Inventory;
 use App\Entity\Item;
 use App\Entity\Pet;
 use App\Entity\PetActivityLog;
@@ -26,6 +29,7 @@ use App\Functions\ArrayFunctions;
 use App\Functions\NormalizerHelpers;
 use App\Functions\UserMenuFunctions;
 use App\Model\PetChangesSummary;
+use App\Model\ReceivedItem;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -36,6 +40,15 @@ use App\Functions\JsonResponseFactory;
 class ResponseService
 {
     /** @var FlashMessage[] */ private array $flashMessages = [];
+    private ?string $gotStuffTitle = null;
+    /** @var string[] */ private array $gotStuffMessages = [];
+    /** @var ReceivedItem[] */ private array $receivedItems = [];
+    private int $receivedMoneys = 0;
+    private int $receivedRecyclingPoints = 0;
+    private int $receivedGreenhousePlots = 0;
+    private int $receivedBasementSpace = 0;
+    /** @var Aura[] */ private array $receivedStyles = [];
+    /** @var Pet[] */ private array $receivedPets = [];
     private bool $reloadInventory = false;
     private bool $reloadPets = false;
     private ?string $sessionId = null;
@@ -44,7 +57,8 @@ class ResponseService
         private readonly SerializerInterface $serializer,
         private readonly NormalizerInterface $normalizer,
         private readonly EntityManagerInterface $em,
-        private readonly UserAccessor $userAccessor
+        private readonly UserAccessor $userAccessor,
+        private readonly CommentFormatter $commentFormatter
     )
     {
     }
@@ -81,6 +95,33 @@ class ResponseService
 
         if(count($activity) > 0)
             $responseData['activity'] = $this->normalizer->normalize($activity, null, [ 'groups' => [ SerializationGroupEnum::PET_ACTIVITY_LOGS ] ]);
+
+        if(count($this->gotStuffMessages) > 0)
+        {
+            $responseData['gotStuff'] = [
+                'title' => $this->gotStuffTitle,
+                'messages' => array_map($this->commentFormatter->format(...), $this->gotStuffMessages),
+                'items' => ReceivedItem::toGroupedResponse($this->receivedItems),
+                'moneys' => $this->receivedMoneys,
+                'recyclingPoints' => $this->receivedRecyclingPoints,
+                'greenhousePlots' => $this->receivedGreenhousePlots,
+                'basementSpace' => $this->receivedBasementSpace,
+                'styles' => array_map(fn(Aura $aura) => [
+                    'name' => $aura->getName(),
+                    'image' => $aura->getImage(),
+                ], $this->receivedStyles),
+                'pets' => array_map(fn(Pet $pet) => [
+                    'name' => $pet->getName(),
+                    'colorA' => $pet->getColorA(),
+                    'colorB' => $pet->getColorB(),
+                    'scale' => $pet->getScale(),
+                    'species' => [
+                        'name' => $pet->getSpecies()->getName(),
+                        'image' => $pet->getSpecies()->getImage(),
+                    ],
+                ], $this->receivedPets),
+            ];
+        }
 
         if($this->sessionId !== null)
         {
@@ -208,6 +249,46 @@ class ResponseService
     public function addFlashMessage(string $message): self
     {
         $this->flashMessages[] = new FlashMessage(0, $message, '', PetActivityLogInterestingness::PlayerActionResponse);
+
+        return $this;
+    }
+
+    /**
+     * Shows the player a "got stuff" dialog, with the given message, and pictures of the given items. All messages and
+     * items added during a request are shown together, in a single dialog.
+     *
+     * Use this instead of addFlashMessage when the player receives items as a direct result of something they did.
+     *
+     * @param array<Inventory|ReceivedItem> $items may be empty, for bonuses that aren't items
+     * @param string|null $title may contain markdown; if several titles are given during a request, the first is used; if none are, the webapp uses a default
+     * @param int $moneys only shown to the player; use TransactionService to actually give them
+     * @param int $recyclingPoints only shown to the player; use TransactionService to actually give them
+     * @param int $greenhousePlots only shown to the player; use Greenhouse::increaseMaxPlants to actually give them
+     * @param int $basementSpace only shown to the player; use User::increaseBasementSize to actually give it (it caps the size, so pass how much the Basement actually grew)
+     * @param Enchantment|null $newStyle a Hattier style the player just unlocked; only shown to the player; use HattierService::playerUnlockAura to actually unlock it
+     * @param Pet|null $newPet a pet the player just got
+     */
+    public function addReceivedItems(
+        string $message, array $items, ?string $title = null, int $moneys = 0, int $recyclingPoints = 0,
+        int $greenhousePlots = 0, int $basementSpace = 0, ?Enchantment $newStyle = null, ?Pet $newPet = null
+    ): self
+    {
+        $this->receivedMoneys += $moneys;
+        $this->receivedRecyclingPoints += $recyclingPoints;
+        $this->receivedGreenhousePlots += $greenhousePlots;
+        $this->receivedBasementSpace += $basementSpace;
+
+        if($newStyle)
+            $this->receivedStyles[] = $newStyle->getAura() ?? throw new \InvalidArgumentException('"' . $newStyle->getName() . '" is not a Hattier style.');
+
+        if($newPet)
+            $this->receivedPets[] = $newPet;
+
+        $this->gotStuffTitle ??= $title;
+        $this->gotStuffMessages[] = $message;
+
+        foreach($items as $item)
+            $this->receivedItems[] = $item instanceof Inventory ? ReceivedItem::fromInventory($item) : $item;
 
         return $this;
     }

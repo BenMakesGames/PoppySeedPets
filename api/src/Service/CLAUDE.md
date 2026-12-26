@@ -66,6 +66,18 @@ $responseService->setReloadPets();       // Tell frontend to refresh pet list
 return $responseService->success(['message' => 'Item purchased!']);
 ```
 
+### Showing Received Items
+When a player receives items as a direct result of something they did, show them in the "got stuff" dialog, instead of using `addFlashMessage()`:
+```php
+$responseService->addReceivedItems('You find a thing!', [ $newItem ]);
+```
+- The webapp opens the dialog automatically for any response containing `gotStuff`; no per-page code is needed.
+- Call it as many times as you like; everything is shown in one dialog.
+- Pass `moneys`, `recyclingPoints`, `greenhousePlots`, `basementSpace`, `newStyle` (a Hattier style), and/or `newPet` to show those alongside the items. This only *shows* them; you still have to actually give them (with `TransactionService`, for example).
+- Pass a `title` to replace the dialog's default title. It may contain markdown (so escape any literal `*` or `_`). If several are given during a request, the first is used.
+- Name items using the `Inventory` you got back from `receiveItem()`, not the name you asked for: items occasionally transform!
+- For items collected by a pet, use `InventoryService::petCollectsItemWithDetails()`, which also reports extra items, and items the pet lost (ate, for example). Create the pet's log with `createReadLog()`, and pass its entry as the message, so that it isn't also shown as a notification.
+
 ### The `itemActionSuccess()` Helper
 For simple item-use endpoints:
 ```php

@@ -15,7 +15,6 @@ namespace App\Controller\Fireplace;
 
 use App\Enum\LocationEnum;
 use App\Exceptions\PSPInvalidOperationException;
-use App\Functions\ItemRepository;
 use App\Functions\JewishCalendarFunctions;
 use App\Functions\PlayerLogFactory;
 use App\Functions\SpiceRepository;
@@ -114,8 +113,6 @@ class LookInStockingController
                 $item = $rng->rngNextFromArray($randomRewards);
         }
 
-        $itemObject = ItemRepository::findOneByName($em, $item[0]);
-
         $newItem = $inventoryService->receiveItem($item[0], $user, $user, $user->getName() . ' found this in a stocking over their Fireplace on ' . $now->format('M j, Y') . '.', LocationEnum::Home, true);
 
         if($item[1])
@@ -143,13 +140,16 @@ class LookInStockingController
             'You peer into the stocking, but all you see darkness. Carefully, you reach inside... and find something! You pull it out as quickly as possible!',
         ];
 
-        $responseService->addFlashMessage(
-            $rng->rngNextFromArray($messages) . "\n\n" . mb_ucfirst($itemObject->getNameWithArticle()) . '!'
+        $itemNameWithArticle = $newItem->getItem()->getNameWithArticle();
+
+        $responseService->addReceivedItems(
+            $rng->rngNextFromArray($messages) . "\n\n" . mb_ucfirst($itemNameWithArticle) . '!',
+            [ $newItem ]
         );
 
         $gotStockingPresent->setValue($now->format('Y-m-d'));
 
-        PlayerLogFactory::create($em, $user, 'You pulled ' . $itemObject->getNameWithArticle() . ' from your stocking!', [ 'Fireplace', 'Special Event', 'Stocking Stuffing Season' ]);
+        PlayerLogFactory::create($em, $user, 'You pulled ' . $itemNameWithArticle . ' from your stocking!', [ 'Fireplace', 'Special Event', 'Stocking Stuffing Season' ]);
 
         $em->flush();
 

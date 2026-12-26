@@ -28,6 +28,7 @@ use App\Functions\PetActivityLogTagHelpers;
 use App\Functions\PetBadgeHelpers;
 use App\Functions\PlayerLogFactory;
 use App\Model\PetChanges;
+use App\Model\ReceivedItem;
 use App\Service\Clock;
 use App\Service\GreenhouseService;
 use App\Service\InventoryService;
@@ -94,6 +95,10 @@ class WeedController
             $message = 'You found ' . $foundItem->getItem()->getNameWithArticle() .' while cleaning up!';
         }
 
+        /** @var ReceivedItem[] $helperItems */
+        $helperItems = [];
+        $activityLogEntry = null;
+
         if($greenhouse->getHelper())
         {
             $helper = $greenhouse->getHelper();
@@ -148,7 +153,9 @@ class WeedController
                 $extraDetail = '.';
 
             $changes = new PetChanges($helper);
-            $activityLogEntry = PetActivityLogFactory::createUnreadLog($em, $helper, ActivityHelpers::PetName($helper) . ' helped ' . $user->getName() . ' weed their Greenhouse, and found ' . $extraItemObject->getNameWithArticle() . $extraDetail);
+
+            // already read, since the player is shown its text in the "got stuff" dialog
+            $activityLogEntry = PetActivityLogFactory::createReadLog($em, $helper, ActivityHelpers::PetName($helper) . ' helped ' . $user->getName() . ' weed their Greenhouse, and found ' . $extraItemObject->getNameWithArticle() . $extraDetail);
 
             $bonusFlower = null;
 
@@ -178,10 +185,15 @@ class WeedController
                 $activityLogEntry->appendEntry('... oh! And a ' . $bonusFlower . '!');
             }
 
-            $inventoryService->petCollectsItem($extraItemObject, $helper, $helper->getName() . ' found this while weeding the Greenhouse with ' . $user->getName() . $extraDetail, $activityLogEntry);
+            $helperItems = $inventoryService->petCollectsItemWithDetails($extraItemObject, $helper, $helper->getName() . ' found this while weeding the Greenhouse with ' . $user->getName() . $extraDetail, $activityLogEntry)->receivedItems;
 
             if($bonusFlower)
-                $inventoryService->petCollectsItem($bonusFlower, $helper, $helper->getName() . ' found this while weeding the Greenhouse with ' . $user->getName() . '.', $activityLogEntry);
+            {
+                $helperItems = [
+                    ...$helperItems,
+                    ...$inventoryService->petCollectsItemWithDetails($bonusFlower, $helper, $helper->getName() . ' found this while weeding the Greenhouse with ' . $user->getName() . '.', $activityLogEntry)->receivedItems,
+                ];
+            }
 
             $activityLogEntry
                 ->addInterestingness(PetActivityLogInterestingness::PlayerActionResponse)
@@ -201,6 +213,11 @@ class WeedController
 
         $em->flush();
 
-        return $responseService->success($message);
+        $responseService->addReceivedItems($message, $foundItem2 ? [ $foundItem, $foundItem2 ] : [ $foundItem ]);
+
+        if($activityLogEntry)
+            $responseService->addReceivedItems($activityLogEntry->getEntry(), $helperItems);
+
+        return $responseService->success();
     }
 }

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Achievement;
 
+use App\Entity\Inventory;
 use App\Entity\User;
 use App\Entity\UserBadge;
 use App\Enum\BadgeEnum;
@@ -22,6 +23,7 @@ use App\Enum\UserStat;
 use App\Exceptions\PSPFormValidationException;
 use App\Exceptions\PSPInvalidOperationException;
 use App\Exceptions\UnreachableException;
+use App\Functions\ArrayFunctions;
 use App\Functions\InMemoryCache;
 use App\Model\TraderOfferCostOrYield;
 use App\Service\InventoryService;
@@ -66,7 +68,7 @@ final class Claim
 
         $userStatsRepository->incrementStat($user, UserStat::AchievementsClaimed);
 
-        self::getAchievementReward($user, $progress['reward'], $inventoryService, $transactionService);
+        $itemsReceived = self::getAchievementReward($user, $progress['reward'], $inventoryService, $transactionService);
 
         $em->flush();
 
@@ -90,32 +92,52 @@ final class Claim
             [ 'Yatta!', ' ^\\_^' ]
         ]);
 
-        $responseService->addFlashMessage($celebration[0] . ' You received ' . self::describeYield($progress['reward']) . $celebration[1]);
+        $reward = $progress['reward'];
+
+        $responseService->addReceivedItems(
+            'You received ' . self::describeReward($reward, $itemsReceived) . $celebration[1],
+            $itemsReceived,
+            title: $celebration[0],
+            moneys: $reward->type === CostOrYieldTypeEnum::Money ? $reward->quantity : 0,
+            recyclingPoints: $reward->type === CostOrYieldTypeEnum::RecyclingPoints ? $reward->quantity : 0,
+        );
 
         return $responseService->success();
     }
 
-    private static function describeYield(TraderOfferCostOrYield $yield): string
+    /**
+     * @param Inventory[] $itemsReceived
+     */
+    private static function describeReward(TraderOfferCostOrYield $yield, array $itemsReceived): string
     {
         return match ($yield->type)
         {
-            CostOrYieldTypeEnum::Item => $yield->quantity . '× ' . $yield->item->getName(),
+            CostOrYieldTypeEnum::Item => count($itemsReceived) === 1
+                ? $itemsReceived[0]->getItem()->getNameWithArticle()
+                : ArrayFunctions::list_nice_quantities(array_count_values(
+                    array_map(fn(Inventory $i) => $i->getItem()->getName(), $itemsReceived)
+                )),
             CostOrYieldTypeEnum::Money => $yield->quantity . '~~m~~',
             CostOrYieldTypeEnum::RecyclingPoints => $yield->quantity . ' Recycling Points',
             default => throw new UnreachableException()
         };
     }
 
+    /**
+     * @return Inventory[] the items received, if the reward was items
+     */
     private static function getAchievementReward(
         User $user, TraderOfferCostOrYield $yield, InventoryService $inventoryService,
         TransactionService $transactionService
-    ): void
+    ): array
     {
+        $itemsReceived = [];
+
         switch($yield->type)
         {
             case CostOrYieldTypeEnum::Item:
                 for($i = 0; $i < $yield->quantity; $i++)
-                    $inventoryService->receiveItem($yield->item, $user, $user, 'Received by claiming an Achievement.', LocationEnum::Home, true);
+                    $itemsReceived[] = $inventoryService->receiveItem($yield->item, $user, $user, 'Received by claiming an Achievement.', LocationEnum::Home, true);
 
                 break;
 
@@ -130,5 +152,7 @@ final class Claim
             default:
                 throw new UnreachableException();
         }
+
+        return $itemsReceived;
     }
 }

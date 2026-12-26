@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Fireplace;
 
+use App\Entity\Inventory;
 use App\Enum\LocationEnum;
 use App\Enum\PetBadgeEnum;
 use App\Enum\SerializationGroupEnum;
@@ -85,7 +86,7 @@ class ClaimRewardsController
 
             if($itemName === 'House Fairy')
             {
-                $inventoryService->receiveItem($itemName, $user, $user, $user->getName() . ' found this in their fireplace. (Oh! Hello!)', LocationEnum::Home);
+                $newItem = $inventoryService->receiveItem($itemName, $user, $user, $user->getName() . ' found this in their fireplace. (Oh! Hello!)', LocationEnum::Home);
 
                 // triggers Hyssop letter #3
                 $oldValue = UserQuestRepository::findOrCreate($em, $user, 'Can Receive Letters from Fairies', 0);
@@ -93,17 +94,17 @@ class ClaimRewardsController
                     $oldValue->setValue(3);
             }
             else if($itemName === 'Burnt Log')
-                $inventoryService->receiveItem($itemName, $user, $user, $user->getName() . ' found this in their fireplace. (Nothing surprising there.)', LocationEnum::Home);
+                $newItem = $inventoryService->receiveItem($itemName, $user, $user, $user->getName() . ' found this in their fireplace. (Nothing surprising there.)', LocationEnum::Home);
             else if($itemName === 'Poker')
-                $inventoryService->receiveItem($itemName, $user, $user, $user->getName() . ' found this in their fireplace. (Oops! How\'d that get left in there!)', LocationEnum::Home);
+                $newItem = $inventoryService->receiveItem($itemName, $user, $user, $user->getName() . ' found this in their fireplace. (Oops! How\'d that get left in there!)', LocationEnum::Home);
             else if($itemName === 'Naner Pancakes' || $itemName === 'Hot Dog')
-                $inventoryService->receiveItem($itemName, $user, $user, $user->getName() . ' found this in their fireplace. (Whew! didn\'t burn!)', LocationEnum::Home);
+                $newItem = $inventoryService->receiveItem($itemName, $user, $user, $user->getName() . ' found this in their fireplace. (Whew! didn\'t burn!)', LocationEnum::Home);
             else if($rng->rngNextInt(1, 4) === 1)
-                $inventoryService->receiveItem($itemName, $user, $user, $user->getName() . ' found this in their fireplace. (Did someone put that in there? It seems like someone put that in there.)', LocationEnum::Home);
+                $newItem = $inventoryService->receiveItem($itemName, $user, $user, $user->getName() . ' found this in their fireplace. (Did someone put that in there? It seems like someone put that in there.)', LocationEnum::Home);
             else
-                $inventoryService->receiveItem($itemName, $user, $user, $user->getName() . ' found this in their fireplace. (Is that... normal?)', LocationEnum::Home);
+                $newItem = $inventoryService->receiveItem($itemName, $user, $user, $user->getName() . ' found this in their fireplace. (Is that... normal?)', LocationEnum::Home);
 
-            $itemsReceived[] = $itemName;
+            $itemsReceived[] = $newItem;
         }
 
         if($numItems === 3)
@@ -111,11 +112,13 @@ class ClaimRewardsController
         else
             $fireplace->spendPoints($numItems * 8 * 60);
 
-        $message = ($fireplace->getHeat() >= 2 * 60 && $rng->rngNextInt(1, 3) === 1)
-            ? 'You reach inside the Fireplace while the fire is still burning, just like a totally normal person would do, and pull out ' . ArrayFunctions::list_nice($itemsReceived) . '!'
-            : 'You reach inside the Fireplace, and pull out ' . ArrayFunctions::list_nice($itemsReceived) . '!';
+        $itemList = ArrayFunctions::list_nice(array_map(fn(Inventory $i) => $i->getFullItemName(), $itemsReceived));
 
-        $responseService->addFlashMessage($message);
+        $message = ($fireplace->getHeat() >= 2 * 60 && $rng->rngNextInt(1, 3) === 1)
+            ? 'You reach inside the Fireplace while the fire is still burning, just like a totally normal person would do, and pull out ' . $itemList . '!'
+            : 'You reach inside the Fireplace, and pull out ' . $itemList . '!';
+
+        $responseService->addReceivedItems($message, $itemsReceived);
 
         PlayerLogFactory::create($em, $user, $message, [ 'Fireplace' ]);
 
@@ -123,7 +126,7 @@ class ClaimRewardsController
         {
             $fireplace->spendGnomePoints(24);
 
-            $inventoryService->receiveItem('Gnome\'s Favor', $user, $user, $user->getName() . ' was given this by a Fireplace Gnome!', LocationEnum::Home);
+            $gnomesFavor = $inventoryService->receiveItem('Gnome\'s Favor', $user, $user, $user->getName() . ' was given this by a Fireplace Gnome!', LocationEnum::Home);
 
             $gnomishMessage = $rng->rngNextFromArray([
                 'A gnome stumbles out of the fireplace and thanks you for your gifts before falling into a gap in the hearth\'s brickwork.',
@@ -131,7 +134,7 @@ class ClaimRewardsController
                 'A gnome wobbles past you, into the fireplace, and trips into a gap in the hearth\'s brickwork, vanishing. You hear a fading "yeaaah, ' . GrammarFunctions::stretchWord($user->getName()) . '!" echo from the fireplace.'
             ]);
 
-            $responseService->addFlashMessage($gnomishMessage . ' (You received a Gnome\'s Favor!)');
+            $responseService->addReceivedItems($gnomishMessage . ' (You received a Gnome\'s Favor!)', [ $gnomesFavor ]);
 
             PlayerLogFactory::create($em, $user, $gnomishMessage . ' (You received a Gnome\'s Favor!)', [ 'Fireplace' ]);
 

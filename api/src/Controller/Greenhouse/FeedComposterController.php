@@ -121,6 +121,8 @@ class FeedComposterController
             ->decreaseComposterBonusCountdown($totalFertilizer)
         ;
 
+        /** @var Inventory[] $itemsReceived */
+        $itemsReceived = [];
         $bonusItemNames = [];
 
         while($user->getGreenhouse()->getComposterBonusCountdown() <= 0)
@@ -142,8 +144,6 @@ class FeedComposterController
                 'Paper Bag',
             ]));
 
-            $bonusItemNames[] = $bonusItem->getNameWithArticle();
-
             if($bonusItem->getName() === 'Paper Bag')
                 $theBonusItem = $inventoryService->receiveItem($bonusItem, $user, $user, $user->getName() . ' found this in their composter. (Its contents are PROBABLY safe to eat?)', LocationEnum::Home, false);
             else
@@ -151,16 +151,19 @@ class FeedComposterController
 
             if($bonusItem->getName() === 'String' || $bonusItem->getName() === 'Grandparoot' || $bonusItem->getName() === 'Paper Bag')
                 $theBonusItem->setSpice(SpiceRepository::findOneByName($em, 'Rancid'));
+
+            $itemsReceived[] = $theBonusItem;
+            $bonusItemNames[] = $theBonusItem->getItem()->getNameWithArticle();
         }
 
         for($i = 0; $i < $largeBags; $i++)
-            $inventoryService->receiveItem('Large Bag of Fertilizer', $user, $user, $user->getName() . ' made this using their composter.', LocationEnum::Home, false);
+            $itemsReceived[] = $inventoryService->receiveItem('Large Bag of Fertilizer', $user, $user, $user->getName() . ' made this using their composter.', LocationEnum::Home, false);
 
         for($i = 0; $i < $mediumBags; $i++)
-            $inventoryService->receiveItem('Bag of Fertilizer', $user, $user, $user->getName() . ' made this using their composter.', LocationEnum::Home, false);
+            $itemsReceived[] = $inventoryService->receiveItem('Bag of Fertilizer', $user, $user, $user->getName() . ' made this using their composter.', LocationEnum::Home, false);
 
         for($i = 0; $i < $smallBags; $i++)
-            $inventoryService->receiveItem('Small Bag of Fertilizer', $user, $user, $user->getName() . ' made this using their composter.', LocationEnum::Home, false);
+            $itemsReceived[] = $inventoryService->receiveItem('Small Bag of Fertilizer', $user, $user, $user->getName() . ' made this using their composter.', LocationEnum::Home, false);
 
         $got = [];
 
@@ -212,16 +215,16 @@ class FeedComposterController
         if(count($got) > 0)
         {
             if(count($bonusItemNames) > 0)
-                $responseService->addFlashMessage('You got ' . ArrayFunctions::list_nice($got) . '! Also, ' . ArrayFunctions::list_nice($bonusItemNames) . ' fell out! (Where\'d ' . $thoseOrThat . ' come from?)');
+                $responseService->addReceivedItems('You got ' . ArrayFunctions::list_nice($got) . '! Also, ' . ArrayFunctions::list_nice($bonusItemNames) . ' fell out! (Where\'d ' . $thoseOrThat . ' come from?)', $itemsReceived);
             else
-                $responseService->addFlashMessage('You got ' . ArrayFunctions::list_nice($got) . '!');
+                $responseService->addReceivedItems('You got ' . ArrayFunctions::list_nice($got) . '!', $itemsReceived);
         }
         else
         {
             if(count($bonusItemNames) > 0)
-                $responseService->addFlashMessage('That wasn\'t quite enough to make a bag of fertilizer... but it\'s progress! Oh, and wait, what? ' . mb_ucfirst(ArrayFunctions::list_nice($bonusItemNames)) . ' fell out! (Where\'d ' . $thoseOrThat . ' come from ?)');
+                $responseService->addReceivedItems('That wasn\'t quite enough to make a bag of fertilizer... but it\'s progress! Oh, and wait, what? ' . mb_ucfirst(ArrayFunctions::list_nice($bonusItemNames)) . ' fell out! (Where\'d ' . $thoseOrThat . ' come from?)', $itemsReceived);
             else
-                $responseService->addFlashMessage('That wasn\'t quite enough to make a bag of fertilizer... but it\'s progress!');
+                $responseService->addReceivedItems('That wasn\'t quite enough to make a bag of fertilizer... but it\'s progress!', [], title: 'Not Quite...');
         }
 
         return $responseService->success(

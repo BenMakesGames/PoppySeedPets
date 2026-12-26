@@ -1,0 +1,83 @@
+<!--
+  ~ This file is part of the Poppy Seed Pets Webapp.
+  ~
+  ~ The Poppy Seed Pets Webapp is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+  ~
+  ~ The Poppy Seed Pets Webapp is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
+  -->
+<div class="dialog">
+  <h4><markdown [data]="title" inline /></h4>
+  <div class="dialog-body">
+    @for(message of gotStuff.messages; track $index)
+    {
+      <markdown [data]="message" />
+    }
+    @if(gotStuff.items.length > 0 || hasTreasure)
+    {
+      <ul class="items">
+        @for(pet of gotStuff.pets; track $index)
+        {
+          <li>
+            <div class="picture"><app-pet-appearance [pet]="pet" size="0.6in" /></div>
+            <div class="name">{{ pet.name }}</div>
+          </li>
+        }
+        @for(received of gotStuff.items; track $index)
+        {
+          <li [class.lost]="received.lost">
+            <div class="picture">
+              <img [src]="'/assets/images/items/' + received.item.image + '.svg'" alt="" aria-hidden="true" />
+            </div>
+            <div class="name">
+              <app-item-name-with-bonus [bonus]="received.enchantment" [spice]="received.spice" [item]="received.item" />@if(received.quantity > 1){ ×{{ received.quantity }}}
+            </div>
+            @if(received.lost)
+            {
+              <span class="sr-only">(lost)</span>
+            }
+          </li>
+        }
+        @if(gotStuff.moneys > 0)
+        {
+          <li>
+            <div class="picture"><i class="moneys" aria-hidden="true"></i></div>
+            <div class="name">{{ gotStuff.moneys|number }} Moneys</div>
+          </li>
+        }
+        @if(gotStuff.recyclingPoints > 0)
+        {
+          <li>
+            <div class="picture"><i class="recycle" aria-hidden="true"></i></div>
+            <div class="name">{{ gotStuff.recyclingPoints|number }} Recycling Points</div>
+          </li>
+        }
+        @if(gotStuff.greenhousePlots > 0)
+        {
+          <li>
+            <div class="picture"><img src="/assets/images/plants/new-plot.svg" alt="" aria-hidden="true" /></div>
+            <div class="name">Greenhouse Plot@if(gotStuff.greenhousePlots > 1){ ×{{ gotStuff.greenhousePlots }}}</div>
+          </li>
+        }
+        @if(gotStuff.basementSpace > 0)
+        {
+          <li>
+            <div class="picture"><img src="/assets/images/ui/new-basement-space.svg" alt="" aria-hidden="true" /></div>
+            <div class="name">+{{ gotStuff.basementSpace|number }} Basement Space</div>
+          </li>
+        }
+        @for(style of gotStuff.styles; track $index)
+        {
+          <li>
+            <div class="picture"><img [src]="'/assets/images/auras/' + style.image + '.svg'" alt="" aria-hidden="true" /></div>
+            <div class="name">"{{ style.name }}" Hat Styling</div>
+          </li>
+        }
+      </ul>
+    }
+    <div class="buttons centered">
+      <button type="button" (click)="doClose()">{{ closeLabel }}</button>
+    </div>
+  </div>
+</div>
