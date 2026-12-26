@@ -63,7 +63,7 @@ class ResolveEventController
             GreenhouseEventEnum::Meteorite => $this->pokeMeteorite($user),
         };
 
-        $title = $event === GreenhouseEventEnum::Meteorite ? '*poke, poke*' : null;
+        $title = $event === GreenhouseEventEnum::Meteorite ? '\\*poke, poke\\*' : null;
 
         $greenhouseService->restartWeedTimer($greenhouse);
 

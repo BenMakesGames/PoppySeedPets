@@ -118,7 +118,7 @@ class HarvestPlantController
         {
             $transactionService->getRecyclingPoints($user, 25, 'Tess gave you 25 recycling points for replanting the Earth Tree!', [ 'Greenhouse', 'Earth Day' ]);
 
-            $responseService->addReceivedItems('You carry the tree out to where Tess is planting new trees on the island, and plant the Earth Tree. She gives you 25 recycling points for your help taking care of the Earth!', []);
+            $responseService->addReceivedItems('You carry the tree out to where Tess is planting new trees on the island, and plant the Earth Tree. She gives you 25 recycling points for your help taking care of the Earth!', [], recyclingPoints: 25);
 
             $leaves = EnchantmentRepository::findOneByName($em, 'Leafy');
 
@@ -277,7 +277,7 @@ class HarvestPlantController
         $responseService->addReceivedItems($message, $itemsReceived, $title);
 
         if($fairyMessage)
-            $responseService->addReceivedItems($fairyMessage, []);
+            $responseService->addReceivedItems($fairyMessage, [], recyclingPoints: 100);
 
         if($adventure)
             $responseService->addReceivedItems($adventure['log']->getEntry(), $adventure['receivedItems']);

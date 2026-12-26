@@ -41,6 +41,8 @@ class ResponseService
     private ?string $gotStuffTitle = null;
     /** @var string[] */ private array $gotStuffMessages = [];
     /** @var ReceivedItem[] */ private array $receivedItems = [];
+    private int $receivedMoneys = 0;
+    private int $receivedRecyclingPoints = 0;
     private bool $reloadInventory = false;
     private bool $reloadPets = false;
     private ?string $sessionId = null;
@@ -94,6 +96,8 @@ class ResponseService
                 'title' => $this->gotStuffTitle,
                 'messages' => array_map($this->commentFormatter->format(...), $this->gotStuffMessages),
                 'items' => ReceivedItem::toGroupedResponse($this->receivedItems),
+                'moneys' => $this->receivedMoneys,
+                'recyclingPoints' => $this->receivedRecyclingPoints,
             ];
         }
 
@@ -234,10 +238,16 @@ class ResponseService
      * Use this instead of addFlashMessage when the player receives items as a direct result of something they did.
      *
      * @param array<Inventory|ReceivedItem> $items may be empty, for bonuses that aren't items
-     * @param string|null $title if several titles are given during a request, the first is used; if none are, the webapp uses a default
+     * @param string|null $title may contain markdown; if several titles are given during a request, the first is used; if none are, the webapp uses a default
+     * @param int $moneys only shown to the player; use TransactionService to actually give them
+     * @param int $recyclingPoints only shown to the player; use TransactionService to actually give them
      */
-    public function addReceivedItems(string $message, array $items, ?string $title = null): self
+    public function addReceivedItems(
+        string $message, array $items, ?string $title = null, int $moneys = 0, int $recyclingPoints = 0
+    ): self
     {
+        $this->receivedMoneys += $moneys;
+        $this->receivedRecyclingPoints += $recyclingPoints;
         $this->gotStuffTitle ??= $title;
         $this->gotStuffMessages[] = $message;
 

@@ -85,8 +85,8 @@ class ResponseServiceTest extends InMemoryDatabaseTestCase
             new Inventory(owner: $alice, item: $rock),
             new ReceivedItem($rock, lost: true),
         ]);
-        $responseService->addReceivedItems('Nice!', [], 'Rocks!');
-        $responseService->addReceivedItems('Wow!', [], 'This title is too late.');
+        $responseService->addReceivedItems('Nice!', [], 'Rocks!', moneys: 10, recyclingPoints: 25);
+        $responseService->addReceivedItems('Wow!', [], 'This title is too late.', recyclingPoints: 100);
 
         /** @var array<string, mixed> $data */
         $data = json_decode((string)$responseService->success()->getContent(), true, flags: JSON_THROW_ON_ERROR);
@@ -102,6 +102,8 @@ class ResponseServiceTest extends InMemoryDatabaseTestCase
                 [ 'item' => $rockData, 'spice' => [ 'name' => 'Spicy', 'isSuffix' => false ], 'enchantment' => null, 'lost' => false, 'quantity' => 1 ],
                 [ 'item' => $rockData, 'spice' => null, 'enchantment' => null, 'lost' => true, 'quantity' => 1 ],
             ],
+            'moneys' => 10,
+            'recyclingPoints' => 125,
         ], $data['gotStuff']);
     }
 

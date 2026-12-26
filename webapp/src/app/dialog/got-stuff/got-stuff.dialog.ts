@@ -7,6 +7,7 @@
  *
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
+import { DecimalPipe } from "@angular/common";
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { MarkdownComponent } from "ngx-markdown";
@@ -29,6 +30,7 @@ const CLOSE_LABELS = [
 @Component({
   templateUrl: './got-stuff.dialog.html',
   imports: [
+    DecimalPipe,
     MarkdownComponent,
     ItemNameWithBonusComponent,
   ],

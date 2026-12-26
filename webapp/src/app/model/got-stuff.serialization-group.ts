@@ -9,9 +9,11 @@
  */
 export interface GotStuffSerializationGroup
 {
-  title: string|null;
+  title: string|null; // may contain markdown
   messages: string[];
   items: ReceivedItemSerializationGroup[];
+  moneys: number;
+  recyclingPoints: number;
 }
 
 export interface ReceivedItemSerializationGroup
