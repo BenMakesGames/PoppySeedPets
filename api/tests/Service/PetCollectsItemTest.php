@@ -44,8 +44,6 @@ use App\Tests\InMemoryDatabaseTestCase;
 /**
  * JUSTIFICATION: Every item a pet brings home goes through petCollectsEnhancedItem, which has a dozen interacting
  * special cases (tools, merits, status effects, hungry pets...). A mistake there silently gives or takes items.
- *
- * @requires extension pdo_sqlite
  */
 class PetCollectsItemTest extends InMemoryDatabaseTestCase
 {

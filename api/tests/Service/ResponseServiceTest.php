@@ -30,8 +30,6 @@ use App\Tests\InMemoryDatabaseTestCase;
 /**
  * JUSTIFICATION: Nearly every endpoint responds through ResponseService. When it stopped saving changes for players
  * with no unread logs, some actions appeared to work, but were silently lost.
- *
- * @requires extension pdo_sqlite
  */
 class ResponseServiceTest extends InMemoryDatabaseTestCase
 {

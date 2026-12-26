@@ -30,14 +30,22 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 /**
  * Uses an in-memory SQLite database, so that tests can run in CI, and never touch your local database.
  *
- * Add "@requires extension pdo_sqlite" to subclasses. If your php.ini doesn't enable that extension, run the tests with
- * "php -d extension=pdo_sqlite vendor/bin/phpunit"; otherwise, they're skipped.
+ * Requires the pdo_sqlite extension. If it's missing, these tests fail, rather than being skipped: PHPUnit reports a run
+ * with skipped tests as "OK", which makes it too easy to believe that they passed.
  */
 abstract class InMemoryDatabaseTestCase extends KernelTestCase
 {
     protected EntityManagerInterface $em;
     private string $originalDatabaseUrl;
     private PetSpecies $species;
+
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+
+        if(!extension_loaded('pdo_sqlite'))
+            self::fail('These tests require the pdo_sqlite extension. Enable it in your php.ini, or run: php -d extension=pdo_sqlite vendor/bin/phpunit');
+    }
 
     protected function setUp(): void
     {
