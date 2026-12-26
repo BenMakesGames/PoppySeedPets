@@ -17,6 +17,7 @@ use App\Entity\Greenhouse;
 use App\Entity\GreenhousePlant;
 use App\Entity\Inventory;
 use App\Entity\Merit;
+use App\Entity\Pet;
 use App\Entity\PetSpecies;
 use App\Entity\User;
 use App\Entity\UserQuest;
@@ -121,7 +122,10 @@ class GreenhouseService
         $item->setSpice(SpiceRepository::findOneByName($this->em, $spiceName));
     }
 
-    public function harvestPlantAsPet(GreenhousePlant $plant, PetSpecies $species, string $colorA, string $colorB, string $name, ?Merit $bonusMerit): string
+    /**
+     * @return array{message: string, pet: Pet}
+     */
+    public function harvestPlantAsPet(GreenhousePlant $plant, PetSpecies $species, string $colorA, string $colorB, string $name, ?Merit $bonusMerit): array
     {
         $user = $plant->getOwner();
 
@@ -171,7 +175,7 @@ class GreenhouseService
             $harvestedPet->setLocation(PetLocationEnum::HOME);
         }
 
-        return $message;
+        return [ 'message' => $message, 'pet' => $harvestedPet ];
     }
 
     public function maybeAssignPollinators(User $user): void
@@ -348,7 +352,10 @@ class GreenhouseService
         return $weedText;
     }
 
-    public function makeDapperSwanPet(GreenhousePlant $plant): string
+    /**
+     * @return array{message: string, pet: Pet}
+     */
+    public function makeDapperSwanPet(GreenhousePlant $plant): array
     {
         $species = PetSpeciesRepository::findOneByName($this->em, PetSpeciesName::DapperSwan);
 
@@ -378,7 +385,10 @@ class GreenhouseService
         return $this->harvestPlantAsPet($plant, $species, $colorA, $colorB, $name, $bonusMerit);
     }
 
-    public function makeMushroomPet(GreenhousePlant $plant): string
+    /**
+     * @return array{message: string, pet: Pet}
+     */
+    public function makeMushroomPet(GreenhousePlant $plant): array
     {
         $species = PetSpeciesRepository::findOneByName($this->em, PetSpeciesName::Mushroom);
 
@@ -409,7 +419,10 @@ class GreenhouseService
         return $this->harvestPlantAsPet($plant, $species, $colorA, $colorB, $name, $bonusMerit);
     }
 
-    public function makeTomatePet(GreenhousePlant $plant): string
+    /**
+     * @return array{message: string, pet: Pet}
+     */
+    public function makeTomatePet(GreenhousePlant $plant): array
     {
         $species = PetSpeciesRepository::findOneByName($this->em, PetSpeciesName::Tomate);
 

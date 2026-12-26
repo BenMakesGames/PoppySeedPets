@@ -90,7 +90,7 @@ class HarvestPlantController
 
                     $em->flush();
 
-                    $responseService->addReceivedItems('You can\'t harvest a Magic Beans-stalk, unfortunately, BUT: your pets might decide to climb up it and explore! Also: you happen to notice that you have another greenhouse plot! (Must be some of that Magic Beans magic!)', []);
+                    $responseService->addReceivedItems('You can\'t harvest a Magic Beans-stalk, unfortunately, BUT: your pets might decide to climb up it and explore! Also: you happen to notice that you have another greenhouse plot! (Must be some of that Magic Beans magic!)', [], greenhousePlots: 1);
 
                     return $responseService->success();
                 }
@@ -140,6 +140,8 @@ class HarvestPlantController
 
         /** @var Inventory[] $itemsReceived */
         $itemsReceived = [];
+        $newPet = null;
+        $newPlots = 0;
 
         $plant
             ->setPollinators(null)
@@ -148,15 +150,15 @@ class HarvestPlantController
 
         if($plant->getPlant()->getName() === 'Barnacle Tree' && DateFunctions::moonPhase(new \DateTimeImmutable()) === MoonPhaseEnum::FullMoon)
         {
-            $message = $greenhouseService->makeDapperSwanPet($plant);
+            [ 'message' => $message, 'pet' => $newPet ] = $greenhouseService->makeDapperSwanPet($plant);
         }
         else if($plant->getPlant()->getName() === 'Toadstool Troop' && DateFunctions::moonPhase(new \DateTimeImmutable()) === MoonPhaseEnum::NewMoon)
         {
-            $message = $greenhouseService->makeMushroomPet($plant);
+            [ 'message' => $message, 'pet' => $newPet ] = $greenhouseService->makeMushroomPet($plant);
         }
         else if($plant->getPlant()->getName() === 'Tomato Plant' && DateFunctions::moonPhase(new \DateTimeImmutable()) === MoonPhaseEnum::FullMoon)
         {
-            $message = $greenhouseService->makeTomatePet($plant);
+            [ 'message' => $message, 'pet' => $newPet ] = $greenhouseService->makeTomatePet($plant);
         }
         else
         {
@@ -226,7 +228,8 @@ class HarvestPlantController
 
         if($plantsHarvested->getValue() === 3)
         {
-            $user->getGreenhouse()->increaseMaxPlants(3);
+            $newPlots = 3;
+            $user->getGreenhouse()->increaseMaxPlants($newPlots);
             $title = 'Your very third harvest ever!';
             $message .= ' And you\'ve been given three additional plots in the Greenhouse!';
         }
@@ -274,7 +277,7 @@ class HarvestPlantController
 
         $em->flush();
 
-        $responseService->addReceivedItems($message, $itemsReceived, $title);
+        $responseService->addReceivedItems($message, $itemsReceived, $title, greenhousePlots: $newPlots, newPet: $newPet);
 
         if($fairyMessage)
             $responseService->addReceivedItems($fairyMessage, [], recyclingPoints: 100);

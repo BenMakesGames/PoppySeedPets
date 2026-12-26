@@ -224,7 +224,7 @@ class FeedComposterController
             if(count($bonusItemNames) > 0)
                 $responseService->addReceivedItems('That wasn\'t quite enough to make a bag of fertilizer... but it\'s progress! Oh, and wait, what? ' . mb_ucfirst(ArrayFunctions::list_nice($bonusItemNames)) . ' fell out! (Where\'d ' . $thoseOrThat . ' come from?)', $itemsReceived);
             else
-                $responseService->addFlashMessage('That wasn\'t quite enough to make a bag of fertilizer... but it\'s progress!');
+                $responseService->addReceivedItems('That wasn\'t quite enough to make a bag of fertilizer... but it\'s progress!', [], title: 'Not Quite...');
         }
 
         return $responseService->success(

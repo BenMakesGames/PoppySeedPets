@@ -14,9 +14,16 @@
     {
       <markdown [data]="message" />
     }
-    @if(gotStuff.items.length > 0 || gotStuff.moneys > 0 || gotStuff.recyclingPoints > 0)
+    @if(gotStuff.items.length > 0 || hasTreasure)
     {
       <ul class="items">
+        @for(pet of gotStuff.pets; track $index)
+        {
+          <li>
+            <div class="picture"><app-pet-appearance [pet]="pet" size="0.6in" /></div>
+            <div class="name">{{ pet.name }}</div>
+          </li>
+        }
         @for(received of gotStuff.items; track $index)
         {
           <li [class.lost]="received.lost">
@@ -44,6 +51,13 @@
           <li>
             <div class="picture"><i class="recycle" aria-hidden="true"></i></div>
             <div class="name">{{ gotStuff.recyclingPoints|number }} Recycling Points</div>
+          </li>
+        }
+        @if(gotStuff.greenhousePlots > 0)
+        {
+          <li>
+            <div class="picture"><img src="/assets/images/plants/new-plot.svg" alt="" aria-hidden="true" /></div>
+            <div class="name">Greenhouse Plot@if(gotStuff.greenhousePlots > 1){ ×{{ gotStuff.greenhousePlots }}}</div>
           </li>
         }
       </ul>

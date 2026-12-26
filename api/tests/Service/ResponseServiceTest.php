@@ -86,7 +86,7 @@ class ResponseServiceTest extends InMemoryDatabaseTestCase
             new ReceivedItem($rock, lost: true),
         ]);
         $responseService->addReceivedItems('Nice!', [], 'Rocks!', moneys: 10, recyclingPoints: 25);
-        $responseService->addReceivedItems('Wow!', [], 'This title is too late.', recyclingPoints: 100);
+        $responseService->addReceivedItems('Wow!', [], 'This title is too late.', recyclingPoints: 100, greenhousePlots: 3, newPet: $pet);
 
         /** @var array<string, mixed> $data */
         $data = json_decode((string)$responseService->success()->getContent(), true, flags: JSON_THROW_ON_ERROR);
@@ -104,6 +104,16 @@ class ResponseServiceTest extends InMemoryDatabaseTestCase
             ],
             'moneys' => 10,
             'recyclingPoints' => 125,
+            'greenhousePlots' => 3,
+            'pets' => [
+                [
+                    'name' => 'Apple',
+                    'colorA' => $pet->getColorA(),
+                    'colorB' => $pet->getColorB(),
+                    'scale' => $pet->getScale(),
+                    'species' => [ 'name' => $pet->getSpecies()->getName(), 'image' => $pet->getSpecies()->getImage() ],
+                ],
+            ],
         ], $data['gotStuff']);
     }
 

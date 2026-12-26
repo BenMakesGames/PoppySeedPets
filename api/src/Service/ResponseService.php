@@ -43,6 +43,8 @@ class ResponseService
     /** @var ReceivedItem[] */ private array $receivedItems = [];
     private int $receivedMoneys = 0;
     private int $receivedRecyclingPoints = 0;
+    private int $receivedGreenhousePlots = 0;
+    /** @var Pet[] */ private array $receivedPets = [];
     private bool $reloadInventory = false;
     private bool $reloadPets = false;
     private ?string $sessionId = null;
@@ -98,6 +100,17 @@ class ResponseService
                 'items' => ReceivedItem::toGroupedResponse($this->receivedItems),
                 'moneys' => $this->receivedMoneys,
                 'recyclingPoints' => $this->receivedRecyclingPoints,
+                'greenhousePlots' => $this->receivedGreenhousePlots,
+                'pets' => array_map(fn(Pet $pet) => [
+                    'name' => $pet->getName(),
+                    'colorA' => $pet->getColorA(),
+                    'colorB' => $pet->getColorB(),
+                    'scale' => $pet->getScale(),
+                    'species' => [
+                        'name' => $pet->getSpecies()->getName(),
+                        'image' => $pet->getSpecies()->getImage(),
+                    ],
+                ], $this->receivedPets),
             ];
         }
 
@@ -241,13 +254,21 @@ class ResponseService
      * @param string|null $title may contain markdown; if several titles are given during a request, the first is used; if none are, the webapp uses a default
      * @param int $moneys only shown to the player; use TransactionService to actually give them
      * @param int $recyclingPoints only shown to the player; use TransactionService to actually give them
+     * @param int $greenhousePlots only shown to the player; use Greenhouse::increaseMaxPlants to actually give them
+     * @param Pet|null $newPet a pet the player just got
      */
     public function addReceivedItems(
-        string $message, array $items, ?string $title = null, int $moneys = 0, int $recyclingPoints = 0
+        string $message, array $items, ?string $title = null, int $moneys = 0, int $recyclingPoints = 0,
+        int $greenhousePlots = 0, ?Pet $newPet = null
     ): self
     {
         $this->receivedMoneys += $moneys;
         $this->receivedRecyclingPoints += $recyclingPoints;
+        $this->receivedGreenhousePlots += $greenhousePlots;
+
+        if($newPet)
+            $this->receivedPets[] = $newPet;
+
         $this->gotStuffTitle ??= $title;
         $this->gotStuffMessages[] = $message;
 

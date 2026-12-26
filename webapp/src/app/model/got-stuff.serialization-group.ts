@@ -14,6 +14,17 @@ export interface GotStuffSerializationGroup
   items: ReceivedItemSerializationGroup[];
   moneys: number;
   recyclingPoints: number;
+  greenhousePlots: number;
+  pets: ReceivedPetSerializationGroup[];
+}
+
+export interface ReceivedPetSerializationGroup
+{
+  name: string;
+  colorA: string;
+  colorB: string;
+  scale: number;
+  species: { name: string, image: string };
 }
 
 export interface ReceivedItemSerializationGroup
