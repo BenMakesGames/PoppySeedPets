@@ -11,12 +11,59 @@
 
 .mat-mdc-dialog-container .mdc-dialog__container .mdc-dialog__surface {
   background: rgb(var(--color-content-background));
-  box-shadow: 5px 5px 1px rgba(0, 0, 0, 0.15);
+  box-shadow: none; // see the drop-shadow, below
   border-radius: 0;
 }
 
 .reenactment-dialog .mat-mdc-dialog-container .mdc-dialog__container .mdc-dialog__surface {
+  box-shadow: 5px 5px 1px rgba(0, 0, 0, 0.15);
   overflow: visible;
+}
+
+// leaves growing from the dialog's top-left & bottom-right corners. they're attached to the container, because the
+// surface scrolls, and would clip them. the image is used as a mask, so that the leaves always match the theme's colors.
+.mat-mdc-dialog-container .mdc-dialog__container {
+  position: relative;
+  filter: drop-shadow(5px 5px 1px rgba(0, 0, 0, 0.15)); // unlike box-shadow, this includes the leaves
+
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+  }
+
+  // in both images, the leaves meet at a stem 23.445px from the left, and 23.5px down (before scaling). these offsets
+  // tuck that stem 2px behind the dialog, at the corners:
+  &::before {
+    // 75% size; this image is wider, to fit a tendril to the right of the stem
+    mask: url('/assets/images/ui/dialog-leaves-big.svg') center / 100% 100% no-repeat;
+    width: calc(33.87px * 0.75);
+    height: calc(32.757px * 0.75);
+    top: calc(0.25rem - 15.6px); // nudged down a little, because it looks nicer
+    left: -15.6px;
+    background-color: rgb(var(--color-primary));
+  }
+
+  &::after {
+    // 50% size
+    mask: url('/assets/images/ui/dialog-leaves.svg') center / 100% 100% no-repeat;
+    width: calc(23.445px * 0.5);
+    height: calc(32.757px * 0.5);
+    bottom: -9.75px;
+    right: -9.75px;
+    background-color: rgb(var(--color-content-background));
+    transform: rotate(180deg);
+    z-index: -1; // ::after would otherwise be drawn on top of the dialog
+  }
+}
+
+// this dialog has no title bar for the leaves to match, and its contents overflow (and shouldn't cast shadows)
+.reenactment-dialog .mat-mdc-dialog-container .mdc-dialog__container {
+  filter: none;
+
+  &::before, &::after {
+    display: none;
+  }
 }
 
 .cdk-overlay-container {
