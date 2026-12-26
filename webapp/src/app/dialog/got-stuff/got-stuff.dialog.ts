@@ -18,9 +18,12 @@ const CLOSE_LABELS = [
   'Woo!',
   'Noice!',
   'Hey - alright!',
-  'Dope!',
+  'Dope.',
   'Yus!',
   'Merci beaucoup!',
+  'Nicenicenice.',
+  'Awww yeah!',
+  'Don\'t mind if I do!',
   '*makes grabby motions with hands*',
 ];
 
