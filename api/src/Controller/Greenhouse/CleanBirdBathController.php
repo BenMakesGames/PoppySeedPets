@@ -85,7 +85,7 @@ class CleanBirdBathController
 
         $em->flush();
 
-        $responseService->addFlashMessage($message);
+        $responseService->addReceivedItems($message, $itemsToTake, 'Gross');
 
         return $responseService->success();
     }

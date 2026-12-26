@@ -23,6 +23,7 @@ use App\Functions\PetActivityLogFactory;
 use App\Functions\PetActivityLogTagHelpers;
 use App\Model\ComputedPetSkills;
 use App\Model\PetChanges;
+use App\Model\ReceivedItem;
 use App\Service\HattierService;
 use App\Service\InventoryService;
 use App\Service\IRandom;
@@ -41,7 +42,12 @@ class GreenhouseAdventureService
     {
     }
 
-    public function adventure(ComputedPetSkills $petWithSkills, GreenhousePlant $plant): PetActivityLog
+    /**
+     * The log is created as already read; it's up to the caller to show the player its text, and the items.
+     *
+     * @return array{log: PetActivityLog, receivedItems: ReceivedItem[]}
+     */
+    public function adventure(ComputedPetSkills $petWithSkills, GreenhousePlant $plant): array
     {
         $pet = $petWithSkills->getPet();
 
@@ -61,29 +67,31 @@ class GreenhouseAdventureService
 
         $pet->increaseLove(3)->increaseSafety(3)->increaseEsteem(3);
 
+        $receivedItems = [];
+
         if($roll <= 8)
         {
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% had ' . $fun . ' helping %user:' . $pet->getOwner()->getId() . '.name% ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . '.');
+            $activityLog = PetActivityLogFactory::createReadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% had ' . $fun . ' helping %user:' . $pet->getOwner()->getId() . '.name% ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . '.');
         }
         else if($roll <= 10)
         {
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% had ' . $fun . ' helping %user:' . $pet->getOwner()->getId() . '.name% ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . ', and found a Crooked Stick!');
-            $this->inventoryService->petCollectsItem('Crooked Stick', $pet, $pet->getName() . ' found this while helping ' . $pet->getOwner()->getName() . ' ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . '.', $activityLog);
+            $activityLog = PetActivityLogFactory::createReadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% had ' . $fun . ' helping %user:' . $pet->getOwner()->getId() . '.name% ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . ', and found a Crooked Stick!');
+            $receivedItems = $this->inventoryService->petCollectsItemWithDetails('Crooked Stick', $pet, $pet->getName() . ' found this while helping ' . $pet->getOwner()->getName() . ' ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . '.', $activityLog)->receivedItems;
         }
         else if($roll <= 12)
         {
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% had ' . $fun . ' helping %user:' . $pet->getOwner()->getId() . '.name% ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . ', and found a Chanterelle!');
-            $this->inventoryService->petCollectsItem('Chanterelle', $pet, $pet->getName() . ' found this while helping ' . $pet->getOwner()->getName() . ' ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . '.', $activityLog);
+            $activityLog = PetActivityLogFactory::createReadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% had ' . $fun . ' helping %user:' . $pet->getOwner()->getId() . '.name% ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . ', and found a Chanterelle!');
+            $receivedItems = $this->inventoryService->petCollectsItemWithDetails('Chanterelle', $pet, $pet->getName() . ' found this while helping ' . $pet->getOwner()->getName() . ' ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . '.', $activityLog)->receivedItems;
         }
         else if($roll <= 13)
         {
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% had ' . $fun . ' helping %user:' . $pet->getOwner()->getId() . '.name% ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . ', and found some Witch-hazel!');
-            $this->inventoryService->petCollectsItem('Witch-hazel', $pet, $pet->getName() . ' found this while helping ' . $pet->getOwner()->getName() . ' ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . '.', $activityLog);
+            $activityLog = PetActivityLogFactory::createReadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% had ' . $fun . ' helping %user:' . $pet->getOwner()->getId() . '.name% ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . ', and found some Witch-hazel!');
+            $receivedItems = $this->inventoryService->petCollectsItemWithDetails('Witch-hazel', $pet, $pet->getName() . ' found this while helping ' . $pet->getOwner()->getName() . ' ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . '.', $activityLog)->receivedItems;
         }
         else //if($roll <= 15)
         {
-            $activityLog = PetActivityLogFactory::createUnreadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% had ' . $fun . ' helping %user:' . $pet->getOwner()->getId() . '.name% ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . ', and found a Weird Beetle!');
-            $this->inventoryService->petCollectsItem('Weird Beetle', $pet, $pet->getName() . ' found this while helping ' . $pet->getOwner()->getName() . ' ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . '.', $activityLog);
+            $activityLog = PetActivityLogFactory::createReadLog($this->em, $pet, '%pet:' . $pet->getId() . '.name% had ' . $fun . ' helping %user:' . $pet->getOwner()->getId() . '.name% ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . ', and found a Weird Beetle!');
+            $receivedItems = $this->inventoryService->petCollectsItemWithDetails('Weird Beetle', $pet, $pet->getName() . ' found this while helping ' . $pet->getOwner()->getName() . ' ' . $harvestOrReplant . ' the ' . $plant->getPlant()->getName() . '.', $activityLog)->receivedItems;
         }
 
         $activityLog
@@ -92,7 +100,7 @@ class GreenhouseAdventureService
             ->setChanges($pet, $changes->compare($pet))
         ;
 
-        return $activityLog;
+        return [ 'log' => $activityLog, 'receivedItems' => $receivedItems ];
     }
 
     public function maybeUnlockBeeAura(Pet $pet): void

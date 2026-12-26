@@ -102,9 +102,11 @@ class DragonService
     }
 
     /**
+     * Tells the player what they received via ResponseService::addReceivedItems().
+     *
      * @param int[] $itemIds
      */
-    public function giveTreasures(User $user, array $itemIds): string
+    public function giveTreasures(User $user, array $itemIds): void
     {
         $dragon = DragonHelpers::getAdultDragon($this->em, $user)
             ?? throw new PSPNotFoundException('You don\'t have an adult dragon!');
@@ -172,6 +174,9 @@ class DragonService
 
         $goodies = [];
 
+        /** @var string[] $milestoneMessages */
+        $milestoneMessages = [];
+
         $previousSilver = $dragon->getSilver();
         $previousGold = $dragon->getGold();
 
@@ -193,7 +198,7 @@ class DragonService
 
         if($dragon->getSilver() >= 200 && $dragon->getGold() >= 200 && ($previousGold < 200 || $previousSilver < 200))
         {
-            $this->unlockLoadedHattierStyle($user);
+            $milestoneMessages[] = $this->unlockLoadedHattierStyle($user);
         }
 
         if($gems > 0)
@@ -206,10 +211,10 @@ class DragonService
                 $goodies[] = ArrayFunctions::pick_one_weighted($gemGoodies, fn($i) => $i['weight']);
 
             if($previousGems < 50 && $dragon->getGems() >= 50)
-                $this->unlockWhiteDiamondHattierStyle($user);
+                $milestoneMessages[] = $this->unlockWhiteDiamondHattierStyle($user);
 
             if($previousGems < 100 && $dragon->getGems() >= 100)
-                $this->unlockBlackDiamondHattierStyle($user);
+                $milestoneMessages[] = $this->unlockBlackDiamondHattierStyle($user);
         }
 
         if(CalendarFunctions::isApricotFestival($this->clock->now))
@@ -223,6 +228,9 @@ class DragonService
             }
         }
 
+        /** @var Inventory[] $itemsReceived */
+        $itemsReceived = [];
+
         foreach($goodies as $goody)
         {
             $newItem = $this->inventoryService->receiveItem($goody['item'], $user, $user, $user->getName() . ' received this from their dragon, ' . $dragon->getName() . '.', LocationEnum::Home);
@@ -230,12 +238,14 @@ class DragonService
             if(array_key_exists('bonus', $goody)) $newItem->setEnchantment(EnchantmentRepository::findOneByName($this->em, $goody['bonus']));
             if(array_key_exists('spice', $goody)) $newItem->setSpice(SpiceRepository::findOneByName($this->em, $goody['spice']));
             if(array_key_exists('locked', $goody)) $newItem->setLockedToOwner(true);
+
+            $itemsReceived[] = $newItem;
         }
 
         $totalMoneys = 0;
         $extraItem = null;
 
-        $helperAdjectives = [];
+        $helperDescription = 'helper';
 
         if($dragon->getHelper())
         {
@@ -248,9 +258,14 @@ class DragonService
                 ($helper->hasMerit(MeritEnum::LUCKY) ? 1 : 0)
             ;
 
+            $helperAdjectives = [];
+
             if($helper->hasMerit(MeritEnum::EIDETIC_MEMORY)) $helperAdjectives[] = 'flawlessly-organized';
             if($helper->hasMerit(MeritEnum::GREGARIOUS)) $helperAdjectives[] = 'incredibly-sociable';
             if($helper->hasMerit(MeritEnum::LUCKY)) $helperAdjectives[] = 'surprisingly-lucky';
+
+            if(count($helperAdjectives) > 0)
+                $helperDescription = ArrayFunctions::list_nice($helperAdjectives) . ' helper';
 
             $moneysMultiplier = $gems * 0.5 + $gold * 0.35 + $silver * 0.25;
             $workMultiplier = $gems * 3 + $gold * 2 + $silver;
@@ -299,27 +314,26 @@ class DragonService
 
                 $extraItemName = $this->rng->rngNextFromArray($possibleItems);
 
-                $extraItem = $this->inventoryService->receiveItem($extraItemName, $user, $user, $user->getName() . ' received this from their dragon, ' . $dragon->getName() . ' (and ' . ArrayFunctions::list_nice($helperAdjectives) . ' helper, ' . $dragon->getHelper()->getName() . ').', LocationEnum::Home);
+                $extraItem = $this->inventoryService->receiveItem($extraItemName, $user, $user, $user->getName() . ' received this from their dragon, ' . $dragon->getName() . ' (and ' . $helperDescription . ', ' . $dragon->getHelper()->getName() . ').', LocationEnum::Home);
             }
         }
 
         $this->em->flush();
 
-        $itemNames = array_map(fn($goodie) => $goodie['item'], $goodies);
-        sort($itemNames);
+        $itemNames = array_map(fn(Inventory $i) => $i->getFullItemName(), $itemsReceived);
 
         $message = $dragon->getName() . ' thanks you for your gift, and gives you ' . ArrayFunctions::list_nice_sorted($itemNames) . ' in exchange';
 
         if($totalMoneys > 0)
         {
             if($extraItem)
-                $message .= ', plus ' . $totalMoneys . '~~m~~ and ' . $extraItem->getItem()->getNameWithArticle() . ' earned in investments (thanks to their ' . ArrayFunctions::list_nice($helperAdjectives) . ' helper, ' . $dragon->getHelper()->getName() . '!)';
+                $message .= ', plus ' . $totalMoneys . '~~m~~ and ' . $extraItem->getItem()->getNameWithArticle() . ' earned in investments (thanks to their ' . $helperDescription . ', ' . $dragon->getHelper()->getName() . '!)';
             else
                 $message .= ', plus ' . $totalMoneys . '~~m~~ earned in investments (thanks to ' . $dragon->getHelper()->getName() . '\'s help!)';
         }
         else if($extraItem)
         {
-            $message .= ', plus ' . $extraItem->getItem()->getNameWithArticle() . ', which they earned from a particularly-lucrative deal (thanks to their ' . ArrayFunctions::list_nice($helperAdjectives) . ' helper, ' . $dragon->getHelper()->getName() . '!)';
+            $message .= ', plus ' . $extraItem->getItem()->getNameWithArticle() . ', which they earned from a particularly-lucrative deal (thanks to their ' . $helperDescription . ', ' . $dragon->getHelper()->getName() . '!)';
         }
         else
             $message .= '.';
@@ -331,10 +345,13 @@ class DragonService
             [ 'Dragon Den' ]
         );
 
-        return $message;
+        $this->responseService->addReceivedItems($message, $extraItem ? [ ...$itemsReceived, $extraItem ] : $itemsReceived);
+
+        foreach($milestoneMessages as $milestoneMessage)
+            $this->responseService->addReceivedItems($milestoneMessage, []);
     }
 
-    private function unlockWhiteDiamondHattierStyle(User $user): void
+    private function unlockWhiteDiamondHattierStyle(User $user): string
     {
         $enchantment = EnchantmentRepository::findOneByName($this->em, 'with White Diamonds');
 
@@ -342,10 +359,10 @@ class DragonService
 
         $this->hattierService->playerUnlockAura($user, $enchantment, 'You received this from your dragon, for donating 50 gems.');
 
-        $this->responseService->addFlashMessage('50 whole gems! Your dragon bestows an aura of White Diamonds upon you and your pets! (You can find it at the Hattier\'s!) Oh: and 100 recycling points! Dang! Nice!');
+        return '50 whole gems! Your dragon bestows an aura of White Diamonds upon you and your pets! (You can find it at the Hattier\'s!) Oh: and 100 recycling points! Dang! Nice!';
     }
 
-    private function unlockBlackDiamondHattierStyle(User $user): void
+    private function unlockBlackDiamondHattierStyle(User $user): string
     {
         $enchantment = EnchantmentRepository::findOneByName($this->em, 'with Black Diamonds');
 
@@ -353,10 +370,10 @@ class DragonService
 
         $this->hattierService->playerUnlockAura($user, $enchantment, 'You received this from your dragon, for donating 100 gems.');
 
-        $this->responseService->addFlashMessage('100 entire gems! Your dragon bestows an aura of Black Diamonds upon you and your pets! (You can find it at the Hattier\'s!) Oh: and 100 recycling points! Wow! Super!');
+        return '100 entire gems! Your dragon bestows an aura of Black Diamonds upon you and your pets! (You can find it at the Hattier\'s!) Oh: and 100 recycling points! Wow! Super!';
     }
 
-    private function unlockLoadedHattierStyle(User $user): void
+    private function unlockLoadedHattierStyle(User $user): string
     {
         $enchantment = EnchantmentRepository::findOneByName($this->em, 'Loaded');
 
@@ -364,6 +381,6 @@ class DragonService
 
         $this->hattierService->playerUnlockAura($user, $enchantment, 'You received this from your dragon, for donating 200 gold and 200 silver.');
 
-        $this->responseService->addFlashMessage('200 gold and 200 silver! Your dragon bestows an aura of Coins upon you and your pets! (You can find it at the Hattier\'s!) Oh: and 100 recycling points! Goodness! Fantastic!');
+        return '200 gold and 200 silver! Your dragon bestows an aura of Coins upon you and your pets! (You can find it at the Hattier\'s!) Oh: and 100 recycling points! Goodness! Fantastic!';
     }
 }

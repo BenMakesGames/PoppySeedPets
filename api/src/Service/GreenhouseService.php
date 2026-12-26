@@ -58,9 +58,14 @@ class GreenhouseService
     {
     }
 
-    public function approachBird(Greenhouse $greenhouse): string
+    /**
+     * @return array{message: string, itemsReceived: Inventory[]}
+     */
+    public function approachBird(Greenhouse $greenhouse): array
     {
         $user = $greenhouse->getOwner();
+
+        $itemsReceived = [];
 
         switch($greenhouse->getVisitingBird())
         {
@@ -71,22 +76,22 @@ class GreenhouseService
                     'Forgetting Scroll',
                 ]);
 
-                $this->inventoryService->receiveItem($scroll, $user, $user, 'Left behind by a huge owl that visited ' . $user->getName() . '\'s Bird Bath.', LocationEnum::Home);
-                $this->inventoryService->receiveItem('Hoot Dog', $user, $user, 'Left behind by a huge owl that visited ' . $user->getName() . '\'s Bird Bath.', LocationEnum::Home);
+                $itemsReceived[] = $this->inventoryService->receiveItem($scroll, $user, $user, 'Left behind by a huge owl that visited ' . $user->getName() . '\'s Bird Bath.', LocationEnum::Home);
+                $itemsReceived[] = $this->inventoryService->receiveItem('Hoot Dog', $user, $user, 'Left behind by a huge owl that visited ' . $user->getName() . '\'s Bird Bath.', LocationEnum::Home);
                 $message = 'As you approach the owl, it tilts its head at you. You freeze, and stare at each other for a few seconds before the owl flies off, dropping some kind of scroll (and a sandwich?) as it goes!';
                 $activityLogMessage = 'You approached an owl in your birdbath! It flew off, leaving behind a ' . $scroll . '!';
                 break;
 
             case BirdBathBirdEnum::Raven:
-                $this->inventoryService->receiveItem('Black Feathers', $user, $user, 'Left behind by a huge raven that visited ' . $user->getName() . '\'s Bird Bath.', LocationEnum::Home);
-                $this->inventoryService->receiveItem('Black Feathers', $user, $user, 'Left behind by a huge raven that visited ' . $user->getName() . '\'s Bird Bath.', LocationEnum::Home);
-                $this->inventoryService->receiveItem('Winged Key', $user, $user, 'Left behind by a huge raven that visited ' . $user->getName() . '\'s Bird Bath.', LocationEnum::Home);
+                $itemsReceived[] = $this->inventoryService->receiveItem('Black Feathers', $user, $user, 'Left behind by a huge raven that visited ' . $user->getName() . '\'s Bird Bath.', LocationEnum::Home);
+                $itemsReceived[] = $this->inventoryService->receiveItem('Black Feathers', $user, $user, 'Left behind by a huge raven that visited ' . $user->getName() . '\'s Bird Bath.', LocationEnum::Home);
+                $itemsReceived[] = $this->inventoryService->receiveItem('Winged Key', $user, $user, 'Left behind by a huge raven that visited ' . $user->getName() . '\'s Bird Bath.', LocationEnum::Home);
                 $message = 'As you approach the raven, it turns to face you. You freeze, and stare at each other for a few seconds before the raven flies off in a flurry of Black Feathers! Also, it apparently left a Winged Key behind? Huh.';
                 $activityLogMessage = 'You approached a raven in your birdbath! It flew off, leaving behind some Black Feathers, and a Winged Key!';
                 break;
 
             case BirdBathBirdEnum::Toucan:
-                $this->inventoryService->receiveItem('Imperturbable Toucan', $user, $user, 'Found at ' . $user->getName() . '\'s Bird Bath.', LocationEnum::Home);
+                $itemsReceived[] = $this->inventoryService->receiveItem('Imperturbable Toucan', $user, $user, 'Found at ' . $user->getName() . '\'s Bird Bath.', LocationEnum::Home);
                 $message = 'As you approach the toucan, it turns to face you. You freeze, and stare at each other for a few seconds before it hops right into your arms!';
                 $activityLogMessage = 'You approached a toucan in your birdbath, and it hopped into your arms!';
                 break;
@@ -101,7 +106,7 @@ class GreenhouseService
 
         PlayerLogFactory::create($this->em, $user, $activityLogMessage, [ 'Greenhouse', 'Birdbath' ]);
 
-        return $message;
+        return [ 'message' => $message, 'itemsReceived' => $itemsReceived ];
     }
 
     public function applyPollinatorSpice(Inventory $item, PollinatorEnum $pollinators): void

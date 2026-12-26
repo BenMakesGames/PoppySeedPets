@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\Inventory;
 use App\Entity\Item;
 use App\Entity\Pet;
 use App\Entity\PetActivityLog;
@@ -26,6 +27,7 @@ use App\Functions\ArrayFunctions;
 use App\Functions\NormalizerHelpers;
 use App\Functions\UserMenuFunctions;
 use App\Model\PetChangesSummary;
+use App\Model\ReceivedItem;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -36,6 +38,9 @@ use App\Functions\JsonResponseFactory;
 class ResponseService
 {
     /** @var FlashMessage[] */ private array $flashMessages = [];
+    private ?string $gotStuffTitle = null;
+    /** @var string[] */ private array $gotStuffMessages = [];
+    /** @var ReceivedItem[] */ private array $receivedItems = [];
     private bool $reloadInventory = false;
     private bool $reloadPets = false;
     private ?string $sessionId = null;
@@ -44,7 +49,8 @@ class ResponseService
         private readonly SerializerInterface $serializer,
         private readonly NormalizerInterface $normalizer,
         private readonly EntityManagerInterface $em,
-        private readonly UserAccessor $userAccessor
+        private readonly UserAccessor $userAccessor,
+        private readonly CommentFormatter $commentFormatter
     )
     {
     }
@@ -81,6 +87,15 @@ class ResponseService
 
         if(count($activity) > 0)
             $responseData['activity'] = $this->normalizer->normalize($activity, null, [ 'groups' => [ SerializationGroupEnum::PET_ACTIVITY_LOGS ] ]);
+
+        if(count($this->gotStuffMessages) > 0)
+        {
+            $responseData['gotStuff'] = [
+                'title' => $this->gotStuffTitle,
+                'messages' => array_map($this->commentFormatter->format(...), $this->gotStuffMessages),
+                'items' => ReceivedItem::toGroupedResponse($this->receivedItems),
+            ];
+        }
 
         if($this->sessionId !== null)
         {
@@ -208,6 +223,26 @@ class ResponseService
     public function addFlashMessage(string $message): self
     {
         $this->flashMessages[] = new FlashMessage(0, $message, '', PetActivityLogInterestingness::PlayerActionResponse);
+
+        return $this;
+    }
+
+    /**
+     * Shows the player a "got stuff" dialog, with the given message, and pictures of the given items. All messages and
+     * items added during a request are shown together, in a single dialog.
+     *
+     * Use this instead of addFlashMessage when the player receives items as a direct result of something they did.
+     *
+     * @param array<Inventory|ReceivedItem> $items may be empty, for bonuses that aren't items
+     * @param string|null $title if several titles are given during a request, the first is used; if none are, the webapp uses a default
+     */
+    public function addReceivedItems(string $message, array $items, ?string $title = null): self
+    {
+        $this->gotStuffTitle ??= $title;
+        $this->gotStuffMessages[] = $message;
+
+        foreach($items as $item)
+            $this->receivedItems[] = $item instanceof Inventory ? ReceivedItem::fromInventory($item) : $item;
 
         return $this;
     }
