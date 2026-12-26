@@ -174,7 +174,7 @@ class HarvestController
 
         $em->flush();
 
-        $basementGrew = $user->getBasementSize() > $oldBasementSize;
+        $basementGrowth = $user->getBasementSize() - $oldBasementSize;
 
         if($helperLog)
             $responseService->addReceivedItems($helperLog->getEntry(), $helperItems);
@@ -185,7 +185,7 @@ class HarvestController
         {
             $itemList = ArrayFunctions::list_nice($itemNames);
 
-            if($basementGrew)
+            if($basementGrowth > 0)
             {
                 $howNice = $rng->rngNextFromArray([
                     '(The power of hexagons!)',
@@ -194,14 +194,14 @@ class HarvestController
                     '(Bee power!)'
                 ]);
 
-                $responseService->addReceivedItems("The bees bring you $itemList, AND some friendly bees increased your Basement - it can now hold {$user->getBasementSize()} items! $howNice", $baseRewards, $title);
+                $responseService->addReceivedItems("The bees bring you $itemList, AND some friendly bees increased your Basement - it can now hold {$user->getBasementSize()} items! $howNice", $baseRewards, $title, basementSpace: $basementGrowth);
             }
             else
                 $responseService->addReceivedItems("The bees bring you $itemList.", $baseRewards, $title);
         }
-        else if($basementGrew)
+        else if($basementGrowth > 0)
         {
-            $responseService->addReceivedItems("Some friendly bees increased your Basement - it can now hold {$user->getBasementSize()} items!", []);
+            $responseService->addReceivedItems("Some friendly bees increased your Basement - it can now hold {$user->getBasementSize()} items!", [], basementSpace: $basementGrowth);
         }
 
         return $responseService->success($beehiveService->getResponseData($user), [ SerializationGroupEnum::MY_BEEHIVE, SerializationGroupEnum::HELPER_PET ]);

@@ -15,6 +15,8 @@ export interface GotStuffSerializationGroup
   moneys: number;
   recyclingPoints: number;
   greenhousePlots: number;
+  basementSpace: number;
+  styles: { name: string, image: string }[]; // Hattier styles
   pets: ReceivedPetSerializationGroup[];
 }
 

@@ -13,9 +13,12 @@ declare(strict_types=1);
 
 namespace Service;
 
+use App\Entity\Aura;
+use App\Entity\Enchantment;
 use App\Entity\Inventory;
 use App\Entity\Item;
 use App\Entity\ItemFood;
+use App\Entity\ItemTool;
 use App\Entity\Spice;
 use App\Entity\User;
 use App\Functions\ActivityHelpers;
@@ -75,6 +78,7 @@ class ResponseServiceTest extends InMemoryDatabaseTestCase
 
         $rock = new Item()->setName('Rock')->setImage('rock');
         $spicyRock = new Inventory(owner: $alice, item: $rock)->setSpice(new Spice('Spicy', new ItemFood()));
+        $leafy = new Enchantment('Leafy', new ItemTool())->setAura(new Aura('Leaves', 'leaves'));
 
         /** @var ResponseService $responseService */
         $responseService = self::getContainer()->get(ResponseService::class);
@@ -86,7 +90,7 @@ class ResponseServiceTest extends InMemoryDatabaseTestCase
             new ReceivedItem($rock, lost: true),
         ]);
         $responseService->addReceivedItems('Nice!', [], 'Rocks!', moneys: 10, recyclingPoints: 25);
-        $responseService->addReceivedItems('Wow!', [], 'This title is too late.', recyclingPoints: 100, greenhousePlots: 3, newPet: $pet);
+        $responseService->addReceivedItems('Wow!', [], 'This title is too late.', recyclingPoints: 100, greenhousePlots: 3, basementSpace: 60, newStyle: $leafy, newPet: $pet);
 
         /** @var array<string, mixed> $data */
         $data = json_decode((string)$responseService->success()->getContent(), true, flags: JSON_THROW_ON_ERROR);
@@ -105,6 +109,8 @@ class ResponseServiceTest extends InMemoryDatabaseTestCase
             'moneys' => 10,
             'recyclingPoints' => 125,
             'greenhousePlots' => 3,
+            'basementSpace' => 60,
+            'styles' => [ [ 'name' => 'Leaves', 'image' => 'leaves' ] ],
             'pets' => [
                 [
                     'name' => 'Apple',

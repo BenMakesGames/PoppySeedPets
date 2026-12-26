@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\Aura;
+use App\Entity\Enchantment;
 use App\Entity\Inventory;
 use App\Entity\Item;
 use App\Entity\Pet;
@@ -44,6 +46,8 @@ class ResponseService
     private int $receivedMoneys = 0;
     private int $receivedRecyclingPoints = 0;
     private int $receivedGreenhousePlots = 0;
+    private int $receivedBasementSpace = 0;
+    /** @var Aura[] */ private array $receivedStyles = [];
     /** @var Pet[] */ private array $receivedPets = [];
     private bool $reloadInventory = false;
     private bool $reloadPets = false;
@@ -101,6 +105,11 @@ class ResponseService
                 'moneys' => $this->receivedMoneys,
                 'recyclingPoints' => $this->receivedRecyclingPoints,
                 'greenhousePlots' => $this->receivedGreenhousePlots,
+                'basementSpace' => $this->receivedBasementSpace,
+                'styles' => array_map(fn(Aura $aura) => [
+                    'name' => $aura->getName(),
+                    'image' => $aura->getImage(),
+                ], $this->receivedStyles),
                 'pets' => array_map(fn(Pet $pet) => [
                     'name' => $pet->getName(),
                     'colorA' => $pet->getColorA(),
@@ -255,16 +264,22 @@ class ResponseService
      * @param int $moneys only shown to the player; use TransactionService to actually give them
      * @param int $recyclingPoints only shown to the player; use TransactionService to actually give them
      * @param int $greenhousePlots only shown to the player; use Greenhouse::increaseMaxPlants to actually give them
+     * @param int $basementSpace only shown to the player; use User::increaseBasementSize to actually give it (it caps the size, so pass how much the Basement actually grew)
+     * @param Enchantment|null $newStyle a Hattier style the player just unlocked; only shown to the player; use HattierService::playerUnlockAura to actually unlock it
      * @param Pet|null $newPet a pet the player just got
      */
     public function addReceivedItems(
         string $message, array $items, ?string $title = null, int $moneys = 0, int $recyclingPoints = 0,
-        int $greenhousePlots = 0, ?Pet $newPet = null
+        int $greenhousePlots = 0, int $basementSpace = 0, ?Enchantment $newStyle = null, ?Pet $newPet = null
     ): self
     {
         $this->receivedMoneys += $moneys;
         $this->receivedRecyclingPoints += $recyclingPoints;
         $this->receivedGreenhousePlots += $greenhousePlots;
+        $this->receivedBasementSpace += $basementSpace;
+
+        if($newStyle)
+            $this->receivedStyles[] = $newStyle->getAura() ?? throw new \InvalidArgumentException('"' . $newStyle->getName() . '" is not a Hattier style.');
 
         if($newPet)
             $this->receivedPets[] = $newPet;

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\Dragon;
+use App\Entity\Enchantment;
 use App\Entity\Inventory;
 use App\Entity\User;
 use App\Enum\LocationEnum;
@@ -176,8 +177,8 @@ class DragonService
 
         $goodies = [];
 
-        /** @var string[] $milestoneMessages */
-        $milestoneMessages = [];
+        /** @var array{message: string, style: Enchantment}[] $milestones */
+        $milestones = [];
 
         $previousSilver = $dragon->getSilver();
         $previousGold = $dragon->getGold();
@@ -200,7 +201,7 @@ class DragonService
 
         if($dragon->getSilver() >= 200 && $dragon->getGold() >= 200 && ($previousGold < 200 || $previousSilver < 200))
         {
-            $milestoneMessages[] = $this->unlockLoadedHattierStyle($user);
+            $milestones[] = $this->unlockLoadedHattierStyle($user);
         }
 
         if($gems > 0)
@@ -213,10 +214,10 @@ class DragonService
                 $goodies[] = ArrayFunctions::pick_one_weighted($gemGoodies, fn($i) => $i['weight']);
 
             if($previousGems < 50 && $dragon->getGems() >= 50)
-                $milestoneMessages[] = $this->unlockWhiteDiamondHattierStyle($user);
+                $milestones[] = $this->unlockWhiteDiamondHattierStyle($user);
 
             if($previousGems < 100 && $dragon->getGems() >= 100)
-                $milestoneMessages[] = $this->unlockBlackDiamondHattierStyle($user);
+                $milestones[] = $this->unlockBlackDiamondHattierStyle($user);
         }
 
         if(CalendarFunctions::isApricotFestival($this->clock->now))
@@ -349,11 +350,14 @@ class DragonService
 
         $this->responseService->addReceivedItems($message, $extraItem ? [ ...$itemsReceived, $extraItem ] : $itemsReceived, moneys: $totalMoneys);
 
-        foreach($milestoneMessages as $milestoneMessage)
-            $this->responseService->addReceivedItems($milestoneMessage, [], recyclingPoints: self::MilestoneRecyclingPoints);
+        foreach($milestones as $milestone)
+            $this->responseService->addReceivedItems($milestone['message'], [], recyclingPoints: self::MilestoneRecyclingPoints, newStyle: $milestone['style']);
     }
 
-    private function unlockWhiteDiamondHattierStyle(User $user): string
+    /**
+     * @return array{message: string, style: Enchantment}
+     */
+    private function unlockWhiteDiamondHattierStyle(User $user): array
     {
         $enchantment = EnchantmentRepository::findOneByName($this->em, 'with White Diamonds');
 
@@ -361,10 +365,15 @@ class DragonService
 
         $this->hattierService->playerUnlockAura($user, $enchantment, 'You received this from your dragon, for donating 50 gems.');
 
-        return '50 whole gems! Your dragon bestows an aura of White Diamonds upon you and your pets! (You can find it at the Hattier\'s!) Oh: and ' . self::MilestoneRecyclingPoints . ' recycling points! Dang! Nice!';
+        $message = '50 whole gems! Your dragon bestows an aura of White Diamonds upon you and your pets! (You can find it at the Hattier\'s!) Oh: and ' . self::MilestoneRecyclingPoints . ' recycling points! Dang! Nice!';
+
+        return [ 'message' => $message, 'style' => $enchantment ];
     }
 
-    private function unlockBlackDiamondHattierStyle(User $user): string
+    /**
+     * @return array{message: string, style: Enchantment}
+     */
+    private function unlockBlackDiamondHattierStyle(User $user): array
     {
         $enchantment = EnchantmentRepository::findOneByName($this->em, 'with Black Diamonds');
 
@@ -372,10 +381,15 @@ class DragonService
 
         $this->hattierService->playerUnlockAura($user, $enchantment, 'You received this from your dragon, for donating 100 gems.');
 
-        return '100 entire gems! Your dragon bestows an aura of Black Diamonds upon you and your pets! (You can find it at the Hattier\'s!) Oh: and ' . self::MilestoneRecyclingPoints . ' recycling points! Wow! Super!';
+        $message = '100 entire gems! Your dragon bestows an aura of Black Diamonds upon you and your pets! (You can find it at the Hattier\'s!) Oh: and ' . self::MilestoneRecyclingPoints . ' recycling points! Wow! Super!';
+
+        return [ 'message' => $message, 'style' => $enchantment ];
     }
 
-    private function unlockLoadedHattierStyle(User $user): string
+    /**
+     * @return array{message: string, style: Enchantment}
+     */
+    private function unlockLoadedHattierStyle(User $user): array
     {
         $enchantment = EnchantmentRepository::findOneByName($this->em, 'Loaded');
 
@@ -383,6 +397,8 @@ class DragonService
 
         $this->hattierService->playerUnlockAura($user, $enchantment, 'You received this from your dragon, for donating 200 gold and 200 silver.');
 
-        return '200 gold and 200 silver! Your dragon bestows an aura of Coins upon you and your pets! (You can find it at the Hattier\'s!) Oh: and ' . self::MilestoneRecyclingPoints . ' recycling points! Goodness! Fantastic!';
+        $message = '200 gold and 200 silver! Your dragon bestows an aura of Coins upon you and your pets! (You can find it at the Hattier\'s!) Oh: and ' . self::MilestoneRecyclingPoints . ' recycling points! Goodness! Fantastic!';
+
+        return [ 'message' => $message, 'style' => $enchantment ];
     }
 }

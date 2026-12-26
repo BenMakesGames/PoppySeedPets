@@ -59,7 +59,9 @@ export class GotStuffDialog {
     this.gotStuff.pets.length > 0 ||
     this.gotStuff.moneys > 0 ||
     this.gotStuff.recyclingPoints > 0 ||
-    this.gotStuff.greenhousePlots > 0
+    this.gotStuff.greenhousePlots > 0 ||
+    this.gotStuff.basementSpace > 0 ||
+    this.gotStuff.styles.length > 0
   ;
 
   readonly closeLabel = GotStuffDialog.pickRandom(this.hasTreasure ? CLOSE_LABELS : NO_TREASURE_CLOSE_LABELS);

@@ -60,6 +60,20 @@
             <div class="name">Greenhouse Plot@if(gotStuff.greenhousePlots > 1){ ×{{ gotStuff.greenhousePlots }}}</div>
           </li>
         }
+        @if(gotStuff.basementSpace > 0)
+        {
+          <li>
+            <div class="picture"><img src="/assets/images/ui/new-basement-space.svg" alt="" aria-hidden="true" /></div>
+            <div class="name">+{{ gotStuff.basementSpace|number }} Basement Space</div>
+          </li>
+        }
+        @for(style of gotStuff.styles; track $index)
+        {
+          <li>
+            <div class="picture"><img [src]="'/assets/images/auras/' + style.image + '.svg'" alt="" aria-hidden="true" /></div>
+            <div class="name">"{{ style.name }}" Hat Styling</div>
+          </li>
+        }
       </ul>
     }
     <div class="buttons centered">

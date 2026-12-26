@@ -125,7 +125,7 @@ class HarvestPlantController
             if(!$hattierService->userHasUnlocked($user, $leaves))
             {
                 $hattierService->playerUnlockAura($user, $leaves, 'You unlocked this by replanting an Earth Tree!');
-                $responseService->addReceivedItems('As you\'re replanting the Earth Tree, several leaves fall off of it, giving you an idea for a sweet Hattier styling...', []);
+                $responseService->addReceivedItems('As you\'re replanting the Earth Tree, several leaves fall off of it, giving you an idea for a sweet Hattier styling...', [], newStyle: $leaves);
             }
         }
 
@@ -222,6 +222,7 @@ class HarvestPlantController
 
         $title = null;
         $fairyMessage = null;
+        $vinesAura = null;
         $adventure = null;
 
         $plantsHarvested = $userStatsRepository->incrementStat($user, UserStat::HarvestedAPlant);
@@ -280,7 +281,7 @@ class HarvestPlantController
         $responseService->addReceivedItems($message, $itemsReceived, $title, greenhousePlots: $newPlots, newPet: $newPet);
 
         if($fairyMessage)
-            $responseService->addReceivedItems($fairyMessage, [], recyclingPoints: 100);
+            $responseService->addReceivedItems($fairyMessage, [], recyclingPoints: 100, newStyle: $vinesAura);
 
         if($adventure)
             $responseService->addReceivedItems($adventure['log']->getEntry(), $adventure['receivedItems']);
