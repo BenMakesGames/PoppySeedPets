@@ -793,12 +793,6 @@ parameters:
 			path: src/Controller/Achievement/BadgeHelpers.php
 
 		-
-			message: '#^Cannot call method getName\(\) on App\\Entity\\Item\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Controller/Achievement/Claim.php
-
-		-
 			message: '#^Match arm comparison between App\\Enum\\CostOrYieldTypeEnum\:\:RecyclingPoints and App\\Enum\\CostOrYieldTypeEnum\:\:RecyclingPoints is always true\.$#'
 			identifier: match.alwaysTrue
 			count: 1

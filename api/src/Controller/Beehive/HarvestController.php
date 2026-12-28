@@ -15,6 +15,7 @@ namespace App\Controller\Beehive;
 
 use App\Entity\Inventory;
 use App\Entity\Pet;
+use App\Entity\PetActivityLog;
 use App\Entity\User;
 use App\Enum\BeehiveBarEnum;
 use App\Enum\BeehiveSpaceTypeEnum;
@@ -35,6 +36,7 @@ use App\Functions\PetBadgeHelpers;
 use App\Functions\PlayerLogFactory;
 use App\Functions\SpiceRepository;
 use App\Model\PetChanges;
+use App\Model\ReceivedItem;
 use App\Service\BeehiveService;
 use App\Service\Clock;
 use App\Service\InventoryService;
@@ -100,12 +102,15 @@ class HarvestController
         $baseRewards = [];
         $itemNames = [];
 
+        /** @var ReceivedItem[] $helperItems */
+        $helperItems = [];
+        $helperLog = null;
+
         switch($request->bar)
         {
             case BeehiveBarEnum::RoyalJelly:
                 $beehive->setRoyalJellyProgress(0);
-                $inventoryService->receiveItem('Royal Jelly', $user, $user, $comment, LocationEnum::Home);
-                $itemNames[] = 'Royal Jelly';
+                $baseRewards[] = $inventoryService->receiveItem('Royal Jelly', $user, $user, $comment, LocationEnum::Home);
                 break;
 
             case BeehiveBarEnum::Honeycomb:
@@ -123,7 +128,7 @@ class HarvestController
 
             case BeehiveBarEnum::Helper:
                 $beehive->setHelperProgress(0);
-                self::helperHuntsOrGathers($em, $inventoryService, $rng, $beehiveService, $helper, $user, $space->type);
+                [ $helperLog, $helperItems ] = self::helperHuntsOrGathers($em, $inventoryService, $rng, $beehiveService, $helper, $user, $space->type);
                 break;
         }
 
@@ -135,7 +140,8 @@ class HarvestController
 
             foreach($baseRewards as $newItem)
             {
-                if($newItem->getItem()->getName() === 'Crooked Stick' || $newItem->getItem()->getFood())
+                // Royal Jelly is never spiced
+                if($request->bar !== BeehiveBarEnum::RoyalJelly && ($newItem->getItem()->getName() === 'Crooked Stick' || $newItem->getItem()->getFood()))
                 {
                     if($isRaining && $rng->rngNextInt(1, 3) === 1)
                         $newItem->setSpice(SpiceRepository::findOneByName($em, 'Rain-scented'));
@@ -168,13 +174,18 @@ class HarvestController
 
         $em->flush();
 
-        $basementGrew = $user->getBasementSize() > $oldBasementSize;
+        $basementGrowth = $user->getBasementSize() - $oldBasementSize;
+
+        if($helperLog)
+            $responseService->addReceivedItems($helperLog->getEntry(), $helperItems);
+
+        $title = $request->bar === BeehiveBarEnum::RoyalJelly ? 'So sticky and so smart!' : null;
 
         if(count($itemNames) > 0)
         {
             $itemList = ArrayFunctions::list_nice($itemNames);
 
-            if($basementGrew)
+            if($basementGrowth > 0)
             {
                 $howNice = $rng->rngNextFromArray([
                     '(The power of hexagons!)',
@@ -183,14 +194,14 @@ class HarvestController
                     '(Bee power!)'
                 ]);
 
-                $responseService->addFlashMessage("The bees bring you $itemList, AND some friendly bees increased your Basement - it can now hold {$user->getBasementSize()} items! $howNice");
+                $responseService->addReceivedItems("The bees bring you $itemList, AND some friendly bees increased your Basement - it can now hold {$user->getBasementSize()} items! $howNice", $baseRewards, $title, basementSpace: $basementGrowth);
             }
             else
-                $responseService->addFlashMessage("The bees bring you $itemList.");
+                $responseService->addReceivedItems("The bees bring you $itemList.", $baseRewards, $title);
         }
-        else if($basementGrew)
+        else if($basementGrowth > 0)
         {
-            $responseService->addFlashMessage("Some friendly bees increased your Basement - it can now hold {$user->getBasementSize()} items!");
+            $responseService->addReceivedItems("Some friendly bees increased your Basement - it can now hold {$user->getBasementSize()} items!", [], basementSpace: $basementGrowth);
         }
 
         return $responseService->success($beehiveService->getResponseData($user), [ SerializationGroupEnum::MY_BEEHIVE, SerializationGroupEnum::HELPER_PET ]);
@@ -210,8 +221,12 @@ class HarvestController
     /**
      * The helper pet's own hunt/gather reward (no base reward from the space's terrain, but the terrain decides which
      * tier tables are in play).
+     *
+     * The log is created as already read, since the player is shown its text in the "got stuff" dialog.
+     *
+     * @return array{PetActivityLog, ReceivedItem[]}
      */
-    private static function helperHuntsOrGathers(EntityManagerInterface $em, InventoryService $inventoryService, IRandom $rng, BeehiveService $beehiveService, Pet $helper, User $user, BeehiveSpaceTypeEnum $terrain): void
+    private static function helperHuntsOrGathers(EntityManagerInterface $em, InventoryService $inventoryService, IRandom $rng, BeehiveService $beehiveService, Pet $helper, User $user, BeehiveSpaceTypeEnum $terrain): array
     {
         $petWithSkills = $helper->getComputedSkills();
 
@@ -227,10 +242,12 @@ class HarvestController
             $extraItem1 = PetAssistantService::getExtraItemFromTiers($rng, $gathering, $gatherTiers);
             $extraItem2 = PetAssistantService::getExtraItemFromTiers($rng, $gathering, $gatherTiers);
 
-            $activityLog = PetActivityLogFactory::createUnreadLog($em, $helper, ActivityHelpers::PetName($helper) . ' helped ' . $user->getName() . '\'s bees while they were out gathering, and collected ' . $extraItem1 . ' AND ' . $extraItem2 . '.');
+            $activityLog = PetActivityLogFactory::createReadLog($em, $helper, ActivityHelpers::PetName($helper) . ' helped ' . $user->getName() . '\'s bees while they were out gathering, and collected ' . $extraItem1 . ' AND ' . $extraItem2 . '.');
 
-            $inventoryService->petCollectsItem($extraItem1, $helper, $helper->getName() . ' helped ' . $user->getName() . '\'s bees gathered this.', $activityLog);
-            $inventoryService->petCollectsItem($extraItem2, $helper, $helper->getName() . ' helped ' . $user->getName() . '\'s bees gathered this.', $activityLog);
+            $receivedItems = [
+                ...$inventoryService->petCollectsItemWithDetails($extraItem1, $helper, $helper->getName() . ' helped ' . $user->getName() . '\'s bees gathered this.', $activityLog)->receivedItems,
+                ...$inventoryService->petCollectsItemWithDetails($extraItem2, $helper, $helper->getName() . ' helped ' . $user->getName() . '\'s bees gathered this.', $activityLog)->receivedItems,
+            ];
 
             if($extraItem1 === 'Naner' || $extraItem2 === 'Naner')
                 PetBadgeHelpers::awardBadge($em, $helper, PetBadgeEnum::BeeNana, $activityLog);
@@ -261,9 +278,9 @@ class HarvestController
                 $verb = 'hunt';
             }
 
-            $activityLog = PetActivityLogFactory::createUnreadLog($em, $helper, ActivityHelpers::PetName($helper) . ' helped ' . $user->getName() . '\'s bees while they were out ' . $verb . 'ing, and collected ' . $extraItem . '.');
+            $activityLog = PetActivityLogFactory::createReadLog($em, $helper, ActivityHelpers::PetName($helper) . ' helped ' . $user->getName() . '\'s bees while they were out ' . $verb . 'ing, and collected ' . $extraItem . '.');
 
-            $inventoryService->petCollectsItem($extraItem, $helper, $helper->getName() . ' helped ' . $user->getName() . '\'s bees ' . $verb . ' this.', $activityLog);
+            $receivedItems = $inventoryService->petCollectsItemWithDetails($extraItem, $helper, $helper->getName() . ' helped ' . $user->getName() . '\'s bees ' . $verb . ' this.', $activityLog)->receivedItems;
 
             if($extraItem === 'Naner')
                 PetBadgeHelpers::awardBadge($em, $helper, PetBadgeEnum::BeeNana, $activityLog);
@@ -274,6 +291,8 @@ class HarvestController
             ->setChanges($helper, $changes->compare($helper))
             ->addTags(PetActivityLogTagHelpers::findByNames($em, [ PetActivityLogTagEnum::Add_on_Assistance, PetActivityLogTagEnum::Beehive ]))
         ;
+
+        return [ $activityLog, $receivedItems ];
     }
 }
 

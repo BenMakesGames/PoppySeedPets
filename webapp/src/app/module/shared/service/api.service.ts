@@ -142,6 +142,9 @@ export class ApiService {
     if(data.activity)
       this.messages.addMessages(data.activity);
 
+    if(data.gotStuff)
+      this.messages.showGotStuff(data.gotStuff);
+
     if(data.errors)
     {
       data.errors.forEach(e => {

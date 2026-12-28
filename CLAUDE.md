@@ -11,6 +11,7 @@ Poppy Seed Pets is a browser-based pet adoption and activity simulation game (po
 
 - **API lint**: `composer run php-cs-fixer-dry-run` / `composer run php-cs-fixer` (in `api/`)
 - **API static analysis**: `php vendor/bin/phpstan` (in `api/`)
+- **API tests**: `php -d extension=pdo_sqlite vendor/bin/phpunit` (in `api/`; some tests use your local MySQL database; others fail without the `pdo_sqlite` extension)
 - **Cron (manual)**: `php vendor/bin/crunz schedule:run` (in `api/`)
 
 ## Architecture Decisions & Patterns

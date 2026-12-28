@@ -41,11 +41,11 @@ class TalkToVisitingBirdController
         if($user->getGreenhouse()->getVisitingBird() === null)
             throw new PSPNotFoundException('Hm... there\'s no bird here. Reload, maybe??');
 
-        $message = $greenhouseService->approachBird($user->getGreenhouse());
+        $result = $greenhouseService->approachBird($user->getGreenhouse());
 
         $em->flush();
 
-        $responseService->addFlashMessage($message);
+        $responseService->addReceivedItems($result['message'], $result['itemsReceived']);
 
         return $responseService->success();
     }

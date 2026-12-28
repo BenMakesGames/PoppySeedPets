@@ -15,7 +15,6 @@ import {ApiResponseModel} from "../../../../model/api-response.model";
 import {PlantNewPlantDialog} from "../../dialog/plant-new-plant/plant-new-plant.dialog";
 import {GreenhousePlantSerializationGroup} from "../../../../model/greenhouse/greenhouse-plant.serialization-group";
 import {CareForPlantDialog} from "../../dialog/care-for-plant/care-for-plant.dialog";
-import {MessagesService} from "../../../../service/messages.service";
 import {AreYouSureDialog} from "../../../../dialog/are-you-sure/are-you-sure.dialog";
 import {MyGreenhouseSerializationGroup} from "../../../../model/greenhouse/my-greenhouse.serialization-group";
 import {GreenhousePlantTypeEnum} from "../../../../model/greenhouse-plant-type.enum";
@@ -59,8 +58,7 @@ export class GreenhouseComponent implements OnInit, OnDestroy {
   greenhouseAjax = Subscription.EMPTY;
 
   constructor(
-    private api: ApiService, private userDataService: UserDataService, private matDialog: MatDialog,
-    private messages: MessagesService
+    private api: ApiService, private userDataService: UserDataService, private matDialog: MatDialog
   ) { }
 
   ngOnInit() {
@@ -81,12 +79,10 @@ export class GreenhouseComponent implements OnInit, OnDestroy {
 
     this.waitingOnAJAX = true;
 
-    this.api.post<string>('/greenhouse/weed').subscribe({
-      next: (r) => {
+    this.api.post('/greenhouse/weed').subscribe({
+      next: () => {
         this.weeds = null;
         this.waitingOnAJAX = false;
-
-        this.messages.addGenericMessage(r.data);
       },
       error: () => {
         this.waitingOnAJAX = false;
@@ -100,12 +96,10 @@ export class GreenhouseComponent implements OnInit, OnDestroy {
 
     this.waitingOnAJAX = true;
 
-    this.api.post<string>('/greenhouse/resolveEvent').subscribe({
-      next: (r) => {
+    this.api.post('/greenhouse/resolveEvent').subscribe({
+      next: () => {
         this.event = null;
         this.waitingOnAJAX = false;
-
-        this.messages.addGenericMessage(r.data);
       },
       error: () => {
         this.waitingOnAJAX = false;

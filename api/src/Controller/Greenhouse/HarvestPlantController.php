@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace App\Controller\Greenhouse;
 
 use App\Entity\GreenhousePlant;
+use App\Entity\Inventory;
 use App\Entity\Pet;
 use App\Entity\PlantYieldItem;
 use App\Enum\LocationEnum;
@@ -89,7 +90,7 @@ class HarvestPlantController
 
                     $em->flush();
 
-                    $responseService->addFlashMessage('You can\'t harvest a Magic Beans-stalk, unfortunately, BUT: your pets might decide to climb up it and explore! Also: you happen to notice that you have another greenhouse plot! (Must be some of that Magic Beans magic!)');
+                    $responseService->addReceivedItems('You can\'t harvest a Magic Beans-stalk, unfortunately, BUT: your pets might decide to climb up it and explore! Also: you happen to notice that you have another greenhouse plot! (Must be some of that Magic Beans magic!)', [], greenhousePlots: 1);
 
                     return $responseService->success();
                 }
@@ -117,14 +118,14 @@ class HarvestPlantController
         {
             $transactionService->getRecyclingPoints($user, 25, 'Tess gave you 25 recycling points for replanting the Earth Tree!', [ 'Greenhouse', 'Earth Day' ]);
 
-            $responseService->addFlashMessage('You carry the tree out to where Tess is planting new trees on the island, and plant the Earth Tree. She gives you 25 recycling points for your help taking care of the Earth!');
+            $responseService->addReceivedItems('You carry the tree out to where Tess is planting new trees on the island, and plant the Earth Tree. She gives you 25 recycling points for your help taking care of the Earth!', [], recyclingPoints: 25);
 
             $leaves = EnchantmentRepository::findOneByName($em, 'Leafy');
 
             if(!$hattierService->userHasUnlocked($user, $leaves))
             {
                 $hattierService->playerUnlockAura($user, $leaves, 'You unlocked this by replanting an Earth Tree!');
-                $responseService->addFlashMessage('As you\'re replanting the Earth Tree, several leaves fall off of it, giving you an idea for a sweet Hattier styling...');
+                $responseService->addReceivedItems('As you\'re replanting the Earth Tree, several leaves fall off of it, giving you an idea for a sweet Hattier styling...', [], newStyle: $leaves);
             }
         }
 
@@ -137,6 +138,11 @@ class HarvestPlantController
         if($pollinators === PollinatorEnum::Bees2)
             $user->getGreenhouse()->setBees2DismissedOn(new \DateTimeImmutable());
 
+        /** @var Inventory[] $itemsReceived */
+        $itemsReceived = [];
+        $newPet = null;
+        $newPlots = 0;
+
         $plant
             ->setPollinators(null)
             ->clearGrowth()
@@ -144,15 +150,15 @@ class HarvestPlantController
 
         if($plant->getPlant()->getName() === 'Barnacle Tree' && DateFunctions::moonPhase(new \DateTimeImmutable()) === MoonPhaseEnum::FullMoon)
         {
-            $message = $greenhouseService->makeDapperSwanPet($plant);
+            [ 'message' => $message, 'pet' => $newPet ] = $greenhouseService->makeDapperSwanPet($plant);
         }
         else if($plant->getPlant()->getName() === 'Toadstool Troop' && DateFunctions::moonPhase(new \DateTimeImmutable()) === MoonPhaseEnum::NewMoon)
         {
-            $message = $greenhouseService->makeMushroomPet($plant);
+            [ 'message' => $message, 'pet' => $newPet ] = $greenhouseService->makeMushroomPet($plant);
         }
         else if($plant->getPlant()->getName() === 'Tomato Plant' && DateFunctions::moonPhase(new \DateTimeImmutable()) === MoonPhaseEnum::FullMoon)
         {
-            $message = $greenhouseService->makeTomatePet($plant);
+            [ 'message' => $message, 'pet' => $newPet ] = $greenhouseService->makeTomatePet($plant);
         }
         else
         {
@@ -169,12 +175,15 @@ class HarvestPlantController
                     $loot = ArrayFunctions::pick_one_weighted($yield->getItems(), fn(PlantYieldItem $yieldItem) => $yieldItem->getPercentChance());
 
                     $lootItem = $loot->getItem();
-                    $lootItemName = $lootItem->getName();
 
                     $item = $inventoryService->receiveItem($lootItem, $user, $user, $user->getName() . ' harvested this from ' . GrammarFunctions::indefiniteArticle($plantName) . ' ' . $plantName . '.', LocationEnum::Home);
 
                     if($pollinators)
                         $greenhouseService->applyPollinatorSpice($item, $pollinators);
+
+                    $itemsReceived[] = $item;
+
+                    $lootItemName = $item->getItem()->getName();
 
                     if(array_key_exists($lootItemName, $lootList))
                         $lootList[$lootItemName]++;
@@ -203,24 +212,33 @@ class HarvestPlantController
                 if($pollinators)
                     $greenhouseService->applyPollinatorSpice($item, $pollinators);
 
+                $itemsReceived[] = $item;
+
                 $message = 'You harvested ' . ArrayFunctions::list_nice_quantities($lootList) . '... and some Mint!';
             }
             else
                 $message = 'You harvested ' . ArrayFunctions::list_nice_quantities($lootList) . '!';
         }
 
+        $title = null;
+        $fairyMessage = null;
+        $vinesAura = null;
+        $adventure = null;
+
         $plantsHarvested = $userStatsRepository->incrementStat($user, UserStat::HarvestedAPlant);
 
         if($plantsHarvested->getValue() === 3)
         {
-            $user->getGreenhouse()->increaseMaxPlants(3);
+            $newPlots = 3;
+            $user->getGreenhouse()->increaseMaxPlants($newPlots);
+            $title = 'Your very third harvest ever!';
             $message .= ' And you\'ve been given three additional plots in the Greenhouse!';
         }
         else if($plantsHarvested->getValue() === 1000)
         {
             $vinesAura = EnchantmentRepository::findOneByName($em, 'of Wild Growth');
 
-            $responseService->addFlashMessage('After harvesting the ' . $plant->getPlant()->getName() . ', an odd-looking fairy pops out and bestows a wreath of vines to you. "As you give life to the Earth, you give life to my people. Please, accept this gift for all you have done for us!" (A new style is available at the Hattier\'s! _And_ you somehow got 100 recycling points?! Sure; why not!)');
+            $fairyMessage = 'After harvesting the ' . $plant->getPlant()->getName() . ', an odd-looking fairy pops out and bestows a wreath of vines to you. "As you give life to the Earth, you give life to my people. Please, accept this gift for all you have done for us!" (A new style is available at the Hattier\'s! _And_ you somehow got 100 recycling points?! Sure; why not!)';
 
             $transactionService->getRecyclingPoints($user, 100, 'A fairy gave you 100 Recycling Points in thanks for growing so many plants!', [ 'Greenhouse', 'Fae-kind' ]);
 
@@ -245,7 +263,7 @@ class HarvestPlantController
                 {
                     $helper = $rng->rngNextFromArray($eligiblePets);
 
-                    $greenhouseAdventureService->adventure($helper->getComputedSkills(), $plant);
+                    $adventure = $greenhouseAdventureService->adventure($helper->getComputedSkills(), $plant);
 
                     if(($pollinators === PollinatorEnum::Bees1 || $pollinators === PollinatorEnum::Bees2) && $helper->hasMerit(MeritEnum::BEHATTED))
                     {
@@ -260,7 +278,13 @@ class HarvestPlantController
 
         $em->flush();
 
-        $responseService->addFlashMessage($message);
+        $responseService->addReceivedItems($message, $itemsReceived, $title, greenhousePlots: $newPlots, newPet: $newPet);
+
+        if($fairyMessage)
+            $responseService->addReceivedItems($fairyMessage, [], recyclingPoints: 100, newStyle: $vinesAura);
+
+        if($adventure)
+            $responseService->addReceivedItems($adventure['log']->getEntry(), $adventure['receivedItems']);
 
         return $responseService->success(
             $greenhouseService->getGreenhouseResponseData($user),

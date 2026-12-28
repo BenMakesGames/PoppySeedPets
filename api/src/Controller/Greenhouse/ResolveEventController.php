@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace App\Enum;
 namespace App\Controller\Greenhouse;
 
+use App\Entity\Inventory;
 use App\Entity\User;
 use App\Enum\GreenhouseEventEnum;
 use App\Enum\LocationEnum;
@@ -54,7 +55,7 @@ class ResolveEventController
         $event = $greenhouseService->getCurrentEvent($greenhouse)
             ?? throw new PSPInvalidOperationException('There\'s nothing unusual going on in your Greenhouse right now.');
 
-        $message = match($event)
+        [ $message, $itemsReceived ] = match($event)
         {
             GreenhouseEventEnum::Goat => $this->shooGoat($user),
             GreenhouseEventEnum::GravitationalWaves => $this->fixSpaceTime($user),
@@ -62,45 +63,66 @@ class ResolveEventController
             GreenhouseEventEnum::Meteorite => $this->pokeMeteorite($user),
         };
 
+        $title = $event === GreenhouseEventEnum::Meteorite ? '\\*poke, poke\\*' : null;
+
         $greenhouseService->restartWeedTimer($greenhouse);
 
         PlayerLogFactory::create($this->em, $user, $message, [ 'Greenhouse' ]);
 
         $this->em->flush();
 
-        return $responseService->success($message);
+        return $responseService
+            ->addReceivedItems($message, $itemsReceived, $title)
+            ->success()
+        ;
     }
 
-    private function shooGoat(User $user): string
+    /**
+     * @return array{string, Inventory[]}
+     */
+    private function shooGoat(User $user): array
     {
+        $items = [];
+
         foreach([ 'Creamy Milk', 'Plain Yogurt', 'Fluff', 'Talon' ] as $itemName)
-            $this->inventoryService->receiveItem($itemName, $user, $user, 'Left behind by a goat that visited ' . $user->getName() . '\'s Greenhouse.', LocationEnum::Home);
+            $items[] = $this->inventoryService->receiveItem($itemName, $user, $user, 'Left behind by a goat that visited ' . $user->getName() . '\'s Greenhouse.', LocationEnum::Home);
 
-        return 'You shoo away the goat. It bounds off into the jungle, leaving behind some Creamy Milk, Plain Yogurt, Fluff, and a Talon!';
+        return [ 'You shoo away the goat. It bounds off into the jungle, leaving behind some Creamy Milk, Plain Yogurt, Fluff, and a Talon!', $items ];
     }
 
-    private function fixSpaceTime(User $user): string
+    /**
+     * @return array{string, Inventory[]}
+     */
+    private function fixSpaceTime(User $user): array
     {
+        $items = [];
+
         for($i = 0; $i < 2; $i++)
-            $this->inventoryService->receiveItem('Gravitational Waves', $user, $user, $user->getName() . ' smoothed this out of the space-time continuum in their Greenhouse.', LocationEnum::Home);
+            $items[] = $this->inventoryService->receiveItem('Gravitational Waves', $user, $user, $user->getName() . ' smoothed this out of the space-time continuum in their Greenhouse.', LocationEnum::Home);
 
-        return 'You smooth out the space-time continuum, and are left holding two Gravitational Waves!';
+        return [ 'You smooth out the space-time continuum, and are left holding two Gravitational Waves!', $items ];
     }
 
-    private function digUpMechanism(User $user): string
+    /**
+     * @return array{string, Inventory[]}
+     */
+    private function digUpMechanism(User $user): array
     {
-        $this->inventoryService->receiveItem('Rusted, Busted Mechanism', $user, $user, $user->getName() . ' dug this up outside their Greenhouse.', LocationEnum::Home);
+        $mechanism = $this->inventoryService->receiveItem('Rusted, Busted Mechanism', $user, $user, $user->getName() . ' dug this up outside their Greenhouse.', LocationEnum::Home);
 
-        return 'You dig up the contraption. It\'s a Rusted, Busted Mechanism! Who knows how long it\'s been buried out here...';
+        return [ 'You dig up the contraption. It\'s a Rusted, Busted Mechanism! Who knows how long it\'s been buried out here...', [ $mechanism ] ];
     }
 
-    private function pokeMeteorite(User $user): string
+    /**
+     * @return array{string, Inventory[]}
+     */
+    private function pokeMeteorite(User $user): array
     {
-        $this->inventoryService->receiveItem('Meteorite', $user, $user, 'This fell out of the sky, and landed outside ' . $user->getName() . '\'s Greenhouse.', LocationEnum::Home);
+        $meteorite = $this->inventoryService->receiveItem('Meteorite', $user, $user, 'This fell out of the sky, and landed outside ' . $user->getName() . '\'s Greenhouse.', LocationEnum::Home);
 
-        $this->inventoryService->receiveItem('Crooked Stick', $user, $user, $user->getName() . ' poked a smoking Meteorite with this.', LocationEnum::Home)
+        $stick = $this->inventoryService->receiveItem('Crooked Stick', $user, $user, $user->getName() . ' poked a smoking Meteorite with this.', LocationEnum::Home)
             ->setEnchantment(EnchantmentRepository::findOneByName($this->em, 'Burnt'));
 
-        return 'You poke it with a Crooked Stick, which immediately catches fire! Once everything\'s cooled down, you collect the Meteorite, and your now-Burnt Crooked Stick.';
+        return [ 'You poke it with a Crooked Stick, which immediately catches fire! Once everything\'s cooled down, you collect the Meteorite, and your now-Burnt Crooked Stick.', [ $meteorite, $stick ] ];
     }
 }

@@ -40,9 +40,7 @@ class MakeOfferingController
 
         $itemIds = RequestFunctions::getUniqueIdsOrThrow($request, 'treasure', 'No items were selected to give???');
 
-        $message = $dragonService->giveTreasures($user, $itemIds);
-
-        $responseService->addFlashMessage($message);
+        $dragonService->giveTreasures($user, $itemIds);
 
         $dragon = DragonHelpers::getAdultDragon($em, $user);
 

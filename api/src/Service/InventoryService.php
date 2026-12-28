@@ -37,6 +37,8 @@ use App\Functions\SpiceRepository;
 use App\Functions\StatusEffectHelpers;
 use App\Model\FoodWithSpice;
 use App\Model\ItemQuantity;
+use App\Model\PetCollectedItems;
+use App\Model\ReceivedItem;
 use App\Service\PetActivity\EatingService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
@@ -185,7 +187,24 @@ class InventoryService
      */
     public function petCollectsEnhancedItem(string|Item $item, ?Enchantment $bonus, ?Spice $spice, Pet $pet, string $comment, PetActivityLog $activityLog): ?Inventory
     {
+        return $this->petCollectsItemWithDetails($item, $pet, $comment, $activityLog, $bonus, $spice)->inventory;
+    }
+
+    /**
+     * Like petCollectsItem, but also reports items the pet lost (by eating them, for example), and any extra items it got
+     * (from its tool, merits, or status effects).
+     *
+     * @throws PSPNotFoundException
+     * @throws EnumInvalidValueException
+     */
+    public function petCollectsItemWithDetails(string|Item $item, Pet $pet, string $comment, PetActivityLog $activityLog, ?Enchantment $bonus = null, ?Spice $spice = null): PetCollectedItems
+    {
+        $originalItemName = is_string($item) ? $item : $item->getName();
+
         $item = $this->getItemWithChanceForLuckyTransformation($item);
+
+        if($item->getName() !== $originalItemName)
+            $activityLog->appendEntry('But what\'s this: the ' . $originalItemName . ' turned out to be ' . $item->getNameWithArticle() . '!');
 
         if($pet->hasStatusEffect(StatusEffectEnum::HotToTheTouch))
             $spice = (!$spice || $this->rng->rngNextInt(1, 4) == 4) ? SpiceRepository::findOneByName($this->em, 'Spicy') : $spice;
@@ -206,6 +225,9 @@ class InventoryService
         $cancelGather = false;
         $replacementItemNames = [];
         $extraItemSpice = null;
+
+        /** @var Inventory[] $extraItems */
+        $extraItems = [];
 
         if($pet->hasMerit(MeritEnum::RUMPELSTILTSKINS_CURSE))
         {
@@ -267,41 +289,15 @@ class InventoryService
                     {
                         $extraItemItem = $this->getItemWithChanceForLuckyTransformation($toolTool->getWhenGatherAlsoGather());
 
-                        $extraItem = new Inventory(owner: $pet->getOwner(), item: $extraItemItem)
-                            ->setCreatedBy($pet->getOwner())
-                            ->addComment($pet->getName() . ' got this by obtaining ' . $item->getName() . ' with their ' . $petTool->getItem()->getName() . '.')
-                            ->setLocation(LocationEnum::Home)
-                            ->setSpice($extraItemSpice)
-                            ->setEnchantment($bonus)
-                        ;
-
-                        $this->applySeasonalSpiceToNewItem($extraItem);
-
-                        if(!$this->houseSimService->getState()->addInventory($extraItem))
-                            $this->em->persist($extraItem);
-
-                        $this->responseService->setReloadInventory();
+                        $extraItems[] = $this->receiveExtraItem($extraItemItem, $pet, $pet->getName() . ' got this by obtaining ' . $item->getName() . ' with their ' . $petTool->getItem()->getName() . '.', $extraItemSpice, $bonus);
 
                         if($toolTool->getWhenGatherPreventGather())
-                            $replacementItemNames[] = $extraItem->getItem()->getNameWithArticle();
+                            $replacementItemNames[] = $extraItemItem->getNameWithArticle();
                     }
                 }
                 else if($toolTool->getAttractsBugs() && $item->getIsBug())
                 {
-                    $extraItem = new Inventory(owner: $pet->getOwner(), item: $item)
-                        ->setCreatedBy($pet->getOwner())
-                        ->addComment($pet->getName() . ' got this by obtaining ' . $item->getName() . ' with their ' . $petTool->getItem()->getName() . '.')
-                        ->setLocation(LocationEnum::Home)
-                        ->setSpice($extraItemSpice)
-                        ->setEnchantment($bonus)
-                    ;
-
-                    $this->applySeasonalSpiceToNewItem($extraItem);
-
-                    if(!$this->houseSimService->getState()->addInventory($extraItem))
-                        $this->em->persist($extraItem);
-
-                    $this->responseService->setReloadInventory();
+                    $extraItems[] = $this->receiveExtraItem($item, $pet, $pet->getName() . ' got this by obtaining ' . $item->getName() . ' with their ' . $petTool->getItem()->getName() . '.', $extraItemSpice, $bonus);
                 }
             }
 
@@ -326,41 +322,15 @@ class InventoryService
                             $bonusEffects->getWhenGatherAlsoGather()
                         );
 
-                        $extraItem = new Inventory(owner: $pet->getOwner(), item: $extraItemItem)
-                            ->setCreatedBy($pet->getOwner())
-                            ->addComment($pet->getName() . ' got this by obtaining ' . $item->getName() . ' with their ' . $petTool->getItem()->getName() . '.')
-                            ->setLocation(LocationEnum::Home)
-                            ->setSpice($extraItemSpice)
-                            ->setEnchantment($bonus)
-                        ;
-
-                        $this->applySeasonalSpiceToNewItem($extraItem);
-
-                        if(!$this->houseSimService->getState()->addInventory($extraItem))
-                            $this->em->persist($extraItem);
-
-                        $this->responseService->setReloadInventory();
+                        $extraItems[] = $this->receiveExtraItem($extraItemItem, $pet, $pet->getName() . ' got this by obtaining ' . $item->getName() . ' with their ' . $petTool->getItem()->getName() . '.', $extraItemSpice, $bonus);
 
                         if($bonusEffects->getWhenGatherPreventGather())
-                            $replacementItemNames[] = $extraItem->getItem()->getNameWithArticle();
+                            $replacementItemNames[] = $extraItemItem->getNameWithArticle();
                     }
                 }
                 else if($bonusEffects->getAttractsBugs() && $item->getIsBug())
                 {
-                    $extraItem = new Inventory(owner: $pet->getOwner(), item: $item)
-                        ->setCreatedBy($pet->getOwner())
-                        ->addComment($pet->getName() . ' got this by obtaining ' . $item->getName() . ' with their ' . $pet->getTool()->getItem()->getName() . '.')
-                        ->setLocation(LocationEnum::Home)
-                        ->setSpice($extraItemSpice)
-                        ->setEnchantment($bonus)
-                    ;
-
-                    $this->applySeasonalSpiceToNewItem($extraItem);
-
-                    if(!$this->houseSimService->getState()->addInventory($extraItem))
-                        $this->em->persist($extraItem);
-
-                    $this->responseService->setReloadInventory();
+                    $extraItems[] = $this->receiveExtraItem($item, $pet, $pet->getName() . ' got this by obtaining ' . $item->getName() . ' with their ' . $pet->getTool()->getItem()->getName() . '.', $extraItemSpice, $bonus);
                 }
             }
         }
@@ -369,108 +339,57 @@ class InventoryService
         {
             $musicNote = ItemRepository::findOneByName($this->em, 'Music Note');
 
-            $extraItem = new Inventory(owner: $pet->getOwner(), item: $musicNote)
-                ->setCreatedBy($pet->getOwner())
-                ->addComment($pet->getName() . ' got this by obtaining ' . $item->getName() . ' as a Celestial Choruser.')
-                ->setLocation(LocationEnum::Home)
-                ->setSpice($extraItemSpice)
-                ->setEnchantment($bonus)
-            ;
-
             $activityLog->addInterestingness(PetActivityLogInterestingness::ActivityUsingMerit);
 
-            $this->applySeasonalSpiceToNewItem($extraItem);
-
-            if(!$this->houseSimService->getState()->addInventory($extraItem))
-                $this->em->persist($extraItem);
-
-            $this->responseService->setReloadInventory();
+            $extraItems[] = $this->receiveExtraItem($musicNote, $pet, $pet->getName() . ' got this by obtaining ' . $item->getName() . ' as a Celestial Choruser.', $extraItemSpice, $bonus);
         }
 
         if($pet->hasStatusEffect(StatusEffectEnum::FruitClobbering) && $item->hasItemGroup('Fresh Fruit'))
         {
             $pectin = ItemRepository::findOneByName($this->em, 'Pectin');
 
-            $extraItem = new Inventory(owner: $pet->getOwner(), item: $pectin)
-                ->setCreatedBy($pet->getOwner())
-                ->addComment($pet->getName() . ' got this by obtaining ' . $item->getName() . ' while ' . StatusEffectEnum::FruitClobbering->value . '.')
-                ->setLocation(LocationEnum::Home)
-                ->setSpice($extraItemSpice)
-                ->setEnchantment($bonus)
-            ;
-
-            $this->applySeasonalSpiceToNewItem($extraItem);
-
-            if(!$this->houseSimService->getState()->addInventory($extraItem))
-                $this->em->persist($extraItem);
-
-            $this->responseService->setReloadInventory();
+            $extraItems[] = $this->receiveExtraItem($pectin, $pet, $pet->getName() . ' got this by obtaining ' . $item->getName() . ' while ' . StatusEffectEnum::FruitClobbering->value . '.', $extraItemSpice, $bonus);
         }
 
         if($pet->hasMerit(MeritEnum::LIGHTNING_REINS) && $item->getName() === 'Lightning in a Bottle')
         {
             $pectin = ItemRepository::findOneByName($this->em, 'Quintessence');
 
-            $extraItem = new Inventory(owner: $pet->getOwner(), item: $pectin)
-                ->setCreatedBy($pet->getOwner())
-                ->addComment($pet->getName() . ' got this by obtaining ' . $item->getName() . ' with its Lightning Reins.')
-                ->setLocation(LocationEnum::Home)
-                ->setEnchantment($bonus)
-            ;
-
-            if(!$this->houseSimService->getState()->addInventory($extraItem))
-                $this->em->persist($extraItem);
-
-            $this->responseService->setReloadInventory();
+            $extraItems[] = $this->receiveExtraItem($pectin, $pet, $pet->getName() . ' got this by obtaining ' . $item->getName() . ' with its Lightning Reins.', null, $bonus);
         }
 
         if($pet->hasStatusEffect(StatusEffectEnum::Spiced) && $item->getSpice())
         {
-            $extraItem = new Inventory(owner: $pet->getOwner(), item: $item)
-                ->setCreatedBy($pet->getOwner())
-                ->addComment($pet->getName() . ' got this extra ' . $item->getName() . ' thanks to being ' . StatusEffectEnum::Spiced->value . '.')
-                ->setLocation(LocationEnum::Home)
-                ->setEnchantment($bonus)
-            ;
-
-            if(!$this->houseSimService->getState()->addInventory($extraItem))
-                $this->em->persist($extraItem);
-
-            $this->responseService->setReloadInventory();
+            $extraItems[] = $this->receiveExtraItem($item, $pet, $pet->getName() . ' got this extra ' . $item->getName() . ' thanks to being ' . StatusEffectEnum::Spiced->value . '.', null, $bonus);
         }
 
         if($pet->hasStatusEffect(StatusEffectEnum::Hoppin) && str_ends_with($item->getName(), 'Toad Legs'))
         {
-            $extraItem = new Inventory(owner: $pet->getOwner(), item: $item)
-                ->setCreatedBy($pet->getOwner())
-                ->addComment($pet->getName() . ' got this extra ' . $item->getName() . ' thanks to being ' . StatusEffectEnum::Hoppin->value . '.')
-                ->setLocation(LocationEnum::Home)
-                ->setSpice($extraItemSpice)
-                ->setEnchantment($bonus)
-            ;
-
-            $this->applySeasonalSpiceToNewItem($extraItem);
-
-            if(!$this->houseSimService->getState()->addInventory($extraItem))
-                $this->em->persist($extraItem);
-
-            $this->responseService->setReloadInventory();
+            $extraItems[] = $this->receiveExtraItem($item, $pet, $pet->getName() . ' got this extra ' . $item->getName() . ' thanks to being ' . StatusEffectEnum::Hoppin->value . '.', $extraItemSpice, $bonus);
         }
+
+        $receivedExtraItems = array_map(ReceivedItem::fromInventory(...), $extraItems);
 
         if($cancelGather)
         {
+            $this->logCreatedItems($activityLog, $extraItems);
+
             if(count($replacementItemNames) > 0)
                 $activityLog->appendEntry('And ' . ActivityHelpers::PetName($pet) . '\'s ' . $item->getName() . ' transformed into ' . ArrayFunctions::list_nice($replacementItemNames) . '!');
             else
                 $activityLog->appendEntry('However, ' . ActivityHelpers::PetName($pet) . '\'s ' . $item->getName() . ' melted away instantly!');
 
-            return null;
+            return new PetCollectedItems(null, [ new ReceivedItem($item, $spice, $bonus, lost: true), ...$receivedExtraItems ]);
         }
 
         if($item->getFood() !== null && count($pet->getLunchboxItems()) === 0 && $this->rng->rngNextInt(1, 20) < 10 - $pet->getFood() - $pet->getJunk() / 2)
         {
             if($this->eatingService->doEat($pet, new FoodWithSpice($item, $spice), $activityLog))
-                return null;
+            {
+                $this->logCreatedItems($activityLog, $extraItems);
+
+                return new PetCollectedItems(null, [ new ReceivedItem($item, $spice, $bonus, lost: true), ...$receivedExtraItems ]);
+            }
         }
 
         $i = new Inventory(owner: $pet->getOwner(), item: $item)
@@ -486,11 +405,41 @@ class InventoryService
         if(!$this->houseSimService->getState()->addInventory($i))
             $this->em->persist($i);
 
-        $activityLog->addCreatedItem($item);
+        // the item itself must come first: reenactments only show a log's first item
+        $this->logCreatedItems($activityLog, [ $i, ...$extraItems ]);
 
         $this->responseService->setReloadInventory();
 
-        return $i;
+        return new PetCollectedItems($i, [ ReceivedItem::fromInventory($i), ...$receivedExtraItems ]);
+    }
+
+    private function receiveExtraItem(Item $item, Pet $pet, string $comment, ?Spice $spice, ?Enchantment $bonus): Inventory
+    {
+        $extraItem = new Inventory(owner: $pet->getOwner(), item: $item)
+            ->setCreatedBy($pet->getOwner())
+            ->addComment($comment)
+            ->setLocation(LocationEnum::Home)
+            ->setSpice($spice)
+            ->setEnchantment($bonus)
+        ;
+
+        $this->applySeasonalSpiceToNewItem($extraItem);
+
+        if(!$this->houseSimService->getState()->addInventory($extraItem))
+            $this->em->persist($extraItem);
+
+        $this->responseService->setReloadInventory();
+
+        return $extraItem;
+    }
+
+    /**
+     * @param Inventory[] $inventory
+     */
+    private function logCreatedItems(PetActivityLog $activityLog, array $inventory): void
+    {
+        foreach($inventory as $i)
+            $activityLog->addCreatedItem($i->getItem());
     }
 
     private function applySeasonalSpiceToNewItem(Inventory $i): Inventory

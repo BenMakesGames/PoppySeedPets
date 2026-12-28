@@ -8,6 +8,7 @@
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
 import {PetActivitySerializationGroup} from "./pet-activity-logs/pet-activity.serialization-group";
+import {GotStuffSerializationGroup} from "./got-stuff.serialization-group";
 import {MyAccountSerializationGroup} from "./my-account/my-account.serialization-group";
 
 export interface ApiResponseModel<T>
@@ -17,6 +18,7 @@ export interface ApiResponseModel<T>
   user?: MyAccountSerializationGroup;
   data: T;
   activity?: PetActivitySerializationGroup[];
+  gotStuff?: GotStuffSerializationGroup;
   event: any;
   reloadPets?: boolean;
   reloadInventory?: boolean;
