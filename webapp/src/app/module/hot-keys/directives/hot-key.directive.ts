@@ -26,7 +26,7 @@ export class HotKeyDirective implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.hotKeys.addShortcut(this.hotKey).subscribe(() => {
+    this.subscription = this.hotKeys.addShortcut(this.hotKey).subscribe(() => {
       // TODO: this works for hrefs which don't go off-site; not so sure it works for other things, but
       // for PSP's use-case, that's probs fine...
       if(this.element.nativeElement.getAttribute('href'))
