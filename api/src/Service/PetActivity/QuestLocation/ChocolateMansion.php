@@ -197,7 +197,7 @@ class ChocolateMansion
         {
             $activityLog = $this->createLog(
                 $party,
-                $description . ActivityHelpers::PetName($combat->pet) . ' fought back, and took a chunk out of the creature, forcing it to flee!',
+                $description . self::getFighters($party) . ' fought back, and took a chunk out of the creature, forcing it to flee!',
                 [ PetActivityLogTagEnum::Fighting ]
             );
 
@@ -629,7 +629,7 @@ class ChocolateMansion
             foreach($party->getPets() as $pet)
                 $pet->increaseSafety(-3);
 
-            $description .= $fighter . ' fought hard, but the vampire was too powerful, and they were forced to flee';
+            $description .= self::getFighters($party) . ' fought hard, but the vampire was too powerful, and they were forced to flee';
 
             if($isBitten)
             {
@@ -682,6 +682,14 @@ class ChocolateMansion
     private static function getStage(UserQuestLocation $progress): ChocolateMansionStageEnum
     {
         return ChocolateMansionStageEnum::from($progress->getStage());
+    }
+
+    /**
+     * For starting a sentence about something the whole party did.
+     */
+    private static function getFighters(QuestParty $party): string
+    {
+        return count($party->members) > 1 ? 'They' : ActivityHelpers::PetName($party->leader->getPet());
     }
 
     private static function isInWereform(QuestParty $party): bool
