@@ -283,7 +283,8 @@ export class MenuComponent implements OnInit, OnDestroy {
       icon: MailboxIconComponent,
       name: 'Mailbox',
       url: '/mailbox',
-      shortcutKey: 'shift.x',
+      shortcutKey: 'code:shift.Period',
+      shortcutDisplay: 'shift+.',
     },
     painter: {
       icon: PainterIconComponent,
@@ -307,7 +308,7 @@ export class MenuComponent implements OnInit, OnDestroy {
       icon: ExpeditionsIconComponent,
       name: 'Expeditions',
       url: '/expeditions',
-      shortcutKey: 'shift.q',
+      shortcutKey: 'shift.x',
     },
     achievements: {
       icon: AchievementsIconComponent,
