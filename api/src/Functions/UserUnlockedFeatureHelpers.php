@@ -20,15 +20,10 @@ use Doctrine\ORM\EntityManagerInterface;
 
 final class UserUnlockedFeatureHelpers
 {
-    // warning: side effects!
-    private static array $createdThisRequest = [];
-
     public static function create(EntityManagerInterface $em, User $user, UnlockableFeatureEnum $feature): void
     {
-        if(in_array($feature, UserUnlockedFeatureHelpers::$createdThisRequest))
+        if($user->hasUnlockedFeature($feature))
             return;
-
-        UserUnlockedFeatureHelpers::$createdThisRequest[] = $feature;
 
         $entity = new UserUnlockedFeature($user, $feature);
 
