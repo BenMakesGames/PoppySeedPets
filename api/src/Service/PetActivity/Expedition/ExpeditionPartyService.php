@@ -85,6 +85,30 @@ class ExpeditionPartyService
      */
     public function skillRollFor(array $members, callable $getBonus): ExpeditionPartyRoll
     {
+        [ $pet, $bonus ] = $this->combineBonuses($members, $getBonus);
+
+        return new ExpeditionPartyRoll($pet, $this->rng->rngSkillRoll($bonus));
+    }
+
+    /**
+     * Like skillRoll(), but the whole bonus always counts (it's added to a d20), so that skilled pets can't fail easy tasks.
+     *
+     * @param callable(ComputedPetSkills): int $getBonus
+     */
+    public function reliableSkillRoll(ExpeditionParty $party, callable $getBonus): ExpeditionPartyRoll
+    {
+        [ $pet, $bonus ] = $this->combineBonuses($party->members, $getBonus);
+
+        return new ExpeditionPartyRoll($pet, $this->rng->rngNextInt(1, 20) + $bonus);
+    }
+
+    /**
+     * @param non-empty-list<ComputedPetSkills> $members
+     * @param callable(ComputedPetSkills): int $getBonus
+     * @return array{Pet, int} the best-suited pet, and its bonus (including help from the others)
+     */
+    private function combineBonuses(array $members, callable $getBonus): array
+    {
         $bonuses = array_map($getBonus, $members);
         $best = max($bonuses);
         $bestIndex = (int)array_search($best, $bonuses, true);
@@ -94,7 +118,7 @@ class ExpeditionPartyService
         foreach($bonuses as $bonus)
             $best += max(1, intdiv($bonus, 4));
 
-        return new ExpeditionPartyRoll($members[$bestIndex]->getPet(), $this->rng->rngSkillRoll($best));
+        return [ $members[$bestIndex]->getPet(), $best ];
     }
 
     public function spendTime(ExpeditionParty $party, int $minutes, string $activityStat, ?bool $success): void

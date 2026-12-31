@@ -20,6 +20,7 @@ enum ExpeditionLocationEnum: string
 {
     case ChocolateMansion = 'chocolateMansion';
     case BurntForest = 'burntForest';
+    case CaerbannogCave = 'caerbannogCave';
 
     public function getName(): string
     {
@@ -27,6 +28,7 @@ enum ExpeditionLocationEnum: string
         {
             self::ChocolateMansion => 'Le Manoir de Chocolat',
             self::BurntForest => 'The Burnt Forest',
+            self::CaerbannogCave => 'Caerbannog Cave',
         };
     }
 
@@ -39,6 +41,7 @@ enum ExpeditionLocationEnum: string
         {
             self::ChocolateMansion => 'manoir-chocolat',
             self::BurntForest => 'burnt-forest',
+            self::CaerbannogCave => 'caerbannog-cave',
         };
     }
 
@@ -51,6 +54,7 @@ enum ExpeditionLocationEnum: string
         {
             self::ChocolateMansion => ChocolateMansionStageEnum::from($stage)->getDescription(),
             self::BurntForest => BurntForestStageEnum::from($stage)->getDescription(),
+            self::CaerbannogCave => CaerbannogCaveStageEnum::from($stage)->getDescription(),
         };
     }
 
@@ -63,6 +67,7 @@ enum ExpeditionLocationEnum: string
         {
             self::ChocolateMansion => PetActivityLogTagEnum::Le_Manoir_de_Chocolat,
             self::BurntForest => PetActivityLogTagEnum::Location_The_Burnt_Forest,
+            self::CaerbannogCave => PetActivityLogTagEnum::Location_Caerbannog_Cave,
         };
     }
 }
