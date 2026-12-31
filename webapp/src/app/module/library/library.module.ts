@@ -17,7 +17,7 @@ import { NgForOf, NgIf } from "@angular/common";
 import { UrlPaginatorComponent } from "../shared/component/url-paginator/url-paginator.component";
 import { LibraryRoutingModule } from "./library-routing.module";
 import {HasUnlockedFeaturePipe} from "../shared/pipe/has-unlocked-feature.pipe";
-import { SvgIconComponent } from "../shared/component/svg-icon/svg-icon.component";
+import { PortalIconComponent } from "../shared/component/icons/portal-icon/portal-icon.component";
 
 @NgModule({
   declarations: [
@@ -33,7 +33,7 @@ import { SvgIconComponent } from "../shared/component/svg-icon/svg-icon.componen
     UrlPaginatorComponent,
     LibraryRoutingModule,
     HasUnlockedFeaturePipe,
-    SvgIconComponent,
+    PortalIconComponent,
   ]
 })
 export class LibraryModule { }

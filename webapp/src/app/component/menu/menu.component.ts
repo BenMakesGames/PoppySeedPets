@@ -7,13 +7,38 @@
  *
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
-import {Component, ElementRef, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, ElementRef, OnDestroy, OnInit, Type, ViewChild} from '@angular/core';
 import {UserSessionService} from "../../service/user-session.service";
 import { MyAccountSerializationGroup, UserMenuItem } from "../../model/my-account/my-account.serialization-group";
 import {Subscription} from "rxjs";
 import {UserDataService} from "../../service/user-data.service";
 import { WeatherService } from "../../module/shared/service/weather.service";
 import { ApiService } from "../../module/shared/service/api.service";
+import { AchievementsIconComponent } from "../../module/shared/component/icons/achievements-icon/achievements-icon.component";
+import { BasementIconComponent } from "../../module/shared/component/icons/basement-icon/basement-icon.component";
+import { BeehiveIconComponent } from "../../module/shared/component/icons/beehive-icon/beehive-icon.component";
+import { BookstoreIconComponent } from "../../module/shared/component/icons/bookstore-icon/bookstore-icon.component";
+import { CookingBuddyIconComponent } from "../../module/shared/component/icons/cooking-buddy-icon/cooking-buddy-icon.component";
+import { DragonDenIconComponent } from "../../module/shared/component/icons/dragon-den-icon/dragon-den-icon.component";
+import { FieldGuideIconComponent } from "../../module/shared/component/icons/field-guide-icon/field-guide-icon.component";
+import { FireplaceIconComponent } from "../../module/shared/component/icons/fireplace-icon/fireplace-icon.component";
+import { FloristIconComponent } from "../../module/shared/component/icons/florist-icon/florist-icon.component";
+import { GreenhouseIconComponent } from "../../module/shared/component/icons/greenhouse-icon/greenhouse-icon.component";
+import { GrocerIconComponent } from "../../module/shared/component/icons/grocer-icon/grocer-icon.component";
+import { HattierIconComponent } from "../../module/shared/component/icons/hattier-icon/hattier-icon.component";
+import { HomeIconComponent } from "../../module/shared/component/icons/home-icon/home-icon.component";
+import { InfinityVaultIconComponent } from "../../module/shared/component/icons/infinity-vault-icon/infinity-vault-icon.component";
+import { LibraryIconComponent } from "../../module/shared/component/icons/library-icon/library-icon.component";
+import { MailboxIconComponent } from "../../module/shared/component/icons/mailbox-icon/mailbox-icon.component";
+import { MarketIconComponent } from "../../module/shared/component/icons/market-icon/market-icon.component";
+import { MuseumIconComponent } from "../../module/shared/component/icons/museum-icon/museum-icon.component";
+import { PainterIconComponent } from "../../module/shared/component/icons/painter-icon/painter-icon.component";
+import { ParkIconComponent } from "../../module/shared/component/icons/park-icon/park-icon.component";
+import { PetLogsIconComponent } from "../../module/shared/component/icons/pet-logs-icon/pet-logs-icon.component";
+import { PetShelterIconComponent } from "../../module/shared/component/icons/pet-shelter-icon/pet-shelter-icon.component";
+import { PlazaIconComponent } from "../../module/shared/component/icons/plaza-icon/plaza-icon.component";
+import { TraderIconComponent } from "../../module/shared/component/icons/trader-icon/trader-icon.component";
+import { ZoologistIconComponent } from "../../module/shared/component/icons/zoologist-icon/zoologist-icon.component";
 
 @Component({
     selector: 'app-menu',
@@ -137,142 +162,142 @@ export class MenuComponent implements OnInit, OnDestroy {
     this.editing = false;
   }
 
-  readonly MENU_ITEMS = {
+  readonly MENU_ITEMS: Record<string, MenuItemInfo> = {
     home: {
-      icon: 'home',
+      icon: HomeIconComponent,
       name: 'Home',
       url: '/home',
       shortcutKey: 'shift.h',
     },
     cookingBuddy: {
-      icon: 'cooking-buddy',
+      icon: CookingBuddyIconComponent,
       name: 'Cooking Buddy',
       url: '/cookingBuddy',
       shortcutKey: 'code:shift.Comma',
       shortcutDisplay: 'shift+,',
     },
     basement: {
-      icon: 'basement',
+      icon: BasementIconComponent,
       name: 'Basement',
       url: '/basement',
       shortcutKey: 'shift.a',
     },
     infinityVault: {
-      icon: 'infinity-vault',
+      icon: InfinityVaultIconComponent,
       name: 'Infinity Vault',
       url: '/infinityVault',
       shortcutKey: 'shift.v',
     },
     greenhouse: {
-      icon: 'greenhouse',
+      icon: GreenhouseIconComponent,
       name: 'Greenhouse',
       url: '/greenhouse',
       shortcutKey: 'shift.e',
     },
     beehive: {
-      icon: 'beehive',
+      icon: BeehiveIconComponent,
       name: 'Beehive',
       url: '/beehive',
       shortcutKey: 'shift.b',
     },
     dragonDen: {
-      icon: 'dragon-den',
+      icon: DragonDenIconComponent,
       name: 'Dragon Den',
       url: '/dragon',
       shortcutKey: 'shift.d',
     },
     library: {
-      icon: 'library',
+      icon: LibraryIconComponent,
       name: 'Library',
       url: '/library',
       shortcutKey: 'shift.y',
     },
     fireplace: {
-      icon: 'fireplace',
+      icon: FireplaceIconComponent,
       name: 'Fireplace',
       url: '/fireplace',
       shortcutKey: 'shift.f',
     },
     park: {
-      icon: 'park',
+      icon: ParkIconComponent,
       name: 'Park',
       url: '/park',
       shortcutKey: 'shift.k',
     },
     plaza: {
-      icon: 'plaza',
+      icon: PlazaIconComponent,
       name: 'Plaza',
       url: '/plaza',
       shortcutKey: 'shift.z',
     },
     museum: {
-      icon: 'museum',
+      icon: MuseumIconComponent,
       name: 'Museum',
       url: '/museum',
       shortcutKey: 'shift.u',
     },
     market: {
-      icon: 'market',
+      icon: MarketIconComponent,
       name: 'Market',
       url: '/market',
       shortcutKey: 'shift.m',
     },
     grocer: {
-      icon: 'grocer',
+      icon: GrocerIconComponent,
       name: 'Grocer',
       url: '/grocer',
       shortcutKey: 'shift.g',
     },
     petShelter: {
-      icon: 'pet-shelter',
+      icon: PetShelterIconComponent,
       name: 'Pet Shelter',
       url: '/petShelter',
       shortcutKey: 'shift.p',
     },
     bookstore: {
-      icon: 'bookstore',
+      icon: BookstoreIconComponent,
       name: 'Bookstore',
       url: '/bookstore',
       shortcutKey: 'shift.o',
     },
     trader: {
-      icon: 'trader',
+      icon: TraderIconComponent,
       name: 'Trader',
       url: '/trader',
       shortcutKey: 'shift.r',
     },
     hattier: {
-      icon: 'hattier',
+      icon: HattierIconComponent,
       name: 'Hattier',
       url: '/hattier',
       shortcutKey: 'shift.t',
     },
     fieldGuide: {
-      icon: 'fieldGuide',
+      icon: FieldGuideIconComponent,
       name: 'Field Guide',
       url: '/fieldGuide',
       shortcutKey: 'shift.i',
     },
     mailbox: {
-      icon: 'mailbox',
+      icon: MailboxIconComponent,
       name: 'Mailbox',
       url: '/mailbox',
       shortcutKey: 'shift.x',
     },
     painter: {
-      icon: 'painter',
+      icon: PainterIconComponent,
       name: 'Painter',
       url: '/painter',
       shortcutKey: 'shift.n',
     },
     florist: {
-      icon: 'florist',
+      icon: FloristIconComponent,
       name: 'Florist',
       url: '/florist',
       shortcutKey: 'shift.l',
     },
     journal: {
-      icon: 'pet-logs',
+      icon: PetLogsIconComponent,
       name: 'Journal',
       url: '/journal/pet',
       shortcutKey: 'shift.j',
@@ -284,16 +309,25 @@ export class MenuComponent implements OnInit, OnDestroy {
       shortcutKey: 'shift.q',
     },
     achievements: {
-      icon: 'achievements',
+      icon: AchievementsIconComponent,
       name: 'Achievements',
       url: '/achievements',
       shortcutKey: 'shift.c',
     },
     zoologist: {
-      icon: 'zoologist',
+      icon: ZoologistIconComponent,
       name: 'Zoologist',
       url: '/zoologist',
       shortcutKey: 'shift.s',
     }
   };
+}
+
+interface MenuItemInfo
+{
+  icon: Type<unknown>|null;
+  name: string;
+  url: string;
+  shortcutKey: string;
+  shortcutDisplay?: string;
 }

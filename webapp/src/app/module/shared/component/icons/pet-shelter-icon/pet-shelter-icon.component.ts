@@ -7,15 +7,13 @@
  *
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 @Component({
-  standalone: true,
-  selector: 'app-svg-icon',
-  template: `<svg><use [attr.xlink:href]="'/assets/images/icons/' + sheet + '.svg#' + icon"></use></svg>`,
-  styleUrls: ['./svg-icon.component.scss']
+  selector: 'app-pet-shelter-icon',
+  templateUrl: './pet-shelter-icon.component.svg',
+  styleUrl: '../icon.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class SvgIconComponent {
-  @Input() sheet = '';
-  @Input() icon = '';
+export class PetShelterIconComponent {
 }

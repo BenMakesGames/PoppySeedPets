@@ -7,24 +7,13 @@
  *
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
-import { Pipe, PipeTransform } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-@Pipe({
-  standalone: true,
-  name: 'locationSprite'
+@Component({
+  selector: 'app-beehive-icon',
+  templateUrl: './beehive-icon.component.svg',
+  styleUrl: '../icon.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class LocationSpritePipe implements PipeTransform {
-
-  readonly LOCATION_SPRITES = {
-    'daycare': 'pet-shelter',
-    'dragon den': 'dragon-den',
-  };
-
-  transform(location: string): string {
-    if(location in this.LOCATION_SPRITES)
-      return this.LOCATION_SPRITES[location];
-    else
-      return location;
-  }
-
+export class BeehiveIconComponent {
 }

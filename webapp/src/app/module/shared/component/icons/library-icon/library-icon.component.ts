@@ -7,12 +7,13 @@
  *
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
-:host {
-  display: block;
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-  > svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
+@Component({
+  selector: 'app-library-icon',
+  templateUrl: './library-icon.component.svg',
+  styleUrl: '../icon.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class LibraryIconComponent {
 }
