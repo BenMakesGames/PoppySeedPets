@@ -16,7 +16,7 @@ namespace App\Service\PetActivity;
 use App\Enum\UserStat;
 use App\Model\ComputedPetSkills;
 use App\Service\IRandom;
-use App\Service\PetActivity\QuestLocation\ChocolateMansion;
+use App\Service\PetActivity\Expedition\ChocolateMansion;
 use App\Service\PetActivity\SpecialLocations\Caerbannog;
 use App\Service\PetActivity\SpecialLocations\FructalPlaneService;
 use App\Service\PetActivity\SpecialLocations\HeartDimensionService;

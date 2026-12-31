@@ -15,7 +15,7 @@ namespace App\Model;
 
 use App\Entity\Pet;
 
-final readonly class QuestPartyRoll
+final readonly class ExpeditionPartyRoll
 {
     /**
      * @param Pet $pet the pet that was best-suited to the task, and so did most of the work

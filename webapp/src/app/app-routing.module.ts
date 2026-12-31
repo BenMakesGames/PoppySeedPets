@@ -32,7 +32,7 @@ import {MustHaveUnlockedDragonGuard} from "./guard/must-have-unlocked-dragon.gua
 import { MustHaveUnlockedMarketGuard } from "./guard/must-have-unlocked-market.guard";
 import { MustHaveUnlockedHattierGuard } from "./guard/must-have-unlocked-hattier.guard";
 import { MustHaveUnlockedFieldGuideGuard } from "./guard/must-have-unlocked-field-guide.guard";
-import { MustHaveUnlockedQuestsGuard } from "./guard/must-have-unlocked-quests.guard";
+import { MustHaveUnlockedExpeditionsGuard } from "./guard/must-have-unlocked-expeditions.guard";
 import { MustHaveUnlockedZoologistGuard } from "./guard/must-have-unlocked-zoologist.guard";
 import { MustHaveUnlockedLibraryGuard } from "./guard/must-have-unlocked-library.guard";
 import { MustHaveUnlockedInfinityVaultGuard } from "./guard/must-have-unlocked-infinity-vault.guard";
@@ -74,7 +74,7 @@ const routes: Routes = [
   { path: 'news', loadChildren: () => import('./module/news/news.module').then(m => m.NewsModule), canActivate: [ AnyGuard ] },
   { path: 'starKindred', loadChildren: () => import('./module/star-kindred/star-kindred.module').then(m => m.StarKindredModule), canActivate: [ MustBeLoggedInGuard ] },
   { path: 'achievements', loadChildren: () => import('./module/badges/badges.module').then(m => m.BadgesModule), canActivate: [ MustBeLoggedInGuard ] },
-  { path: 'quests', loadChildren: () => import('./module/quests/quests.module').then(m => m.QuestsModule), canActivate: [ MustHaveUnlockedQuestsGuard ] },
+  { path: 'expeditions', loadChildren: () => import('./module/expeditions/expeditions.module').then(m => m.ExpeditionsModule), canActivate: [ MustHaveUnlockedExpeditionsGuard ] },
   { path: 'zoologist', loadChildren: () => import('./module/zoologist/zoologist.module').then(m => m.ZoologistModule), canActivate: [ MustHaveUnlockedZoologistGuard ] },
   { path: 'library', loadChildren: () => import('./module/library/library.module').then(m => m.LibraryModule), canActivate: [ MustHaveUnlockedLibraryGuard ] },
 

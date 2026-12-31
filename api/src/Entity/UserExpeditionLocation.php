@@ -13,18 +13,18 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
-use App\Enum\QuestLocationEnum;
+use App\Enum\ExpeditionLocationEnum;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A player's progress through a quest location.
+ * A player's progress through an expedition location.
  *
- * Get these from QuestLocationService, which also takes care of unlocking the Quests page.
+ * Get these from ExpeditionLocationService, which also takes care of unlocking the Expeditions page.
  */
-#[ORM\Table]
+#[ORM\Table(name: 'user_quest_location')]
 #[ORM\UniqueConstraint(name: 'user_id_location_idx', columns: ['user_id', 'location'])]
 #[ORM\Entity]
-class UserQuestLocation
+class UserExpeditionLocation
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -36,8 +36,8 @@ class UserQuestLocation
     #[ORM\JoinColumn(nullable: false)]
     private User $user;
 
-    #[ORM\Column(type: 'string', length: 40, enumType: QuestLocationEnum::class)]
-    private QuestLocationEnum $location;
+    #[ORM\Column(type: 'string', length: 40, enumType: ExpeditionLocationEnum::class)]
+    private ExpeditionLocationEnum $location;
 
     /** What each stage means is up to the location. */
     #[ORM\Column(type: 'integer')]
@@ -61,7 +61,7 @@ class UserQuestLocation
     /** @phpstan-ignore property.unused */
     private int $version;
 
-    public function __construct(User $user, QuestLocationEnum $location, \DateTimeImmutable $discoveredOn)
+    public function __construct(User $user, ExpeditionLocationEnum $location, \DateTimeImmutable $discoveredOn)
     {
         $this->user = $user;
         $this->location = $location;
@@ -78,7 +78,7 @@ class UserQuestLocation
         return $this->user;
     }
 
-    public function getLocation(): QuestLocationEnum
+    public function getLocation(): ExpeditionLocationEnum
     {
         return $this->location;
     }
@@ -89,7 +89,7 @@ class UserQuestLocation
     }
 
     /**
-     * @internal use QuestLocationService::advance()
+     * @internal use ExpeditionLocationService::advance()
      */
     public function advanceTo(int $stage): void
     {
@@ -110,7 +110,7 @@ class UserQuestLocation
     }
 
     /**
-     * @internal use QuestLocationService::beginExpedition()
+     * @internal use ExpeditionLocationService::beginExpedition()
      */
     public function recordExpedition(): void
     {
@@ -123,7 +123,7 @@ class UserQuestLocation
     }
 
     /**
-     * @internal use QuestLocationService::complete()
+     * @internal use ExpeditionLocationService::complete()
      */
     public function setCompletedBy(Pet $completedBy): void
     {

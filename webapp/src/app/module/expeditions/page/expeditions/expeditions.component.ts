@@ -13,40 +13,40 @@ import { ApiService } from "../../../shared/service/api.service";
 import { HelperPetSerializationGroup } from "../../../../model/helper-pet.serialization-group";
 
 @Component({
-    templateUrl: './quests.component.html',
-    styleUrls: ['./quests.component.scss'],
+    templateUrl: './expeditions.component.html',
+    styleUrls: ['./expeditions.component.scss'],
     standalone: false
 })
-export class QuestsComponent implements OnInit, OnDestroy {
-  pageMeta = { title: 'Quests' };
+export class ExpeditionsComponent implements OnInit, OnDestroy {
+  pageMeta = { title: 'Expeditions' };
 
-  questsSubscription = Subscription.EMPTY;
-  quests: QuestDto[]|null = null;
+  expeditionsSubscription = Subscription.EMPTY;
+  expeditions: ExpeditionDto[]|null = null;
 
   constructor(private readonly api: ApiService)
   {
   }
 
   ngOnInit() {
-    this.questsSubscription = this.api.get<QuestDto[]>('/quest').subscribe({
+    this.expeditionsSubscription = this.api.get<ExpeditionDto[]>('/expedition').subscribe({
       next: r => {
-        this.quests = r.data;
+        this.expeditions = r.data;
       }
     });
   }
 
   ngOnDestroy() {
-    this.questsSubscription.unsubscribe();
+    this.expeditionsSubscription.unsubscribe();
   }
 }
 
-interface QuestDto
+interface ExpeditionDto
 {
   location: string;
   name: string;
   image: string;
   status: string;
-  expeditions: number;
+  timesLed: number;
   activityLogTag: string;
   completedBy: HelperPetSerializationGroup|null;
 }

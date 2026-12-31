@@ -16,7 +16,7 @@ namespace App\Enum;
 /**
  * Places that pets explore in groups, making progress on behalf of the player whose pet led the way.
  */
-enum QuestLocationEnum: string
+enum ExpeditionLocationEnum: string
 {
     case ChocolateMansion = 'chocolateMansion';
     case BurntForest = 'burntForest';

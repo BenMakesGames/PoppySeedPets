@@ -11,14 +11,14 @@ declare(strict_types=1);
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets API. If not, see <https://www.gnu.org/licenses/>.
  */
 
-namespace App\Service\PetActivity\QuestLocation;
+namespace App\Service\PetActivity\Expedition;
 
 use App\Entity\Pet;
 use App\Enum\MeritEnum;
 use App\Enum\StatusEffectEnum;
 use App\Functions\ActivityHelpers;
 use App\Model\ComputedPetSkills;
-use App\Model\QuestParty;
+use App\Model\ExpeditionParty;
 use App\Model\VampirePlanOutcome;
 
 /**
@@ -32,7 +32,7 @@ class VampirePlanService
     private const int Difficulty = 12;
 
     public function __construct(
-        private readonly QuestPartyService $questPartyService
+        private readonly ExpeditionPartyService $expeditionPartyService
     )
     {
     }
@@ -40,10 +40,10 @@ class VampirePlanService
     /**
      * @return non-empty-list<callable(): VampirePlanOutcome>
      */
-    public function getPossiblePlans(QuestParty $party): array
+    public function getPossiblePlans(ExpeditionParty $party): array
     {
         // werecreatures and vampires are ancient enemies, so there's no subtlety here.
-        // (werecreatures only go on quests with other werecreatures, so checking the leader is enough.)
+        // (werecreatures only go on expeditions with other werecreatures, so checking the leader is enough.)
         if($party->leader->getPet()->hasStatusEffect(StatusEffectEnum::Wereform))
             return [ fn() => $this->attackAsAPack($party) ];
 
@@ -73,7 +73,7 @@ class VampirePlanService
         return $plans;
     }
 
-    private function attackAsAPack(QuestParty $party): VampirePlanOutcome
+    private function attackAsAPack(ExpeditionParty $party): VampirePlanOutcome
     {
         $success = $this->attempt($party->members, fn(ComputedPetSkills $p) => $p->getStrength()->getTotal() + $p->getBrawl(false)->getTotal());
 
@@ -89,7 +89,7 @@ class VampirePlanService
     /**
      * @param non-empty-list<ComputedPetSkills> $performers
      */
-    private function poseAsVampires(QuestParty $party, array $performers): VampirePlanOutcome
+    private function poseAsVampires(ExpeditionParty $party, array $performers): VampirePlanOutcome
     {
         $bitten = array_find($performers, fn(ComputedPetSkills $p) => $p->getPet()->hasStatusEffect(StatusEffectEnum::BittenByAVampire));
 
@@ -115,7 +115,7 @@ class VampirePlanService
     /**
      * @param non-empty-list<ComputedPetSkills> $performers
      */
-    private function beCordial(QuestParty $party, array $performers): VampirePlanOutcome
+    private function beCordial(ExpeditionParty $party, array $performers): VampirePlanOutcome
     {
         return new VampirePlanOutcome(
             $this->describeSetup($party, $performers) . ' went to greet the vampire. It was completely taken by their cordiality, and went to pour some wine. ' .
@@ -127,7 +127,7 @@ class VampirePlanService
     /**
      * @param non-empty-list<ComputedPetSkills> $performers
      */
-    private function singALullaby(QuestParty $party, array $performers): VampirePlanOutcome
+    private function singALullaby(ExpeditionParty $party, array $performers): VampirePlanOutcome
     {
         $success = $this->attempt($performers, fn(ComputedPetSkills $p) => $p->getMusic()->getTotal() + $p->getIntelligence()->getTotal());
 
@@ -142,7 +142,7 @@ class VampirePlanService
     /**
      * @param non-empty-list<ComputedPetSkills> $performers
      */
-    private function poseAsGhosts(QuestParty $party, array $performers): VampirePlanOutcome
+    private function poseAsGhosts(ExpeditionParty $party, array $performers): VampirePlanOutcome
     {
         $success = $this->attempt($performers, fn(ComputedPetSkills $p) => $p->getArcana()->getTotal() + $p->getIntelligence()->getTotal());
 
@@ -160,7 +160,7 @@ class VampirePlanService
     /**
      * @param non-empty-list<ComputedPetSkills> $performers
      */
-    private function sneakUpInvisibly(QuestParty $party, array $performers): VampirePlanOutcome
+    private function sneakUpInvisibly(ExpeditionParty $party, array $performers): VampirePlanOutcome
     {
         $success = $this->attempt($performers, fn(ComputedPetSkills $p) => $p->getStealth()->getTotal() + $p->getDexterity()->getTotal());
 
@@ -175,7 +175,7 @@ class VampirePlanService
     /**
      * @param non-empty-list<ComputedPetSkills> $performers
      */
-    private function dazzleWithLight(QuestParty $party, array $performers): VampirePlanOutcome
+    private function dazzleWithLight(ExpeditionParty $party, array $performers): VampirePlanOutcome
     {
         $success = $this->attempt($performers, fn(ComputedPetSkills $p) => $p->getDexterity()->getTotal() + $p->getPerception()->getTotal());
 
@@ -193,13 +193,13 @@ class VampirePlanService
      */
     private function attempt(array $performers, callable $getBonus): bool
     {
-        return $this->questPartyService->skillRollFor($performers, $getBonus)->roll >= self::Difficulty;
+        return $this->expeditionPartyService->skillRollFor($performers, $getBonus)->roll >= self::Difficulty;
     }
 
     /**
      * @param non-empty-list<ComputedPetSkills> $performers
      */
-    private function describeSetup(QuestParty $party, array $performers): string
+    private function describeSetup(ExpeditionParty $party, array $performers): string
     {
         $hiding = self::getOthers($party, $performers);
         $performerNames = self::getNames($performers);
@@ -213,7 +213,7 @@ class VampirePlanService
     /**
      * @param non-empty-list<ComputedPetSkills> $performers
      */
-    private function describeAttack(QuestParty $party, array $performers, bool $success): string
+    private function describeAttack(ExpeditionParty $party, array $performers, bool $success): string
     {
         $hiding = self::getOthers($party, $performers);
 
@@ -232,7 +232,7 @@ class VampirePlanService
      * @param callable(Pet): bool $filter
      * @return list<ComputedPetSkills>
      */
-    private static function findPets(QuestParty $party, callable $filter): array
+    private static function findPets(ExpeditionParty $party, callable $filter): array
     {
         return array_values(array_filter($party->members, fn(ComputedPetSkills $p) => $filter($p->getPet())));
     }
@@ -241,7 +241,7 @@ class VampirePlanService
      * @param list<ComputedPetSkills> $performers
      * @return list<ComputedPetSkills>
      */
-    private static function getOthers(QuestParty $party, array $performers): array
+    private static function getOthers(ExpeditionParty $party, array $performers): array
     {
         return self::findPets($party, fn(Pet $pet) => !array_any($performers, fn(ComputedPetSkills $p) => $p->getPet() === $pet));
     }

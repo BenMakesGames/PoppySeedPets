@@ -26,7 +26,7 @@ final class UserMenuFunctions
         'home', 'cookingBuddy', 'basement', 'infinityVault', 'greenhouse', 'beehive', 'dragonDen', 'hollowEarth', 'library',
         'fireplace', 'park', 'plaza', 'museum', 'zoologist', 'market', 'grocer', 'petShelter',
         'bookstore', 'trader', 'hattier', 'fieldGuide', 'mailbox', 'painter', 'florist',
-        'journal', 'quests', 'achievements'
+        'journal', 'expeditions', 'achievements'
     ];
 
     public static function updateUserMenuSortOrder(EntityManagerInterface $em, User $user, array $order): void
@@ -113,7 +113,7 @@ final class UserMenuFunctions
             (self::maybeAddMenuItem($menuItems, 'painter', $user, $userSortOrder, null) ? 0 : 1) +
             (self::maybeAddMenuItem($menuItems, 'florist', $user, $userSortOrder, UnlockableFeatureEnum::Florist) ? 0 : 1) +
             (self::maybeAddMenuItem($menuItems, 'journal', $user, $userSortOrder, null) ? 0 : 1) +
-            (self::maybeAddMenuItem($menuItems, 'quests', $user, $userSortOrder, UnlockableFeatureEnum::Quests) ? 0 : 1) +
+            (self::maybeAddMenuItem($menuItems, 'expeditions', $user, $userSortOrder, UnlockableFeatureEnum::Expeditions) ? 0 : 1) +
             (self::maybeAddMenuItem($menuItems, 'achievements', $user, $userSortOrder, null) ? 0 : 1);
 
         return [

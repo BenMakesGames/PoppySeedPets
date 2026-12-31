@@ -22,25 +22,25 @@ use App\Entity\User;
 use App\Enum\LocationEnum;
 use App\Enum\MeritEnum;
 use App\Enum\PetActivityStatEnum;
-use App\Enum\QuestLocationEnum;
+use App\Enum\ExpeditionLocationEnum;
 use App\Enum\RelationshipEnum;
 use App\Enum\UnlockableFeatureEnum;
 use App\Functions\PetActivityLogFactory;
 use App\Model\ComputedPetSkills;
-use App\Model\QuestParty;
+use App\Model\ExpeditionParty;
 use App\Service\Clock;
 use App\Service\IRandom;
-use App\Service\PetActivity\QuestLocation\QuestLocationService;
-use App\Service\PetActivity\QuestLocation\QuestPartyService;
+use App\Service\PetActivity\Expedition\ExpeditionLocationService;
+use App\Service\PetActivity\Expedition\ExpeditionPartyService;
 use App\Service\PetExperienceService;
 use App\Tests\InMemoryDatabaseTestCase;
 
 /**
- * JUSTIFICATION: Quest parties spend the time of pets that belong to OTHER players, while house hours are only partly
+ * JUSTIFICATION: Expedition parties spend the time of pets that belong to OTHER players, while house hours are only partly
  * saved to the database. A mistake there silently steals time from, or gives free adventures to, someone who isn't
  * even online to notice.
  */
-class QuestPartyTest extends InMemoryDatabaseTestCase
+class ExpeditionPartyTest extends InMemoryDatabaseTestCase
 {
     private User $alice;
     private User $bob;
@@ -68,9 +68,9 @@ class QuestPartyTest extends InMemoryDatabaseTestCase
         self::assertSame([ $this->leader, $this->friend ], $this->formParty()->getPets());
     }
 
-    public function testQuestBelongsToLeadersOwner(): void
+    public function testProgressBelongsToLeadersOwner(): void
     {
-        self::assertSame($this->alice, $this->formParty()->getQuestOwner());
+        self::assertSame($this->alice, $this->formParty()->getExpeditionOwner());
     }
 
     public function testFriendWithoutEnoughTimeStaysHome(): void
@@ -174,43 +174,43 @@ class QuestPartyTest extends InMemoryDatabaseTestCase
     public function testProgressIsSharedBeforeItIsSaved(): void
     {
         $service = $this->getLocationService();
-        $progress = $service->findOrCreateProgress($this->alice, QuestLocationEnum::ChocolateMansion);
+        $progress = $service->findOrCreateProgress($this->alice, ExpeditionLocationEnum::ChocolateMansion);
 
-        self::assertSame($progress, $service->findOrCreateProgress($this->alice, QuestLocationEnum::ChocolateMansion));
-        self::assertNotSame($progress, $service->findOrCreateProgress($this->bob, QuestLocationEnum::ChocolateMansion));
+        self::assertSame($progress, $service->findOrCreateProgress($this->alice, ExpeditionLocationEnum::ChocolateMansion));
+        self::assertNotSame($progress, $service->findOrCreateProgress($this->bob, ExpeditionLocationEnum::ChocolateMansion));
     }
 
-    public function testFirstProgressUnlocksQuests(): void
+    public function testFirstProgressUnlocksExpeditions(): void
     {
         $service = $this->getLocationService();
-        $progress = $service->findOrCreateProgress($this->alice, QuestLocationEnum::ChocolateMansion);
+        $progress = $service->findOrCreateProgress($this->alice, ExpeditionLocationEnum::ChocolateMansion);
 
-        self::assertFalse($this->alice->hasUnlockedFeature(UnlockableFeatureEnum::Quests));
+        self::assertFalse($this->alice->hasUnlockedFeature(UnlockableFeatureEnum::Expeditions));
 
         $service->advance($progress, 2);
         $this->em->flush();
 
         self::assertSame(2, $progress->getStage());
-        self::assertTrue($this->alice->hasUnlockedFeature(UnlockableFeatureEnum::Quests));
-        self::assertFalse($this->bob->hasUnlockedFeature(UnlockableFeatureEnum::Quests));
+        self::assertTrue($this->alice->hasUnlockedFeature(UnlockableFeatureEnum::Expeditions));
+        self::assertFalse($this->bob->hasUnlockedFeature(UnlockableFeatureEnum::Expeditions));
     }
 
     public function testProgressNeverGoesBackwards(): void
     {
         $service = $this->getLocationService();
-        $progress = $service->findOrCreateProgress($this->alice, QuestLocationEnum::ChocolateMansion);
+        $progress = $service->findOrCreateProgress($this->alice, ExpeditionLocationEnum::ChocolateMansion);
         $service->advance($progress, 3);
 
         $this->expectException(\InvalidArgumentException::class);
         $service->advance($progress, 2);
     }
 
-    private function getLocationService(): QuestLocationService
+    private function getLocationService(): ExpeditionLocationService
     {
-        return new QuestLocationService($this->em, new Clock());
+        return new ExpeditionLocationService($this->em, new Clock());
     }
 
-    private function getPartyService(): QuestPartyService
+    private function getPartyService(): ExpeditionPartyService
     {
         // always invite as many friends as possible
         $rng = $this->createStub(IRandom::class);
@@ -220,10 +220,10 @@ class QuestPartyTest extends InMemoryDatabaseTestCase
         /** @var PetExperienceService $petExperienceService */
         $petExperienceService = self::getContainer()->get(PetExperienceService::class);
 
-        return new QuestPartyService($this->em, $rng, $petExperienceService);
+        return new ExpeditionPartyService($this->em, $rng, $petExperienceService);
     }
 
-    private function formParty(): QuestParty
+    private function formParty(): ExpeditionParty
     {
         return $this->getPartyService()->formParty($this->leader->getComputedSkills());
     }

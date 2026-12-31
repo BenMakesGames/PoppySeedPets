@@ -11,23 +11,23 @@ declare(strict_types=1);
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets API. If not, see <https://www.gnu.org/licenses/>.
  */
 
-namespace App\Service\PetActivity\QuestLocation;
+namespace App\Service\PetActivity\Expedition;
 
 use App\Entity\Pet;
 use App\Entity\User;
-use App\Entity\UserQuestLocation;
-use App\Enum\QuestLocationEnum;
+use App\Entity\UserExpeditionLocation;
+use App\Enum\ExpeditionLocationEnum;
 use App\Enum\UnlockableFeatureEnum;
 use App\Functions\UserUnlockedFeatureHelpers;
 use App\Service\Clock;
 use Doctrine\ORM\EntityManagerInterface;
 
-class QuestLocationService
+class ExpeditionLocationService
 {
     /**
      * Several pets can adventure before anything is saved to the database, so we can't rely on finding new records there.
      *
-     * @var array<string, UserQuestLocation>
+     * @var array<string, UserExpeditionLocation>
      */
     private array $progress = [];
 
@@ -38,17 +38,17 @@ class QuestLocationService
     {
     }
 
-    public function findOrCreateProgress(User $user, QuestLocationEnum $location): UserQuestLocation
+    public function findOrCreateProgress(User $user, ExpeditionLocationEnum $location): UserExpeditionLocation
     {
         return $this->progress[$user->getId() . '-' . $location->value] ??=
-            $this->em->getRepository(UserQuestLocation::class)->findOneBy([ 'user' => $user, 'location' => $location ])
+            $this->em->getRepository(UserExpeditionLocation::class)->findOneBy([ 'user' => $user, 'location' => $location ])
             ?? $this->createProgress($user, $location);
     }
 
     /**
      * Call this once each time a party sets out. (The $user is the owner of the pet leading the party.)
      */
-    public function beginExpedition(User $user, QuestLocationEnum $location): UserQuestLocation
+    public function beginExpedition(User $user, ExpeditionLocationEnum $location): UserExpeditionLocation
     {
         $progress = $this->findOrCreateProgress($user, $location);
 
@@ -57,9 +57,9 @@ class QuestLocationService
         return $progress;
     }
 
-    private function createProgress(User $user, QuestLocationEnum $location): UserQuestLocation
+    private function createProgress(User $user, ExpeditionLocationEnum $location): UserExpeditionLocation
     {
-        $progress = new UserQuestLocation($user, $location, $this->clock->now);
+        $progress = new UserExpeditionLocation($user, $location, $this->clock->now);
 
         $this->em->persist($progress);
 
@@ -67,20 +67,20 @@ class QuestLocationService
     }
 
     /**
-     * The first time a player makes progress anywhere, this also unlocks the Quests page.
+     * The first time a player makes progress anywhere, this also unlocks the Expeditions page.
      */
-    public function advance(UserQuestLocation $progress, int $stage): void
+    public function advance(UserExpeditionLocation $progress, int $stage): void
     {
         $progress->advanceTo($stage);
 
-        if(!$progress->getUser()->hasUnlockedFeature(UnlockableFeatureEnum::Quests))
-            UserUnlockedFeatureHelpers::create($this->em, $progress->getUser(), UnlockableFeatureEnum::Quests);
+        if(!$progress->getUser()->hasUnlockedFeature(UnlockableFeatureEnum::Expeditions))
+            UserUnlockedFeatureHelpers::create($this->em, $progress->getUser(), UnlockableFeatureEnum::Expeditions);
     }
 
     /**
      * Like advance(), but for a location's finale.
      */
-    public function complete(UserQuestLocation $progress, int $stage, Pet $leader): void
+    public function complete(UserExpeditionLocation $progress, int $stage, Pet $leader): void
     {
         $this->advance($progress, $stage);
         $progress->setCompletedBy($leader);

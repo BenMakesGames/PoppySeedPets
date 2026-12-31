@@ -8,32 +8,32 @@
   ~ You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
   -->
 <main>
-  <h2>Quests</h2>
-  @if(!quests)
+  <h2>Expeditions</h2>
+  @if(!expeditions)
   {
     <app-loading-throbber />
   }
   @else
   {
-    <div class="quests">
-      @for(quest of quests; track quest.location)
+    <div class="expeditions">
+      @for(expedition of expeditions; track expedition.location)
       {
-        <div class="quest">
-          <img class="picture" [src]="'/assets/images/field-guide/' + quest.image + '.jpg'" alt="" />
+        <div class="expedition">
+          <img class="picture" [src]="'/assets/images/field-guide/' + expedition.image + '.jpg'" alt="" />
           <div class="title">
-            <h3>{{ quest.name }}</h3>
-            <p class="status">{{ quest.status }}</p>
+            <h3>{{ expedition.name }}</h3>
+            <p class="status">{{ expedition.status }}</p>
           </div>
           <div class="visits">
-            <p>{{ quest.expeditions }} expedition{{ quest.expeditions === 1 ? '' : 's' }} led by your pets</p>
-            <p><a routerLink="/journal/pet" [queryParams]="{ page: 0, 'filter.tags[]': quest.activityLogTag }">View journal entries</a></p>
+            <p>{{ expedition.timesLed }} expedition{{ expedition.timesLed === 1 ? '' : 's' }} led by your pets</p>
+            <p><a routerLink="/journal/pet" [queryParams]="{ page: 0, 'filter.tags[]': expedition.activityLogTag }">View journal entries</a></p>
           </div>
           <div class="completed-by">
-            @if(quest.completedBy)
+            @if(expedition.completedBy)
             {
-              <a [routerLink]="[ '/poppyopedia/pet/' + quest.completedBy.id ]">
-                <app-pet-appearance [pet]="quest.completedBy" size="1in" />
-                Led by {{ quest.completedBy.name }}
+              <a [routerLink]="[ '/poppyopedia/pet/' + expedition.completedBy.id ]">
+                <app-pet-appearance [pet]="expedition.completedBy" size="1in" />
+                Led by {{ expedition.completedBy.name }}
               </a>
             }
           </div>

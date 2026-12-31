@@ -11,7 +11,7 @@ declare(strict_types=1);
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets API. If not, see <https://www.gnu.org/licenses/>.
  */
 
-namespace App\Service\PetActivity\QuestLocation;
+namespace App\Service\PetActivity\Expedition;
 
 use App\Entity\Inventory;
 use App\Entity\Pet;
@@ -24,13 +24,13 @@ use App\Enum\RelationshipEnum;
 use App\Enum\StatusEffectEnum;
 use App\Functions\ArrayFunctions;
 use App\Model\ComputedPetSkills;
-use App\Model\QuestParty;
-use App\Model\QuestPartyRoll;
+use App\Model\ExpeditionParty;
+use App\Model\ExpeditionPartyRoll;
 use App\Service\IRandom;
 use App\Service\PetExperienceService;
 use Doctrine\ORM\EntityManagerInterface;
 
-class QuestPartyService
+class ExpeditionPartyService
 {
     private const int MaxCompanions = 2;
     private const int MinimumActivityTime = 60;
@@ -46,12 +46,12 @@ class QuestPartyService
     /**
      * The leader invites up to two friends, who may belong to other players. Closer friends are more likely to be picked.
      */
-    public function formParty(ComputedPetSkills $leader): QuestParty
+    public function formParty(ComputedPetSkills $leader): ExpeditionParty
     {
         $partySize = $this->rng->rngNextInt(0, self::MaxCompanions);
 
         if($partySize === 0 || $leader->getPet()->hasMerit(MeritEnum::AFFECTIONLESS))
-            return new QuestParty($leader, []);
+            return new ExpeditionParty($leader, []);
 
         $available = $this->findAvailableFriends($leader->getPet());
         $companions = [];
@@ -64,7 +64,7 @@ class QuestPartyService
             $available = array_filter($available, fn(PetRelationship $r) => $r !== $picked);
         }
 
-        return new QuestParty($leader, $companions);
+        return new ExpeditionParty($leader, $companions);
     }
 
     /**
@@ -72,7 +72,7 @@ class QuestPartyService
      *
      * @param callable(ComputedPetSkills): int $getBonus
      */
-    public function skillRoll(QuestParty $party, callable $getBonus): QuestPartyRoll
+    public function skillRoll(ExpeditionParty $party, callable $getBonus): ExpeditionPartyRoll
     {
         return $this->skillRollFor($party->members, $getBonus);
     }
@@ -83,7 +83,7 @@ class QuestPartyService
      * @param non-empty-list<ComputedPetSkills> $members
      * @param callable(ComputedPetSkills): int $getBonus
      */
-    public function skillRollFor(array $members, callable $getBonus): QuestPartyRoll
+    public function skillRollFor(array $members, callable $getBonus): ExpeditionPartyRoll
     {
         $bonuses = array_map($getBonus, $members);
         $best = max($bonuses);
@@ -94,22 +94,22 @@ class QuestPartyService
         foreach($bonuses as $bonus)
             $best += max(1, intdiv($bonus, 4));
 
-        return new QuestPartyRoll($members[$bestIndex]->getPet(), $this->rng->rngSkillRoll($best));
+        return new ExpeditionPartyRoll($members[$bestIndex]->getPet(), $this->rng->rngSkillRoll($best));
     }
 
-    public function spendTime(QuestParty $party, int $minutes, string $activityStat, ?bool $success): void
+    public function spendTime(ExpeditionParty $party, int $minutes, string $activityStat, ?bool $success): void
     {
         foreach($party->getPets() as $pet)
             $this->petExperienceService->spendTime($pet, $minutes, $activityStat, $success);
     }
 
-    public function gainExp(QuestParty $party, int $exp, string $skill, PetActivityLog $activityLog): void
+    public function gainExp(ExpeditionParty $party, int $exp, string $skill, PetActivityLog $activityLog): void
     {
         foreach($party->getPets() as $pet)
             $this->petExperienceService->gainExp($pet, $exp, [ $skill ], $activityLog);
     }
 
-    public function increaseEsteem(QuestParty $party, int $amount): void
+    public function increaseEsteem(ExpeditionParty $party, int $amount): void
     {
         foreach($party->getPets() as $pet)
             $pet->increaseEsteem($amount);

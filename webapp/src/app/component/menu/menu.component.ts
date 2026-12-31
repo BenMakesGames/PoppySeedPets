@@ -20,6 +20,7 @@ import { BeehiveIconComponent } from "../../module/shared/component/icons/beehiv
 import { BookstoreIconComponent } from "../../module/shared/component/icons/bookstore-icon/bookstore-icon.component";
 import { CookingBuddyIconComponent } from "../../module/shared/component/icons/cooking-buddy-icon/cooking-buddy-icon.component";
 import { DragonDenIconComponent } from "../../module/shared/component/icons/dragon-den-icon/dragon-den-icon.component";
+import { ExpeditionsIconComponent } from "../../module/shared/component/icons/expeditions-icon/expeditions-icon.component";
 import { FieldGuideIconComponent } from "../../module/shared/component/icons/field-guide-icon/field-guide-icon.component";
 import { FireplaceIconComponent } from "../../module/shared/component/icons/fireplace-icon/fireplace-icon.component";
 import { FloristIconComponent } from "../../module/shared/component/icons/florist-icon/florist-icon.component";
@@ -302,10 +303,10 @@ export class MenuComponent implements OnInit, OnDestroy {
       url: '/journal/pet',
       shortcutKey: 'shift.j',
     },
-    quests: {
-      icon: null,
-      name: 'Quests',
-      url: '/quests',
+    expeditions: {
+      icon: ExpeditionsIconComponent,
+      name: 'Expeditions',
+      url: '/expeditions',
       shortcutKey: 'shift.q',
     },
     achievements: {
@@ -325,7 +326,7 @@ export class MenuComponent implements OnInit, OnDestroy {
 
 interface MenuItemInfo
 {
-  icon: Type<unknown>|null;
+  icon: Type<unknown>;
   name: string;
   url: string;
   shortcutKey: string;

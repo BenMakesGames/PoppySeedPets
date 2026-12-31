@@ -18,11 +18,11 @@ use App\Entity\PetActivityLog;
 use App\Entity\User;
 
 /**
- * Pets exploring a quest location together. They may belong to different players.
+ * Pets exploring an expedition location together. They may belong to different players.
  *
  * Create one BEFORE anything changes the pets, so that recordChanges() can report what happened to them.
  */
-final readonly class QuestParty
+final readonly class ExpeditionParty
 {
     /** @var non-empty-list<ComputedPetSkills> the leader is always first */
     public array $members;
@@ -42,7 +42,7 @@ final readonly class QuestParty
     /**
      * The player that this adventure makes progress for.
      */
-    public function getQuestOwner(): User
+    public function getExpeditionOwner(): User
     {
         return $this->leader->getPet()->getOwner();
     }

@@ -11,10 +11,10 @@ declare(strict_types=1);
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets API. If not, see <https://www.gnu.org/licenses/>.
  */
 
-namespace App\Controller\Quest;
+namespace App\Controller\Expedition;
 
 use App\Entity\Pet;
-use App\Entity\UserQuestLocation;
+use App\Entity\UserExpeditionLocation;
 use App\Enum\SerializationGroupEnum;
 use App\Enum\UnlockableFeatureEnum;
 use App\Exceptions\PSPNotUnlockedException;
@@ -26,57 +26,57 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Serializer\Attribute\Groups;
 
-#[Route("/quest")]
-class GetQuestsController
+#[Route("/expedition")]
+class GetExpeditionsController
 {
     #[Route("", methods: ["GET"])]
     #[IsGranted("IS_AUTHENTICATED_FULLY")]
-    public function getQuests(
+    public function getExpeditions(
         ResponseService $responseService, EntityManagerInterface $em, UserAccessor $userAccessor
     ): JsonResponse
     {
         $user = $userAccessor->getUserOrThrow();
 
-        if(!$user->hasUnlockedFeature(UnlockableFeatureEnum::Quests))
-            throw new PSPNotUnlockedException('Quests');
+        if(!$user->hasUnlockedFeature(UnlockableFeatureEnum::Expeditions))
+            throw new PSPNotUnlockedException('Expeditions');
 
-        $quests = $em->getRepository(UserQuestLocation::class)->findBy([ 'user' => $user ], [ 'discoveredOn' => 'ASC', 'id' => 'ASC' ]);
+        $expeditions = $em->getRepository(UserExpeditionLocation::class)->findBy([ 'user' => $user ], [ 'discoveredOn' => 'ASC', 'id' => 'ASC' ]);
 
         return $responseService->success(
-            array_map(QuestResponse::fromProgress(...), $quests),
-            [ SerializationGroupEnum::QUESTS, SerializationGroupEnum::HELPER_PET ]
+            array_map(ExpeditionResponse::fromProgress(...), $expeditions),
+            [ SerializationGroupEnum::EXPEDITIONS, SerializationGroupEnum::HELPER_PET ]
         );
     }
 }
 
-final readonly class QuestResponse
+final readonly class ExpeditionResponse
 {
     public function __construct(
-        #[Groups([ SerializationGroupEnum::QUESTS ])]
+        #[Groups([ SerializationGroupEnum::EXPEDITIONS ])]
         public string $location,
 
-        #[Groups([ SerializationGroupEnum::QUESTS ])]
+        #[Groups([ SerializationGroupEnum::EXPEDITIONS ])]
         public string $name,
 
-        #[Groups([ SerializationGroupEnum::QUESTS ])]
+        #[Groups([ SerializationGroupEnum::EXPEDITIONS ])]
         public string $image,
 
-        #[Groups([ SerializationGroupEnum::QUESTS ])]
+        #[Groups([ SerializationGroupEnum::EXPEDITIONS ])]
         public string $status,
 
-        #[Groups([ SerializationGroupEnum::QUESTS ])]
-        public int $expeditions,
+        #[Groups([ SerializationGroupEnum::EXPEDITIONS ])]
+        public int $timesLed,
 
-        #[Groups([ SerializationGroupEnum::QUESTS ])]
+        #[Groups([ SerializationGroupEnum::EXPEDITIONS ])]
         public string $activityLogTag,
 
-        #[Groups([ SerializationGroupEnum::QUESTS ])]
+        #[Groups([ SerializationGroupEnum::EXPEDITIONS ])]
         public ?Pet $completedBy,
     )
     {
     }
 
-    public static function fromProgress(UserQuestLocation $progress): self
+    public static function fromProgress(UserExpeditionLocation $progress): self
     {
         $location = $progress->getLocation();
 
@@ -85,7 +85,7 @@ final readonly class QuestResponse
             name: $location->getName(),
             image: $location->getImage(),
             status: $location->describeStage($progress->getStage()),
-            expeditions: $progress->getExpeditions(),
+            timesLed: $progress->getExpeditions(),
             activityLogTag: $location->getActivityLogTag(),
             completedBy: $progress->getCompletedBy(),
         );

@@ -35,7 +35,7 @@ class IncreaseTimeCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        // pet activity time... pets can spend this on OTHER players' quests, so without the last_activity check, pets of
+        // pet activity time... pets can spend this on OTHER players' expeditions, so without the last_activity check, pets of
         // players who have quit would keep adventuring forever.
         // (READ COMMITTED prevents this from locking every user & pet row that it looks at)
         $this->em->getConnection()->executeQuery(

@@ -7,16 +7,25 @@
  *
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
-import { RouterModule, Routes } from "@angular/router";
-import { NgModule } from "@angular/core";
-import { QuestsComponent } from "./page/quests/quests.component";
+import {Injectable} from "@angular/core";
+import { Router } from "@angular/router";
+import {Observable} from "rxjs";
+import {UserDataService} from "../service/user-data.service";
+import { mustHaveUnlocked } from "./must-have-unlocked";
 
-const routes: Routes = [
-  { path: '', component: QuestsComponent },
-];
-
-@NgModule({
-  imports: [RouterModule.forChild(routes)],
-  exports: [RouterModule],
+@Injectable({
+  providedIn: 'root'
 })
-export class QuestsRoutingModule { }
+export class MustHaveUnlockedExpeditionsGuard
+{
+  constructor(private userData: UserDataService, private router: Router)
+  {
+
+  }
+
+  canActivate(): Observable<boolean>
+  {
+    // this feature used to be called "Quests", and still is in the database
+    return mustHaveUnlocked(this.userData, this.router, 'Quests');
+  }
+}

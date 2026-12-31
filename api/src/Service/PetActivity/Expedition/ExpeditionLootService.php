@@ -11,14 +11,14 @@ declare(strict_types=1);
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets API. If not, see <https://www.gnu.org/licenses/>.
  */
 
-namespace App\Service\PetActivity\QuestLocation;
+namespace App\Service\PetActivity\Expedition;
 
 use App\Entity\Pet;
 use App\Entity\PetActivityLog;
 use App\Functions\ActivityHelpers;
 use App\Functions\ArrayFunctions;
 use App\Functions\ItemRepository;
-use App\Model\QuestParty;
+use App\Model\ExpeditionParty;
 use App\Service\InventoryService;
 use App\Service\IRandom;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,7 +26,7 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * Every pet in a party gets ONE item, so "loot" here is always a list of item names: one for each pet, in party order.
  */
-class QuestLootService
+class ExpeditionLootService
 {
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -39,7 +39,7 @@ class QuestLootService
     /**
      * @return list<string>
      */
-    public function sameForEveryone(QuestParty $party, string $itemName): array
+    public function sameForEveryone(ExpeditionParty $party, string $itemName): array
     {
         return array_map(fn() => $itemName, $party->members);
     }
@@ -48,7 +48,7 @@ class QuestLootService
      * @param non-empty-list<string> $itemNames
      * @return list<string>
      */
-    public function randomForEveryone(QuestParty $party, array $itemNames): array
+    public function randomForEveryone(ExpeditionParty $party, array $itemNames): array
     {
         return array_map(fn() => $this->rng->rngNextFromArray($itemNames), $party->members);
     }
@@ -59,7 +59,7 @@ class QuestLootService
      * @param non-empty-list<string> $itemNamesForOthers
      * @return list<string>
      */
-    public function specialForLeader(QuestParty $party, string $itemName, array $itemNamesForOthers): array
+    public function specialForLeader(ExpeditionParty $party, string $itemName, array $itemNamesForOthers): array
     {
         return [ $itemName, ...array_slice($this->randomForEveryone($party, $itemNamesForOthers), 1) ];
     }
@@ -67,7 +67,7 @@ class QuestLootService
     /**
      * @param list<string> $loot
      */
-    public function describe(QuestParty $party, array $loot): string
+    public function describe(ExpeditionParty $party, array $loot): string
     {
         return ArrayFunctions::list_nice(array_map(
             fn(Pet $pet, string $itemName) => ActivityHelpers::PetName($pet) . ' got ' . ItemRepository::findOneByName($this->em, $itemName)->getNameWithArticle(),
@@ -80,7 +80,7 @@ class QuestLootService
      * @param list<string> $loot
      * @param string $comment "%pet%" is replaced with the name of the pet that got the item
      */
-    public function collect(QuestParty $party, array $loot, string $comment, PetActivityLog $activityLog): void
+    public function collect(ExpeditionParty $party, array $loot, string $comment, PetActivityLog $activityLog): void
     {
         foreach($party->getPets() as $i => $pet)
             $this->inventoryService->petCollectsItem($loot[$i], $pet, str_replace('%pet%', $pet->getName(), $comment), $activityLog);

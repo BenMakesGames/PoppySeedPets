@@ -7,20 +7,13 @@
  *
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
-import { NgModule } from '@angular/core';
-import { QuestsRoutingModule } from "./quests-routing.module";
-import { QuestsComponent } from "./page/quests/quests.component";
-import { LoadingThrobberComponent } from "../shared/component/loading-throbber/loading-throbber.component";
-import { PetAppearanceComponent } from "../shared/component/pet-appearance/pet-appearance.component";
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-@NgModule({
-  declarations: [
-    QuestsComponent
-  ],
-  imports: [
-    QuestsRoutingModule,
-    LoadingThrobberComponent,
-    PetAppearanceComponent,
-  ]
+@Component({
+  selector: 'app-expeditions-icon',
+  templateUrl: './expeditions-icon.component.svg',
+  styleUrl: '../icon.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class QuestsModule { }
+export class ExpeditionsIconComponent {
+}

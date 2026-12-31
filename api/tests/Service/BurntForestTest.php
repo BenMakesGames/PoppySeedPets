@@ -25,7 +25,7 @@ use App\Entity\User;
 use App\Enum\BurntForestStageEnum;
 use App\Enum\FieldGuideEntryTypeEnum;
 use App\Enum\LocationEnum;
-use App\Enum\QuestLocationEnum;
+use App\Enum\ExpeditionLocationEnum;
 use App\Enum\RelationshipEnum;
 use App\Enum\UnlockableFeatureEnum;
 use App\Functions\UserQuestRepository;
@@ -37,16 +37,16 @@ use App\Service\HouseSimService;
 use App\Service\InventoryService;
 use App\Service\IRandom;
 use App\Service\PetActivity\EatingService;
-use App\Service\PetActivity\QuestLocation\BurntForest;
-use App\Service\PetActivity\QuestLocation\QuestLocationService;
-use App\Service\PetActivity\QuestLocation\QuestLootService;
-use App\Service\PetActivity\QuestLocation\QuestPartyService;
+use App\Service\PetActivity\Expedition\BurntForest;
+use App\Service\PetActivity\Expedition\ExpeditionLocationService;
+use App\Service\PetActivity\Expedition\ExpeditionLootService;
+use App\Service\PetActivity\Expedition\ExpeditionPartyService;
 use App\Service\PetExperienceService;
 use App\Service\ResponseService;
 use App\Tests\InMemoryDatabaseTestCase;
 
 /**
- * JUSTIFICATION: Finishing this quest takes a long, random sequence of adventures, and other parts of the game (letters
+ * JUSTIFICATION: Clearing this location takes a long, random sequence of adventures, and other parts of the game (letters
  * from fairies, for example) depend on things that happen along the way.
  */
 class BurntForestTest extends InMemoryDatabaseTestCase
@@ -55,7 +55,7 @@ class BurntForestTest extends InMemoryDatabaseTestCase
     private User $bob;
     private Pet $leader;
     private Pet $friend;
-    private QuestLocationService $questLocationService;
+    private ExpeditionLocationService $expeditionLocationService;
     private int $skillRoll = 30;
 
     protected function setUp(): void
@@ -95,7 +95,7 @@ class BurntForestTest extends InMemoryDatabaseTestCase
         $this->em->refresh($this->leader); // initializes relationships that Pet's constructor doesn't
         $this->em->refresh($this->friend);
 
-        $this->questLocationService = new QuestLocationService($this->em, new Clock());
+        $this->expeditionLocationService = new ExpeditionLocationService($this->em, new Clock());
     }
 
     public function testSuccessfulPartiesReachTheEnd(): void
@@ -120,14 +120,14 @@ class BurntForestTest extends InMemoryDatabaseTestCase
         // there's more to do after the finale
         $this->adventure();
 
-        $progress = $this->questLocationService->findOrCreateProgress($this->alice, QuestLocationEnum::BurntForest);
+        $progress = $this->expeditionLocationService->findOrCreateProgress($this->alice, ExpeditionLocationEnum::BurntForest);
         self::assertSame($this->leader, $progress->getCompletedBy());
         self::assertSame(7, $progress->getExpeditions());
 
         self::assertSame(BurntForestStageEnum::Ashes, $this->getStage($this->bob), 'Helping someone else must not make progress for you.');
     }
 
-    public function testRewardsForHelpingFaeKindGoToTheQuestOwner(): void
+    public function testRewardsForHelpingFaeKindGoToTheLeadersOwner(): void
     {
         foreach([ $this->alice, $this->bob ] as $user)
             UserUnlockedFeatureHelpers::create($this->em, $user, UnlockableFeatureEnum::Basement);
@@ -148,8 +148,8 @@ class BurntForestTest extends InMemoryDatabaseTestCase
 
     public function testFinaleCanBeLost(): void
     {
-        $this->questLocationService->advance(
-            $this->questLocationService->findOrCreateProgress($this->alice, QuestLocationEnum::BurntForest),
+        $this->expeditionLocationService->advance(
+            $this->expeditionLocationService->findOrCreateProgress($this->alice, ExpeditionLocationEnum::BurntForest),
             BurntForestStageEnum::Tear->value
         );
 
@@ -167,13 +167,13 @@ class BurntForestTest extends InMemoryDatabaseTestCase
         $this->adventure(bonusBreaks: true);
 
         self::assertNull($this->leader->getTool()?->getEnchantment());
-        self::assertSame(0, $this->questLocationService->findOrCreateProgress($this->alice, QuestLocationEnum::BurntForest)->getExpeditions());
+        self::assertSame(0, $this->expeditionLocationService->findOrCreateProgress($this->alice, ExpeditionLocationEnum::BurntForest)->getExpeditions());
     }
 
     private function getStage(User $user): BurntForestStageEnum
     {
         return BurntForestStageEnum::from(
-            $this->questLocationService->findOrCreateProgress($user, QuestLocationEnum::BurntForest)->getStage()
+            $this->expeditionLocationService->findOrCreateProgress($user, ExpeditionLocationEnum::BurntForest)->getStage()
         );
     }
 
@@ -219,9 +219,9 @@ class BurntForestTest extends InMemoryDatabaseTestCase
             $this->em,
             new FieldGuideService($responseService, $this->em),
             $hattierService,
-            $this->questLocationService,
-            new QuestPartyService($this->em, $rng, $petExperienceService),
-            new QuestLootService($this->em, $rng, $inventoryService)
+            $this->expeditionLocationService,
+            new ExpeditionPartyService($this->em, $rng, $petExperienceService),
+            new ExpeditionLootService($this->em, $rng, $inventoryService)
         )->run($this->leader->getComputedSkills());
 
         $this->em->flush();

@@ -24,7 +24,7 @@ use App\Entity\User;
 use App\Enum\ChocolateMansionStageEnum;
 use App\Enum\FieldGuideEntryTypeEnum;
 use App\Enum\LocationEnum;
-use App\Enum\QuestLocationEnum;
+use App\Enum\ExpeditionLocationEnum;
 use App\Enum\RelationshipEnum;
 use App\Enum\StatusEffectEnum;
 use App\Service\Clock;
@@ -33,11 +33,11 @@ use App\Service\HouseSimService;
 use App\Service\InventoryService;
 use App\Service\IRandom;
 use App\Service\PetActivity\EatingService;
-use App\Service\PetActivity\QuestLocation\ChocolateMansion;
-use App\Service\PetActivity\QuestLocation\QuestLocationService;
-use App\Service\PetActivity\QuestLocation\QuestLootService;
-use App\Service\PetActivity\QuestLocation\QuestPartyService;
-use App\Service\PetActivity\QuestLocation\VampirePlanService;
+use App\Service\PetActivity\Expedition\ChocolateMansion;
+use App\Service\PetActivity\Expedition\ExpeditionLocationService;
+use App\Service\PetActivity\Expedition\ExpeditionLootService;
+use App\Service\PetActivity\Expedition\ExpeditionPartyService;
+use App\Service\PetActivity\Expedition\VampirePlanService;
 use App\Service\PetExperienceService;
 use App\Service\ResponseService;
 use App\Tests\InMemoryDatabaseTestCase;
@@ -52,7 +52,7 @@ class ChocolateMansionTest extends InMemoryDatabaseTestCase
     private User $bob;
     private Pet $leader;
     private Pet $friend;
-    private QuestLocationService $questLocationService;
+    private ExpeditionLocationService $expeditionLocationService;
     private int $skillRoll = 30;
 
     protected function setUp(): void
@@ -83,7 +83,7 @@ class ChocolateMansionTest extends InMemoryDatabaseTestCase
         $this->em->refresh($this->leader); // initializes relationships that Pet's constructor doesn't
         $this->em->refresh($this->friend);
 
-        $this->questLocationService = new QuestLocationService($this->em, new Clock());
+        $this->expeditionLocationService = new ExpeditionLocationService($this->em, new Clock());
     }
 
     public function testSuccessfulPartiesReachTheEnd(): void
@@ -109,7 +109,7 @@ class ChocolateMansionTest extends InMemoryDatabaseTestCase
         // there's more to do after the finale
         $this->adventure();
 
-        $progress = $this->questLocationService->findOrCreateProgress($this->alice, QuestLocationEnum::ChocolateMansion);
+        $progress = $this->expeditionLocationService->findOrCreateProgress($this->alice, ExpeditionLocationEnum::ChocolateMansion);
         self::assertSame($this->leader, $progress->getCompletedBy());
         self::assertSame(6, $progress->getExpeditions());
         self::assertSame(ChocolateMansionStageEnum::Complete, $this->getStage($this->alice));
@@ -167,8 +167,8 @@ class ChocolateMansionTest extends InMemoryDatabaseTestCase
 
     private function skipTo(ChocolateMansionStageEnum $stage): void
     {
-        $this->questLocationService->advance(
-            $this->questLocationService->findOrCreateProgress($this->alice, QuestLocationEnum::ChocolateMansion),
+        $this->expeditionLocationService->advance(
+            $this->expeditionLocationService->findOrCreateProgress($this->alice, ExpeditionLocationEnum::ChocolateMansion),
             $stage->value
         );
     }
@@ -176,7 +176,7 @@ class ChocolateMansionTest extends InMemoryDatabaseTestCase
     private function getStage(User $user): ChocolateMansionStageEnum
     {
         return ChocolateMansionStageEnum::from(
-            $this->questLocationService->findOrCreateProgress($user, QuestLocationEnum::ChocolateMansion)->getStage()
+            $this->expeditionLocationService->findOrCreateProgress($user, ExpeditionLocationEnum::ChocolateMansion)->getStage()
         );
     }
 
@@ -223,7 +223,7 @@ class ChocolateMansionTest extends InMemoryDatabaseTestCase
         $petExperienceService = self::getContainer()->get(PetExperienceService::class);
 
         $inventoryService = new InventoryService($this->em, $responseService, $rng, $eatingService, $houseSimService, $clock);
-        $questPartyService = new QuestPartyService($this->em, $rng, $petExperienceService);
+        $expeditionPartyService = new ExpeditionPartyService($this->em, $rng, $petExperienceService);
 
         $mansion = new ChocolateMansion(
             $rng,
@@ -231,10 +231,10 @@ class ChocolateMansionTest extends InMemoryDatabaseTestCase
             $this->em,
             new FieldGuideService($responseService, $this->em),
             $clock,
-            $this->questLocationService,
-            $questPartyService,
-            new QuestLootService($this->em, $rng, $inventoryService),
-            new VampirePlanService($questPartyService)
+            $this->expeditionLocationService,
+            $expeditionPartyService,
+            new ExpeditionLootService($this->em, $rng, $inventoryService),
+            new VampirePlanService($expeditionPartyService)
         );
 
         $mansion->adventure($this->leader->getComputedSkills());
