@@ -44,6 +44,7 @@ interface QuestDto
 {
   location: string;
   name: string;
+  image: string;
   status: string;
   expeditions: number;
   activityLogTag: string;

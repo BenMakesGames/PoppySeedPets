@@ -9,7 +9,6 @@
  */
 .quests {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 1rem;
 }
 
@@ -20,15 +19,56 @@
   background-color: rgb(var(--color-speech-bubble-background));
   padding: 1rem;
   border-radius: 0.25rem;
+  overflow: hidden;
   text-align: center;
 
+  @media (min-width: 720px)
+  {
+    position: relative;
+    flex-direction: row;
+    gap: 1rem;
+    box-sizing: border-box;
+    min-height: 6rem;
+    padding-left: 9rem; // leaves room for the picture
+    text-align: left;
+  }
+}
+
+.picture {
+  // a banner that reaches past the card's padding, to its left, top, and right edges
+  width: calc(100% + 2rem);
+  max-width: none;
+  height: 2rem;
+  flex-shrink: 0;
+  margin: -1rem -1rem 1rem;
+  object-fit: cover;
+  object-position: center 30%;
+
+  @media (min-width: 720px)
+  {
+    // absolutely-positioned so that the picture doesn't affect the height of the row
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 8rem;
+    height: 100%;
+    margin: 0;
+  }
+}
+
+.title {
   > h3 {
     margin-top: 0;
   }
 
-  > .journal {
-    margin-top: auto;
-    margin-bottom: 0;
+  @media (min-width: 720px)
+  {
+    flex: 1;
+    min-width: 0;
+
+    > .status {
+      margin-bottom: 0;
+    }
   }
 }
 
@@ -36,9 +76,39 @@
   font-weight: bold;
 }
 
+.visits {
+  // the pet comes first when stacked
+  order: 1;
+
+  > p:last-child {
+    margin-bottom: 0;
+  }
+
+  @media (min-width: 720px)
+  {
+    order: 0;
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 .completed-by {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 1rem;
+  > a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 1rem;
+    text-align: center;
+  }
+
+  @media (min-width: 720px)
+  {
+    // keeps its space even without a pet, so that every row lines up
+    width: 7rem;
+    flex-shrink: 0;
+
+    > a {
+      margin-bottom: 0;
+    }
+  }
 }

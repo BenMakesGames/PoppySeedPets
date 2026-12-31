@@ -59,6 +59,9 @@ final readonly class QuestResponse
         public string $name,
 
         #[Groups([ SerializationGroupEnum::QUESTS ])]
+        public string $image,
+
+        #[Groups([ SerializationGroupEnum::QUESTS ])]
         public string $status,
 
         #[Groups([ SerializationGroupEnum::QUESTS ])]
@@ -80,6 +83,7 @@ final readonly class QuestResponse
         return new self(
             location: $location->value,
             name: $location->getName(),
+            image: $location->getImage(),
             status: $location->describeStage($progress->getStage()),
             expeditions: $progress->getExpeditions(),
             activityLogTag: $location->getActivityLogTag(),

@@ -19,17 +19,24 @@
       @for(quest of quests; track quest.location)
       {
         <div class="quest">
-          <h3>{{ quest.name }}</h3>
-          <p class="status">{{ quest.status }}</p>
-          @if(quest.completedBy)
-          {
-            <a class="completed-by" [routerLink]="[ '/poppyopedia/pet/' + quest.completedBy.id ]">
-              <app-pet-appearance [pet]="quest.completedBy" size="1in" />
-              Led by {{ quest.completedBy.name }}
-            </a>
-          }
-          <p>Your pets have led {{ quest.expeditions }} expedition{{ quest.expeditions === 1 ? '' : 's' }} here.</p>
-          <p class="journal"><a routerLink="/journal/pet" [queryParams]="{ page: 0, 'filter.tags[]': quest.activityLogTag }">View journal entries</a></p>
+          <img class="picture" [src]="'/assets/images/field-guide/' + quest.image + '.jpg'" alt="" />
+          <div class="title">
+            <h3>{{ quest.name }}</h3>
+            <p class="status">{{ quest.status }}</p>
+          </div>
+          <div class="visits">
+            <p>{{ quest.expeditions }} expedition{{ quest.expeditions === 1 ? '' : 's' }} led by your pets</p>
+            <p><a routerLink="/journal/pet" [queryParams]="{ page: 0, 'filter.tags[]': quest.activityLogTag }">View journal entries</a></p>
+          </div>
+          <div class="completed-by">
+            @if(quest.completedBy)
+            {
+              <a [routerLink]="[ '/poppyopedia/pet/' + quest.completedBy.id ]">
+                <app-pet-appearance [pet]="quest.completedBy" size="1in" />
+                Led by {{ quest.completedBy.name }}
+              </a>
+            }
+          </div>
         </div>
       }
     </div>

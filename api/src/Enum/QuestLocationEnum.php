@@ -31,6 +31,18 @@ enum QuestLocationEnum: string
     }
 
     /**
+     * The name of a field guide picture.
+     */
+    public function getImage(): string
+    {
+        return match($this)
+        {
+            self::ChocolateMansion => 'manoir-chocolat',
+            self::BurntForest => 'burnt-forest',
+        };
+    }
+
+    /**
      * What the player's pets are currently up to. (Be careful not to spoil things that the pets haven't discovered yet!)
      */
     public function describeStage(int $stage): string
