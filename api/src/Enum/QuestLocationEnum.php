@@ -19,12 +19,14 @@ namespace App\Enum;
 enum QuestLocationEnum: string
 {
     case ChocolateMansion = 'chocolateMansion';
+    case BurntForest = 'burntForest';
 
     public function getName(): string
     {
         return match($this)
         {
             self::ChocolateMansion => 'Le Manoir de Chocolat',
+            self::BurntForest => 'The Burnt Forest',
         };
     }
 
@@ -36,6 +38,7 @@ enum QuestLocationEnum: string
         return match($this)
         {
             self::ChocolateMansion => ChocolateMansionStageEnum::from($stage)->getDescription(),
+            self::BurntForest => BurntForestStageEnum::from($stage)->getDescription(),
         };
     }
 
@@ -47,6 +50,7 @@ enum QuestLocationEnum: string
         return match($this)
         {
             self::ChocolateMansion => PetActivityLogTagEnum::Le_Manoir_de_Chocolat,
+            self::BurntForest => PetActivityLogTagEnum::Location_The_Burnt_Forest,
         };
     }
 }

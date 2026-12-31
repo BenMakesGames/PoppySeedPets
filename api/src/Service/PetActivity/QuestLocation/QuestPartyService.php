@@ -15,6 +15,7 @@ namespace App\Service\PetActivity\QuestLocation;
 
 use App\Entity\Inventory;
 use App\Entity\Pet;
+use App\Entity\PetActivityLog;
 use App\Entity\PetRelationship;
 use App\Entity\User;
 use App\Enum\LocationEnum;
@@ -100,6 +101,18 @@ class QuestPartyService
     {
         foreach($party->getPets() as $pet)
             $this->petExperienceService->spendTime($pet, $minutes, $activityStat, $success);
+    }
+
+    public function gainExp(QuestParty $party, int $exp, string $skill, PetActivityLog $activityLog): void
+    {
+        foreach($party->getPets() as $pet)
+            $this->petExperienceService->gainExp($pet, $exp, [ $skill ], $activityLog);
+    }
+
+    public function increaseEsteem(QuestParty $party, int $amount): void
+    {
+        foreach($party->getPets() as $pet)
+            $pet->increaseEsteem($amount);
     }
 
     /**

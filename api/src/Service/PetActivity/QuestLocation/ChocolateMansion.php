@@ -27,9 +27,7 @@ use App\Enum\QuestLocationEnum;
 use App\Enum\StatusEffectEnum;
 use App\Functions\ActivityHelpers;
 use App\Functions\AdventureMath;
-use App\Functions\ArrayFunctions;
 use App\Functions\EquipmentFunctions;
-use App\Functions\ItemRepository;
 use App\Functions\PetActivityLogFactory;
 use App\Functions\PetActivityLogTagHelpers;
 use App\Functions\PetBadgeHelpers;
@@ -41,7 +39,6 @@ use App\Service\Clock;
 use App\Service\FieldGuideService;
 use App\Service\InventoryService;
 use App\Service\IRandom;
-use App\Service\PetExperienceService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -57,12 +54,12 @@ class ChocolateMansion
     public function __construct(
         private readonly IRandom $rng,
         private readonly InventoryService $inventoryService,
-        private readonly PetExperienceService $petExperienceService,
         private readonly EntityManagerInterface $em,
         private readonly FieldGuideService $fieldGuideService,
         private readonly Clock $clock,
         private readonly QuestLocationService $questLocationService,
         private readonly QuestPartyService $questPartyService,
+        private readonly QuestLootService $questLootService,
         private readonly VampirePlanService $vampirePlanService
     )
     {
@@ -172,7 +169,7 @@ class ChocolateMansion
                 [ PetActivityLogTagEnum::Gathering ]
             );
 
-            $this->collectLoot($party, $this->sameForEveryone($party, 'Chocolate Bar'), 'This "shingle" was broken off the roof of le Manoir de Chocolat.', $activityLog);
+            $this->questLootService->collect($party, $this->questLootService->sameForEveryone($party, 'Chocolate Bar'), 'This "shingle" was broken off the roof of le Manoir de Chocolat.', $activityLog);
 
             return $activityLog;
         }
@@ -185,7 +182,7 @@ class ChocolateMansion
                 [ PetActivityLogTagEnum::Gathering ]
             );
 
-            $this->collectLoot($party, $this->randomForEveryone($party, [ 'Cocoa Powder', 'Sugar' ]), '%pet% got dusted with this while exploring the front patio of le Manoir de Chocolat.', $activityLog);
+            $this->questLootService->collect($party, $this->questLootService->randomForEveryone($party, [ 'Cocoa Powder', 'Sugar' ]), '%pet% got dusted with this while exploring the front patio of le Manoir de Chocolat.', $activityLog);
 
             return $activityLog;
         }
@@ -201,9 +198,9 @@ class ChocolateMansion
                 [ PetActivityLogTagEnum::Fighting ]
             );
 
-            $this->collectLoot(
+            $this->questLootService->collect(
                 $party,
-                $this->randomForEveryone($party, [
+                $this->questLootService->randomForEveryone($party, [
                     'Chocolate Bar',
                     'Orange Chocolate Bar', 'Orange Chocolate Bar',
                     'Spicy Chocolate Bar', 'Spicy Chocolate Bar',
@@ -212,13 +209,13 @@ class ChocolateMansion
                 $activityLog
             );
 
-            $this->gainExp($party, 2, PetSkillEnum::Brawl, $activityLog);
+            $this->questPartyService->gainExp($party, 2, PetSkillEnum::Brawl, $activityLog);
         }
         else
         {
             $activityLog = $this->createLog($party, $description . 'It gave chase, and they were forced to flee!', [ PetActivityLogTagEnum::Fighting ]);
 
-            $this->gainExp($party, 1, PetSkillEnum::Brawl, $activityLog);
+            $this->questPartyService->gainExp($party, 1, PetSkillEnum::Brawl, $activityLog);
         }
 
         return $activityLog;
@@ -284,7 +281,7 @@ class ChocolateMansion
         $activityLog = $this->createLog($party, $description, $tags);
 
         if($success)
-            $this->collectLoot($party, $this->sameForEveryone($party, 'Chocolate Syrup'), '%pet% collected this from a chocolate fountain in the center of le Manoir de Chocolat\'s chocolate hedge maze.', $activityLog);
+            $this->questLootService->collect($party, $this->questLootService->sameForEveryone($party, 'Chocolate Syrup'), '%pet% collected this from a chocolate fountain in the center of le Manoir de Chocolat\'s chocolate hedge maze.', $activityLog);
 
         if($usedMerit)
             $activityLog->addInterestingness(PetActivityLogInterestingness::ActivityUsingMerit);
@@ -302,7 +299,7 @@ class ChocolateMansion
 
         $description = 'They spent some time snooping around the foyer. ';
         $searchedArmor = $this->rng->rngNextBool();
-        $loot = $this->sameForEveryone($party, 'Chocolate Bar');
+        $loot = $this->questLootService->sameForEveryone($party, 'Chocolate Bar');
 
         if($search->roll <= 2)
         {
@@ -316,7 +313,7 @@ class ChocolateMansion
         {
             if($searchedArmor)
             {
-                $loot = $this->randomForEveryone($party, [
+                $loot = $this->questLootService->randomForEveryone($party, [
                     'Minor Scroll of Riches', 'Piece of Cetgueli\'s Map', 'Wings', 'Cast Net',
                     'Glowing Six-sided Die', 'Glowing Six-sided Die',
                 ]);
@@ -325,7 +322,7 @@ class ChocolateMansion
             }
             else
             {
-                $loot = $this->randomForEveryone($party, [
+                $loot = $this->questLootService->randomForEveryone($party, [
                     'Pepperbox', 'Gold Bar', 'Warping Wand', 'XOR',
                     'Glowing Six-sided Die', 'Glowing Six-sided Die',
                 ]);
@@ -333,7 +330,7 @@ class ChocolateMansion
                 $comment = '%pet% got this from a chocolate grandfather clock.';
             }
 
-            $description .= $this->describeLoot($party, $loot);
+            $description .= $this->questLootService->describe($party, $loot);
         }
         else
         {
@@ -353,8 +350,8 @@ class ChocolateMansion
 
         $activityLog = $this->createLog($party, $description, [ PetActivityLogTagEnum::Gathering, PetActivityLogTagEnum::Stealth ]);
 
-        $this->collectLoot($party, $loot, $comment, $activityLog);
-        $this->gainExp($party, $success ? 2 : 1, PetSkillEnum::Stealth, $activityLog);
+        $this->questLootService->collect($party, $loot, $comment, $activityLog);
+        $this->questPartyService->gainExp($party, $success ? 2 : 1, PetSkillEnum::Stealth, $activityLog);
 
         return $activityLog;
     }
@@ -363,16 +360,16 @@ class ChocolateMansion
     {
         $this->questPartyService->spendTime($party, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::GATHER, true);
 
-        $loot = $this->randomForEveryone($party, [ 'Chocolate Cue Ball', 'Chocolate Wine' ]);
+        $loot = $this->questLootService->randomForEveryone($party, [ 'Chocolate Cue Ball', 'Chocolate Wine' ]);
 
         $activityLog = $this->createLog(
             $party,
-            'They entered a parlor, and looked around for anything interesting. A chocolate pool table and a wine rack caught their attention. ' . $this->describeLoot($party, $loot),
+            'They entered a parlor, and looked around for anything interesting. A chocolate pool table and a wine rack caught their attention. ' . $this->questLootService->describe($party, $loot),
             [ PetActivityLogTagEnum::Gathering, PetActivityLogTagEnum::Stealth ]
         );
 
-        $this->collectLoot($party, $loot, '%pet% found this in the parlor of le Manoir de Chocolat.', $activityLog);
-        $this->gainExp($party, 2, PetSkillEnum::Stealth, $activityLog);
+        $this->questLootService->collect($party, $loot, '%pet% found this in the parlor of le Manoir de Chocolat.', $activityLog);
+        $this->questPartyService->gainExp($party, 2, PetSkillEnum::Stealth, $activityLog);
 
         if(self::getStage($progress) === ChocolateMansionStageEnum::Interior)
             $this->attemptPianoPuzzle($party, $progress, $activityLog);
@@ -397,7 +394,7 @@ class ChocolateMansion
         {
             $this->questPartyService->spendTime($party, $this->rng->rngNextInt(5, 10), PetActivityStatEnum::OTHER, false);
             $activityLog->appendEntry($description . ', but the music was crazy-complicated, so they left it alone.');
-            $this->gainExp($party, 1, PetSkillEnum::Music, $activityLog);
+            $this->questPartyService->gainExp($party, 1, PetSkillEnum::Music, $activityLog);
 
             return;
         }
@@ -409,14 +406,14 @@ class ChocolateMansion
         if($success)
         {
             $this->questLocationService->advance($progress, ChocolateMansionStageEnum::Attic->value);
-            $this->increaseEsteem($party, 8);
+            $this->questPartyService->increaseEsteem($party, 8);
             $activityLog->appendEntry($description . '. ' . $musician . ' played it, producing a Music Note; when they had finished, a strange "click" was heard from somewhere above. The door to the attic was unlocked! (A dungeon puzzle!?)');
         }
         else
             $activityLog->appendEntry($description . '. ' . $musician . ' tried to play it, but couldn\'t get past a tricky part in the middle. They produced a Music Note, but ultimately had to give up, and move on.');
 
         $this->inventoryService->petCollectsItem('Music Note', $music->pet, $music->pet->getName() . ' created this while playing a piano in the parlor of le Manoir de Chocolat.', $activityLog);
-        $this->gainExp($party, $success ? 2 : 1, PetSkillEnum::Music, $activityLog);
+        $this->questPartyService->gainExp($party, $success ? 2 : 1, PetSkillEnum::Music, $activityLog);
     }
 
     private function exploreMasterBedroom(QuestParty $party, UserQuestLocation $progress): PetActivityLog
@@ -430,24 +427,24 @@ class ChocolateMansion
 
         if($success)
         {
-            $loot = $this->specialForLeader($party, 'Chocolate Chest', [ 'Chocolate-stained Cloth', 'Chocolate Bar' ]);
+            $loot = $this->questLootService->specialForLeader($party, 'Chocolate Chest', [ 'Chocolate-stained Cloth', 'Chocolate Bar' ]);
             $description .= '. Underneath the bed, ' . ActivityHelpers::PetName($search->pet) . ' found a Chocolate Chest!';
         }
         else
         {
-            $loot = $this->sameForEveryone($party, 'Chocolate-stained Cloth');
+            $loot = $this->questLootService->sameForEveryone($party, 'Chocolate-stained Cloth');
             $description .= ', but just found a bunch of Chocolate-stained Cloth...';
         }
 
         $activityLog = $this->createLog($party, $description, [ PetActivityLogTagEnum::Gathering, PetActivityLogTagEnum::Stealth ]);
 
-        $this->collectLoot($party, $loot, '%pet% got this from the master bedroom of le Manoir de Chocolat.', $activityLog);
-        $this->gainExp($party, $success ? 2 : 1, PetSkillEnum::Stealth, $activityLog);
+        $this->questLootService->collect($party, $loot, '%pet% got this from the master bedroom of le Manoir de Chocolat.', $activityLog);
+        $this->questPartyService->gainExp($party, $success ? 2 : 1, PetSkillEnum::Stealth, $activityLog);
 
         if($search->roll >= 25 && self::getStage($progress) === ChocolateMansionStageEnum::Interior)
         {
             $this->questLocationService->advance($progress, ChocolateMansionStageEnum::Attic->value);
-            $this->increaseEsteem($party, 8);
+            $this->questPartyService->increaseEsteem($party, 8);
             $activityLog->appendEntry('While they were poking around, ' . ActivityHelpers::PetName($search->pet) . ' found a secret passage to the mansion\'s attic, and unlocked its door before returning home!');
         }
 
@@ -465,19 +462,19 @@ class ChocolateMansion
 
         if($success)
         {
-            $loot = $this->randomForEveryone($party, [ 'Tiny Scroll of Resources', 'Le Chocolat', 'Scroll of Chocolate' ]);
-            $description .= '. Most of the books just broke into chocolate, but not all of them! ' . $this->describeLoot($party, $loot);
+            $loot = $this->questLootService->randomForEveryone($party, [ 'Tiny Scroll of Resources', 'Le Chocolat', 'Scroll of Chocolate' ]);
+            $description .= '. Most of the books just broke into chocolate, but not all of them! ' . $this->questLootService->describe($party, $loot);
         }
         else
         {
-            $loot = $this->sameForEveryone($party, 'Chocolate Bar');
+            $loot = $this->questLootService->sameForEveryone($party, 'Chocolate Bar');
             $description .= ', but every book they checked broke into pieces of chocolate!';
         }
 
         $activityLog = $this->createLog($party, $description, [ PetActivityLogTagEnum::Gathering, PetActivityLogTagEnum::Stealth ]);
 
-        $this->collectLoot($party, $loot, '%pet% got this from the study of le Manoir de Chocolat.', $activityLog);
-        $this->gainExp($party, $success ? 2 : 1, PetSkillEnum::Stealth, $activityLog);
+        $this->questLootService->collect($party, $loot, '%pet% got this from the study of le Manoir de Chocolat.', $activityLog);
+        $this->questPartyService->gainExp($party, $success ? 2 : 1, PetSkillEnum::Stealth, $activityLog);
 
         if(self::getStage($progress) === ChocolateMansionStageEnum::Interior)
             $this->attemptChemistryPuzzle($party, $progress, $activityLog);
@@ -506,7 +503,7 @@ class ChocolateMansion
         {
             $this->questPartyService->spendTime($party, $this->rng->rngNextInt(5, 10), PetActivityStatEnum::PROGRAM, false);
             $activityLog->appendEntry('They weren\'t sure what to make of it.');
-            $this->gainExp($party, 1, PetSkillEnum::Science, $activityLog);
+            $this->questPartyService->gainExp($party, 1, PetSkillEnum::Science, $activityLog);
 
             return;
         }
@@ -518,7 +515,7 @@ class ChocolateMansion
         if($success)
         {
             $this->questLocationService->advance($progress, ChocolateMansionStageEnum::Attic->value);
-            $this->increaseEsteem($party, 8);
+            $this->questPartyService->increaseEsteem($party, 8);
             $activityLog->appendEntry($scientist . ' realized it was some kind of "dungeon puzzle". After following the instructions, they produced a liquid which puffed away immediately, and a strange "click" was heard from somewhere above. The door to the attic was unlocked! (Dungeon puzzle!)');
         }
         else
@@ -527,7 +524,7 @@ class ChocolateMansion
             $this->inventoryService->petCollectsItem('Useless Fizz', $science->pet, $science->pet->getName() . ' created this while trying to do some SCIENCE.', $activityLog);
         }
 
-        $this->gainExp($party, $success ? 2 : 1, PetSkillEnum::Science, $activityLog);
+        $this->questPartyService->gainExp($party, $success ? 2 : 1, PetSkillEnum::Science, $activityLog);
     }
 
     private function exploreAttic(QuestParty $party, UserQuestLocation $progress): PetActivityLog
@@ -553,8 +550,8 @@ class ChocolateMansion
                 [ PetActivityLogTagEnum::The_Umbra ]
             );
 
-            $this->collectLoot($party, $this->sameForEveryone($party, 'Chocolate-stained Cloth'), '%pet% found this in the attic of le Manoir de Chocolat.', $activityLog);
-            $this->gainExp($party, 2, PetSkillEnum::Arcana, $activityLog);
+            $this->questLootService->collect($party, $this->questLootService->sameForEveryone($party, 'Chocolate-stained Cloth'), '%pet% found this in the attic of le Manoir de Chocolat.', $activityLog);
+            $this->questPartyService->gainExp($party, 2, PetSkillEnum::Arcana, $activityLog);
 
             return $activityLog;
         }
@@ -570,7 +567,7 @@ class ChocolateMansion
             $description .= 'It, too, was a victim of the vampire, and it wished them luck in defeating the monster! ';
 
         $hat = $this->rng->rngNextFromArray([ 'Chocolate Feather Bonnet', 'Chocolate Top Hat' ]);
-        $loot = $this->specialForLeader($party, $hat, [ 'Quintessence' ]);
+        $loot = $this->questLootService->specialForLeader($party, $hat, [ 'Quintessence' ]);
         $description .= 'Before fading away, it gave its ' . $hat . ' to ' . ActivityHelpers::PetName($party->leader->getPet()) . '.';
 
         $activityLog = $this->createLog($party, $description, [ PetActivityLogTagEnum::The_Umbra ]);
@@ -578,8 +575,8 @@ class ChocolateMansion
         foreach($party->getPets() as $pet)
             $pet->increaseLove($this->rng->rngNextInt(2, 4));
 
-        $this->collectLoot($party, $loot, '%pet% got this after listening to a spectre in the attic of le Manoir de Chocolat.', $activityLog);
-        $this->gainExp($party, 3, PetSkillEnum::Arcana, $activityLog);
+        $this->questLootService->collect($party, $loot, '%pet% got this after listening to a spectre in the attic of le Manoir de Chocolat.', $activityLog);
+        $this->questPartyService->gainExp($party, 3, PetSkillEnum::Arcana, $activityLog);
 
         if($hat === 'Chocolate Feather Bonnet')
             PetBadgeHelpers::awardBadge($this->em, $party->leader->getPet(), PetBadgeEnum::FoundAChocolateFeatherBonnet, $activityLog);
@@ -613,16 +610,16 @@ class ChocolateMansion
         if($success)
         {
             $this->questLocationService->complete($progress, ChocolateMansionStageEnum::Complete->value, $party->leader->getPet());
-            $this->increaseEsteem($party, 12);
+            $this->questPartyService->increaseEsteem($party, 12);
 
-            $loot = $this->randomForEveryone($party, self::VampireStash);
-            $description .= 'It was a fierce battle, but ' . $fighter . ' landed the final blow, and the vampire crumbled into cocoa powder! From somewhere far above, there came a chorus of ghostly cheers. Before heading home, they helped themselves to the vampire\'s stash. ' . $this->describeLoot($party, $loot);
+            $loot = $this->questLootService->randomForEveryone($party, self::VampireStash);
+            $description .= 'It was a fierce battle, but ' . $fighter . ' landed the final blow, and the vampire crumbled into cocoa powder! From somewhere far above, there came a chorus of ghostly cheers. Before heading home, they helped themselves to the vampire\'s stash. ' . $this->questLootService->describe($party, $loot);
 
             $activityLog = $this->createLog($party, $description, [ PetActivityLogTagEnum::Fighting ])
                 ->addInterestingness(PetActivityLogInterestingness::OneTimeQuestActivity)
             ;
 
-            $this->collectLoot($party, $loot, '%pet% took this from the cellar of le Manoir de Chocolat, after defeating the vampire that lived there!', $activityLog);
+            $this->questLootService->collect($party, $loot, '%pet% took this from the cellar of le Manoir de Chocolat, after defeating the vampire that lived there!', $activityLog);
         }
         else
         {
@@ -643,7 +640,7 @@ class ChocolateMansion
             $activityLog = $this->createLog($party, $description, [ PetActivityLogTagEnum::Fighting ]);
         }
 
-        $this->gainExp($party, $success ? 3 : 2, PetSkillEnum::Brawl, $activityLog);
+        $this->questPartyService->gainExp($party, $success ? 3 : 2, PetSkillEnum::Brawl, $activityLog);
 
         foreach($plan->deceivers as $pet)
             PetBadgeHelpers::awardBadge($this->em, $pet, PetBadgeEnum::DeceivedAVampire, $activityLog);
@@ -662,19 +659,19 @@ class ChocolateMansion
 
         if($success)
         {
-            $loot = $this->randomForEveryone($party, self::VampireStash);
-            $description .= ActivityHelpers::PetName($search->pet) . ' found some of the vampire\'s old stash behind a loose brick of chocolate. ' . $this->describeLoot($party, $loot);
+            $loot = $this->questLootService->randomForEveryone($party, self::VampireStash);
+            $description .= ActivityHelpers::PetName($search->pet) . ' found some of the vampire\'s old stash behind a loose brick of chocolate. ' . $this->questLootService->describe($party, $loot);
         }
         else
         {
-            $loot = $this->sameForEveryone($party, 'Chocolate Bar');
+            $loot = $this->questLootService->sameForEveryone($party, 'Chocolate Bar');
             $description .= 'They didn\'t find anything but empty bottles, so they broke some chocolate off the walls, instead.';
         }
 
         $activityLog = $this->createLog($party, $description, [ PetActivityLogTagEnum::Gathering ]);
 
-        $this->collectLoot($party, $loot, '%pet% got this from the cellar of le Manoir de Chocolat.', $activityLog);
-        $this->gainExp($party, $success ? 2 : 1, PetSkillEnum::Stealth, $activityLog);
+        $this->questLootService->collect($party, $loot, '%pet% got this from the cellar of le Manoir de Chocolat.', $activityLog);
+        $this->questPartyService->gainExp($party, $success ? 2 : 1, PetSkillEnum::Stealth, $activityLog);
 
         return $activityLog;
     }
@@ -717,65 +714,5 @@ class ChocolateMansion
         return PetActivityLogFactory::createUnreadGroupLog($this->em, $party->getPets(), $this->getEntryDescription($party) . $description)
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, $tags))
         ;
-    }
-
-    private function gainExp(QuestParty $party, int $exp, string $skill, PetActivityLog $activityLog): void
-    {
-        foreach($party->getPets() as $pet)
-            $this->petExperienceService->gainExp($pet, $exp, [ $skill ], $activityLog);
-    }
-
-    private function increaseEsteem(QuestParty $party, int $amount): void
-    {
-        foreach($party->getPets() as $pet)
-            $pet->increaseEsteem($amount);
-    }
-
-    /**
-     * @return list<string> an item name for each pet, in party order
-     */
-    private function sameForEveryone(QuestParty $party, string $itemName): array
-    {
-        return array_map(fn() => $itemName, $party->members);
-    }
-
-    /**
-     * @param non-empty-list<string> $itemNames
-     * @return list<string> an item name for each pet, in party order
-     */
-    private function randomForEveryone(QuestParty $party, array $itemNames): array
-    {
-        return array_map(fn() => $this->rng->rngNextFromArray($itemNames), $party->members);
-    }
-
-    /**
-     * @param non-empty-list<string> $itemNamesForOthers
-     * @return list<string> an item name for each pet, in party order
-     */
-    private function specialForLeader(QuestParty $party, string $itemName, array $itemNamesForOthers): array
-    {
-        return [ $itemName, ...array_slice($this->randomForEveryone($party, $itemNamesForOthers), 1) ];
-    }
-
-    /**
-     * @param list<string> $loot an item name for each pet, in party order
-     */
-    private function describeLoot(QuestParty $party, array $loot): string
-    {
-        return ArrayFunctions::list_nice(array_map(
-            fn(Pet $pet, string $itemName) => ActivityHelpers::PetName($pet) . ' got ' . ItemRepository::findOneByName($this->em, $itemName)->getNameWithArticle(),
-            $party->getPets(),
-            $loot
-        )) . '!';
-    }
-
-    /**
-     * @param list<string> $loot an item name for each pet, in party order
-     * @param string $comment "%pet%" is replaced with the name of the pet that got the item
-     */
-    private function collectLoot(QuestParty $party, array $loot, string $comment, PetActivityLog $activityLog): void
-    {
-        foreach($party->getPets() as $i => $pet)
-            $this->inventoryService->petCollectsItem($loot[$i], $pet, str_replace('%pet%', $pet->getName(), $comment), $activityLog);
     }
 }

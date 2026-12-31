@@ -4525,36 +4525,6 @@ parameters:
 			path: src/Service/PetActivity/Relationship/RelationshipChangeService.php
 
 		-
-			message: '#^Cannot call method getEnchantment\(\) on App\\Entity\\Inventory\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Service/PetActivity/SpecialLocations/BurntForestService.php
-
-		-
-			message: '#^Cannot call method getFullItemName\(\) on App\\Entity\\Inventory\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Service/PetActivity/SpecialLocations/BurntForestService.php
-
-		-
-			message: '#^Cannot call method getItem\(\) on App\\Entity\\Inventory\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: src/Service/PetActivity/SpecialLocations/BurntForestService.php
-
-		-
-			message: '#^Cannot call method getName\(\) on App\\Entity\\Enchantment\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Service/PetActivity/SpecialLocations/BurntForestService.php
-
-		-
-			message: '#^Left side of && is always true\.$#'
-			identifier: booleanAnd.leftAlwaysTrue
-			count: 1
-			path: src/Service/PetActivity/SpecialLocations/BurntForestService.php
-
-		-
 			message: '#^Cannot call method getFullItemName\(\) on App\\Entity\\Inventory\|null\.$#'
 			identifier: method.nonObject
 			count: 2

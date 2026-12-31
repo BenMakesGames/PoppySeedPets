@@ -20,6 +20,7 @@ use App\Entity\PetSpecies;
 use App\Entity\User;
 use App\Enum\FlavorEnum;
 use App\Enum\PetPregnancyStyleEnum;
+use App\Functions\UserQuestRepository;
 use App\Service\PetFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -54,6 +55,9 @@ abstract class InMemoryDatabaseTestCase extends KernelTestCase
 
         $this->originalDatabaseUrl = $databaseUrl;
         $_ENV['DATABASE_URL'] = $_SERVER['DATABASE_URL'] = 'sqlite:///:memory:';
+
+        // this cache outlives the database, and every test's users have the same IDs
+        new \ReflectionClass(UserQuestRepository::class)->setStaticPropertyValue('userQuestPerRequestCache', []);
 
         self::bootKernel();
 

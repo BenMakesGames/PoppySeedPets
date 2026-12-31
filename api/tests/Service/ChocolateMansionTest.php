@@ -35,6 +35,7 @@ use App\Service\IRandom;
 use App\Service\PetActivity\EatingService;
 use App\Service\PetActivity\QuestLocation\ChocolateMansion;
 use App\Service\PetActivity\QuestLocation\QuestLocationService;
+use App\Service\PetActivity\QuestLocation\QuestLootService;
 use App\Service\PetActivity\QuestLocation\QuestPartyService;
 use App\Service\PetActivity\QuestLocation\VampirePlanService;
 use App\Service\PetExperienceService;
@@ -221,17 +222,18 @@ class ChocolateMansionTest extends InMemoryDatabaseTestCase
         /** @var PetExperienceService $petExperienceService */
         $petExperienceService = self::getContainer()->get(PetExperienceService::class);
 
+        $inventoryService = new InventoryService($this->em, $responseService, $rng, $eatingService, $houseSimService, $clock);
         $questPartyService = new QuestPartyService($this->em, $rng, $petExperienceService);
 
         $mansion = new ChocolateMansion(
             $rng,
-            new InventoryService($this->em, $responseService, $rng, $eatingService, $houseSimService, $clock),
-            $petExperienceService,
+            $inventoryService,
             $this->em,
             new FieldGuideService($responseService, $this->em),
             $clock,
             $this->questLocationService,
             $questPartyService,
+            new QuestLootService($this->em, $rng, $inventoryService),
             new VampirePlanService($questPartyService)
         );
 
