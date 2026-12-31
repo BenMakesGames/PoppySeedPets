@@ -148,7 +148,8 @@ export class MenuComponent implements OnInit, OnDestroy {
       icon: 'cooking-buddy',
       name: 'Cooking Buddy',
       url: '/cookingBuddy',
-      shortcutKey: 'shift.y',
+      shortcutKey: 'code:shift.Comma',
+      shortcutDisplay: 'shift+,',
     },
     basement: {
       icon: 'basement',
