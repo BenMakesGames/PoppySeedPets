@@ -95,6 +95,10 @@ class BurntForestTest extends InMemoryDatabaseTestCase
         $this->em->refresh($this->leader); // initializes relationships that Pet's constructor doesn't
         $this->em->refresh($this->friend);
 
+        // pets start with random skills, which affect the chance of losing the Burnt bonus. with this much Arcana, that roll is
+        // always out of 15, so that adventure() decides whether or not the bonus is lost.
+        $this->leader->getSkills()->setArcana(10);
+
         $this->expeditionLocationService = new ExpeditionLocationService($this->em, new Clock());
     }
 
@@ -161,9 +165,6 @@ class BurntForestTest extends InMemoryDatabaseTestCase
 
     public function testLosingTheBurntBonusIsNotAnExpedition(): void
     {
-        // inexperienced pets never lose the bonus
-        $this->leader->getSkills()->setArcana(10);
-
         $this->adventure(bonusBreaks: true);
 
         self::assertNull($this->leader->getTool()?->getEnchantment());
