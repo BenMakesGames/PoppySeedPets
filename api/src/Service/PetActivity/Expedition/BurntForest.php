@@ -114,10 +114,15 @@ class BurntForest implements IPetActivity
         if($this->toolLosesItsBonus($petWithSkills))
         {
             $changes = new PetChanges($leader);
+            $entryDescription = $this->getEntryDescription(new ExpeditionParty($petWithSkills, [])); // names the tool, so must come before it changes
 
             $activityLog = $this->breakToolBonus($leader, $tool)
                 ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Location_The_Burnt_Forest, PetActivityLogTagEnum::Adventure ]))
             ;
+
+            $this->fieldGuideService->maybeUnlock($leader->getOwner(), 'Burnt Forest', $entryDescription);
+
+            PetBadgeHelpers::awardBadge($this->em, $leader, PetBadgeEnum::VisitedTheBurntForest, $activityLog);
 
             return $activityLog->setChanges($leader, $changes->compare($leader));
         }

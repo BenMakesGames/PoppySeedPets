@@ -20,12 +20,15 @@ use App\Entity\Item;
 use App\Entity\ItemTool;
 use App\Entity\Pet;
 use App\Entity\PetActivityLogTag;
+use App\Entity\PetBadge;
 use App\Entity\PetRelationship;
 use App\Entity\User;
+use App\Entity\UserFieldGuideEntry;
 use App\Enum\BurntForestStageEnum;
 use App\Enum\FieldGuideEntryTypeEnum;
 use App\Enum\LocationEnum;
 use App\Enum\ExpeditionLocationEnum;
+use App\Enum\PetBadgeEnum;
 use App\Enum\RelationshipEnum;
 use App\Enum\UnlockableFeatureEnum;
 use App\Functions\UserQuestRepository;
@@ -169,6 +172,17 @@ class BurntForestTest extends InMemoryDatabaseTestCase
 
         self::assertNull($this->leader->getTool()?->getEnchantment());
         self::assertSame(0, $this->expeditionLocationService->findOrCreateProgress($this->alice, ExpeditionLocationEnum::BurntForest)->getExpeditions());
+    }
+
+    public function testLosingTheBurntBonusStillGivesTheBadgeAndFieldGuideEntry(): void
+    {
+        $this->adventure(bonusBreaks: true);
+
+        self::assertTrue($this->leader->getBadges()->exists(fn(int $i, PetBadge $b) => $b->getBadge() === PetBadgeEnum::VisitedTheBurntForest));
+
+        $entries = $this->em->getRepository(UserFieldGuideEntry::class)->findBy([ 'user' => $this->alice ]);
+        self::assertCount(1, $entries);
+        self::assertStringContainsString('Burnt', $entries[0]->getComment(), 'The tool should be described as it was before losing its bonus.');
     }
 
     private function getStage(User $user): BurntForestStageEnum
