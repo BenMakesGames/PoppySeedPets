@@ -10,6 +10,11 @@
 .expeditions {
   display: grid;
   gap: 1rem;
+
+  @media (min-width: 720px)
+  {
+    gap: 2rem; // leaves room for the pet frames, which are taller than their rows
+  }
 }
 
 .expedition {
@@ -30,6 +35,7 @@
     box-sizing: border-box;
     min-height: 6rem;
     padding-left: 9rem; // leaves room for the picture
+    overflow: visible;
     text-align: left;
   }
 }
@@ -53,6 +59,7 @@
     width: 8rem;
     height: 100%;
     margin: 0;
+    border-radius: 0.25rem 0 0 0.25rem; // the row doesn't clip its contents, so the picture needs its own rounded corners
   }
 }
 
@@ -156,8 +163,14 @@
     width: 8rem;
     flex-shrink: 0;
 
+    // the frame is taller than this, so it sticks out past the top & bottom of the row, as if it was stamped on
+    display: flex;
+    align-items: center;
+    height: 6rem;
+
     > a {
-      margin-bottom: 0;
+      margin: 0;
+      background-color: rgb(var(--color-speech-bubble-background));
     }
   }
 }
