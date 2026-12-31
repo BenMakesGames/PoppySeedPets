@@ -116,7 +116,7 @@ class BurntForest implements IPetActivity
             $changes = new PetChanges($leader);
 
             $activityLog = $this->breakToolBonus($leader, $tool)
-                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Location_The_Burnt_Forest ]))
+                ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Location_The_Burnt_Forest, PetActivityLogTagEnum::Adventure ]))
             ;
 
             return $activityLog->setChanges($leader, $changes->compare($leader));
@@ -129,6 +129,7 @@ class BurntForest implements IPetActivity
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [
                 PetActivityLogTagEnum::Location_The_Burnt_Forest,
                 PetActivityLogTagEnum::The_Umbra,
+                PetActivityLogTagEnum::Adventure,
             ]))
         ;
 

@@ -62,7 +62,7 @@ class BurntForestTest extends InMemoryDatabaseTestCase
     {
         parent::setUp();
 
-        foreach([ 'Location: The Burnt Forest', 'The Umbra', 'Fae-kind', 'Fighting', 'Heatstroke', 'Gathering', 'Badge!', 'Level-up' ] as $tag)
+        foreach([ 'Location: The Burnt Forest', 'Adventure!', 'The Umbra', 'Fae-kind', 'Fighting', 'Heatstroke', 'Gathering', 'Badge!', 'Level-up' ] as $tag)
             $this->em->persist(new PetActivityLogTag($tag, '', '000000'));
 
         foreach([ 'Charcoal', 'Crooked Stick', 'Tentacle', 'Quintessence', 'Dark Scales', 'Blackberries', 'Fairy\'s Scroll' ] as $item)

@@ -81,6 +81,7 @@ class FructalPlaneService
                 ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [
                     PetActivityLogTagEnum::The_Umbra,
                     PetActivityLogTagEnum::Location_The_Fructal_Plane,
+                    PetActivityLogTagEnum::Adventure,
                 ]))
             ;
 
@@ -97,6 +98,7 @@ class FructalPlaneService
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [
                 PetActivityLogTagEnum::The_Umbra,
                 PetActivityLogTagEnum::Location_The_Fructal_Plane,
+                PetActivityLogTagEnum::Adventure,
             ]))
         ;
 
