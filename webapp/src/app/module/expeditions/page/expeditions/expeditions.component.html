@@ -32,8 +32,9 @@
             @if(expedition.completedBy)
             {
               <a [routerLink]="[ '/poppyopedia/pet/' + expedition.completedBy.id ]">
+                <span class="label">Completed by</span>
                 <app-pet-appearance [pet]="expedition.completedBy" size="1in" />
-                Led by {{ expedition.completedBy.name }}
+                <span class="name">{{ expedition.completedBy.name }}</span>
               </a>
             }
           </div>

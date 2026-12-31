@@ -94,17 +94,71 @@
 
 .completed-by {
   > a {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-bottom: 1rem;
+    box-sizing: border-box;
+    width: 8rem;
+    margin: 0.75rem 0 1rem; // the top margin leaves room for the label
+    padding: 1rem 0.5rem 0.5rem;
+    border: 2px solid goldenrod;
+    // ground for the pet to stand on. it's measured from the top (the padding, plus about the height of the pet), so
+    // that it stays at the pet's feet even when a long name makes the frame taller.
+    --ground: calc(1.5rem + 0.8in);
+    background: linear-gradient(transparent var(--ground), rgba(128, 128, 128, 0.6) var(--ground));
     text-align: center;
+
+    // leaves growing from the top corners, like the ones on dialogs (see controls.scss)
+    &::before, &::after {
+      content: '';
+      position: absolute;
+      top: calc(23.5px * -0.6 - 1px);
+      width: calc(23.445px * 0.6);
+      height: calc(32.757px * 0.6);
+      mask: url('/assets/images/ui/dialog-leaves.svg') center / 100% 100% no-repeat;
+      background-color: goldenrod;
+      pointer-events: none;
+    }
+
+    // the leaves meet at a stem on the image's right edge, 23.5px down (before scaling). these offsets, and the top one
+    // above, put that stem on the frame's corners:
+    &::before {
+      left: calc(23.445px * -0.6 - 1px);
+    }
+
+    &::after {
+      right: calc(23.445px * -0.6 - 1px);
+      transform: scaleX(-1);
+    }
+  }
+
+  .label {
+    // sits on top of the border, like a plaque on a picture frame
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, calc(-50% - 1px));
+    padding: 0.125rem 0.75rem;
+    border-radius: 0.25rem;
+    background-color: goldenrod;
+    color: #222;
+    font-size: 0.8rem;
+    font-weight: bold;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .name {
+    color: rgb(var(--color-text-on-content-background)); // the usual link color is hard to read on the ground
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   @media (min-width: 720px)
   {
     // keeps its space even without a pet, so that every row lines up
-    width: 7rem;
+    width: 8rem;
     flex-shrink: 0;
 
     > a {
