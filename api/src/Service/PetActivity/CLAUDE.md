@@ -7,6 +7,7 @@ This directory contains the pet autonomous activity system - the core game loop 
 ### 1. Time Accumulation
 - Every minute, the `app:increase-time` cron job (defined in `tasks/AllTasks.php`) increments each pet's `activity_time` by 1 minute
 - Time accumulates up to 2880 minutes (48 hours) maximum
+- Pets stop accumulating time once their owner has been away for 3 days
 - This happens in the database via direct SQL in `IncreaseTimeCommand.php`
 
 ### 2. Activity Execution

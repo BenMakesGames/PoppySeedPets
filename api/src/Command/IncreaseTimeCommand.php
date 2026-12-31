@@ -29,16 +29,36 @@ class IncreaseTimeCommand extends Command
     {
         $this
             ->setName('app:increase-time')
-            ->setDescription('Increases Time of all Pets by 1, to a maximum of 2880 minutes (48 hours).')
+            ->setDescription('Increases Time of all Pets by 1, to a maximum of 2880 minutes (48 hours). Pets whose owners have been away for 3 days do not gain activity time.')
         ;
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        // pet logic...
+        // pet activity time... pets can spend this on OTHER players' quests, so without the last_activity check, pets of
+        // players who have quit would keep adventuring forever.
+        // (READ COMMITTED prevents this from locking every user & pet row that it looks at)
+        $this->em->getConnection()->executeQuery(
+            '
+                SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+                START TRANSACTION;
+                UPDATE pet_house_time
+                    INNER JOIN pet ON pet_house_time.pet_id = pet.id
+                    INNER JOIN user ON pet.owner_id = user.id
+                SET pet_house_time.activity_time = pet_house_time.activity_time + 1
+                WHERE
+                    pet.location = \'home\'
+                    AND pet_house_time.activity_time < 2880
+                    AND user.last_activity >= :threeDaysAgo
+                ;
+                COMMIT;
+            ',
+            [ 'threeDaysAgo' => new \DateTimeImmutable()->modify('-3 days')->format('Y-m-d H:i:s') ]
+        );
+
+        // pet social energy...
         $this->em->getConnection()->executeQuery('
             START TRANSACTION;
-            UPDATE pet_house_time LEFT JOIN pet ON pet_id=pet.id SET `activity_time` = `activity_time` + 1 WHERE location = \'home\' AND `activity_time` < 2880;
             UPDATE pet_house_time SET `social_energy` = `social_energy` + 1 WHERE `social_energy` < 2880;
             COMMIT;
         ');
