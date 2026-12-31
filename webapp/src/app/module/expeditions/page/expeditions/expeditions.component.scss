@@ -103,10 +103,6 @@
     margin: 0.75rem 0 1rem; // the top margin leaves room for the label
     padding: 1rem 0.5rem 0.5rem;
     border: 2px solid goldenrod;
-    // ground for the pet to stand on. it's measured from the top (the padding, plus about the height of the pet), so
-    // that it stays at the pet's feet even when a long name makes the frame taller.
-    --ground: calc(1.5rem + 0.8in);
-    background: linear-gradient(transparent var(--ground), rgba(128, 128, 128, 0.6) var(--ground));
     text-align: center;
 
     // leaves growing from the top corners, like the ones on dialogs (see controls.scss)
@@ -150,7 +146,6 @@
   }
 
   .name {
-    color: rgb(var(--color-text-on-content-background)); // the usual link color is hard to read on the ground
     max-width: 100%;
     overflow-wrap: anywhere;
   }
