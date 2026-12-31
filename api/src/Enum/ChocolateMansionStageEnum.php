@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * This file is part of the Poppy Seed Pets API.
+ *
+ * The Poppy Seed Pets API is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+ *
+ * The Poppy Seed Pets API is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets API. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+namespace App\Enum;
+
+/**
+ * How far a player has gotten through le Manoir de Chocolat. Named for the part that they need to resolve next.
+ */
+enum ChocolateMansionStageEnum: int
+{
+    case Patio = 1;
+    case Gardens = 2;
+    case Interior = 3;
+    case Attic = 4;
+    case Vampire = 5;
+    case Complete = 6;
+}

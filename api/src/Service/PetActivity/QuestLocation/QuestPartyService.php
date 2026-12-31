@@ -73,7 +73,18 @@ class QuestPartyService
      */
     public function skillRoll(QuestParty $party, callable $getBonus): QuestPartyRoll
     {
-        $bonuses = array_map($getBonus, $party->members);
+        return $this->skillRollFor($party->members, $getBonus);
+    }
+
+    /**
+     * Like skillRoll(), but for when only some of the party is involved.
+     *
+     * @param non-empty-list<ComputedPetSkills> $members
+     * @param callable(ComputedPetSkills): int $getBonus
+     */
+    public function skillRollFor(array $members, callable $getBonus): QuestPartyRoll
+    {
+        $bonuses = array_map($getBonus, $members);
         $best = max($bonuses);
         $bestIndex = (int)array_search($best, $bonuses, true);
 
@@ -82,7 +93,7 @@ class QuestPartyService
         foreach($bonuses as $bonus)
             $best += max(1, intdiv($bonus, 4));
 
-        return new QuestPartyRoll($party->members[$bestIndex]->getPet(), $this->rng->rngSkillRoll($best));
+        return new QuestPartyRoll($members[$bestIndex]->getPet(), $this->rng->rngSkillRoll($best));
     }
 
     public function spendTime(QuestParty $party, int $minutes, string $activityStat, ?bool $success): void

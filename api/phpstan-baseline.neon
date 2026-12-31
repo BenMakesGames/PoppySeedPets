@@ -4555,12 +4555,6 @@ parameters:
 			path: src/Service/PetActivity/SpecialLocations/BurntForestService.php
 
 		-
-			message: '#^Parameter \#2 \$inclusiveMax of method App\\Service\\IRandom\:\:rngNextInt\(\) expects int, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Service/PetActivity/SpecialLocations/ChocolateMansion.php
-
-		-
 			message: '#^Cannot call method getFullItemName\(\) on App\\Entity\\Inventory\|null\.$#'
 			identifier: method.nonObject
 			count: 2
