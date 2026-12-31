@@ -277,6 +277,12 @@ export class MenuComponent implements OnInit, OnDestroy {
       url: '/journal/pet',
       shortcutKey: 'shift.j',
     },
+    quests: {
+      icon: null,
+      name: 'Quests',
+      url: '/quests',
+      shortcutKey: 'shift.q',
+    },
     achievements: {
       icon: 'achievements',
       name: 'Achievements',

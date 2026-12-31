@@ -19,4 +19,34 @@ namespace App\Enum;
 enum QuestLocationEnum: string
 {
     case ChocolateMansion = 'chocolateMansion';
+
+    public function getName(): string
+    {
+        return match($this)
+        {
+            self::ChocolateMansion => 'Le Manoir de Chocolat',
+        };
+    }
+
+    /**
+     * What the player's pets are currently up to. (Be careful not to spoil things that the pets haven't discovered yet!)
+     */
+    public function describeStage(int $stage): string
+    {
+        return match($this)
+        {
+            self::ChocolateMansion => ChocolateMansionStageEnum::from($stage)->getDescription(),
+        };
+    }
+
+    /**
+     * The tag (from PetActivityLogTagEnum) that every activity log about this location has.
+     */
+    public function getActivityLogTag(): string
+    {
+        return match($this)
+        {
+            self::ChocolateMansion => PetActivityLogTagEnum::Le_Manoir_de_Chocolat,
+        };
+    }
 }

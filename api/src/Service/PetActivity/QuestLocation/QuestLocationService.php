@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace App\Service\PetActivity\QuestLocation;
 
+use App\Entity\Pet;
 use App\Entity\User;
 use App\Entity\UserQuestLocation;
 use App\Enum\QuestLocationEnum;
@@ -44,6 +45,18 @@ class QuestLocationService
             ?? $this->createProgress($user, $location);
     }
 
+    /**
+     * Call this once each time a party sets out. (The $user is the owner of the pet leading the party.)
+     */
+    public function beginExpedition(User $user, QuestLocationEnum $location): UserQuestLocation
+    {
+        $progress = $this->findOrCreateProgress($user, $location);
+
+        $progress->recordExpedition();
+
+        return $progress;
+    }
+
     private function createProgress(User $user, QuestLocationEnum $location): UserQuestLocation
     {
         $progress = new UserQuestLocation($user, $location, $this->clock->now);
@@ -62,5 +75,14 @@ class QuestLocationService
 
         if(!$progress->getUser()->hasUnlockedFeature(UnlockableFeatureEnum::Quests))
             UserUnlockedFeatureHelpers::create($this->em, $progress->getUser(), UnlockableFeatureEnum::Quests);
+    }
+
+    /**
+     * Like advance(), but for a location's finale.
+     */
+    public function complete(UserQuestLocation $progress, int $stage, Pet $leader): void
+    {
+        $this->advance($progress, $stage);
+        $progress->setCompletedBy($leader);
     }
 }

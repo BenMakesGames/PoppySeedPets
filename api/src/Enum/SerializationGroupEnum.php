@@ -70,6 +70,7 @@ final class SerializationGroupEnum
     public const string MY_HOLLOW_EARTH_TILES = 'myHollowEarthTiles';
     public const string MY_AURAS = 'myAura';
     public const string HELPER_PET = 'helperPet';
+    public const string QUESTS = 'quests';
     public const string SURVEY_SUMMARY = 'surveySummary';
     public const string SURVEY_QUESTION = 'surveyQuestion';
     public const string SURVEY_QUESTION_ANSWER = 'surveyQuestionAnswer';

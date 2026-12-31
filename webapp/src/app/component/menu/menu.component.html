@@ -24,7 +24,14 @@
     {
       <li>
         <a [appHotKey]="MENU_ITEMS[m.location].shortcutKey" [class.with-kbd]="showKeyboardShortcuts" [routerLink]="MENU_ITEMS[m.location].url" routerLinkActive="activeLink" #routerLink="routerLinkActive" [attr.aria-current]="routerLink.isActive ? 'page' : undefined">
-          <app-svg-icon sheet="menu6" [icon]="MENU_ITEMS[m.location].icon" aria-hidden="true" />
+          @if(MENU_ITEMS[m.location].icon)
+          {
+            <app-svg-icon sheet="menu6" [icon]="MENU_ITEMS[m.location].icon" aria-hidden="true" />
+          }
+          @else
+          {
+            <span class="no-icon"></span>
+          }
           <span class="label">{{ MENU_ITEMS[m.location].name }}</span>
           @if(showKeyboardShortcuts)
           {

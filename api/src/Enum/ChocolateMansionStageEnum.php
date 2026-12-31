@@ -24,4 +24,16 @@ enum ChocolateMansionStageEnum: int
     case Attic = 4;
     case Vampire = 5;
     case Complete = 6;
+
+    public function getDescription(): string
+    {
+        return match($this)
+        {
+            self::Patio, self::Gardens => 'Exploring the grounds',
+            self::Interior => 'Exploring the manor',
+            self::Attic => 'Investigating the attic',
+            self::Vampire => 'Hunting the vampire',
+            self::Complete => 'Cleared the manor!',
+        };
+    }
 }

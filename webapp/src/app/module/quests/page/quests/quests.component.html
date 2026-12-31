@@ -1,0 +1,37 @@
+<!--
+  ~ This file is part of the Poppy Seed Pets Webapp.
+  ~
+  ~ The Poppy Seed Pets Webapp is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+  ~
+  ~ The Poppy Seed Pets Webapp is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
+  -->
+<main>
+  <h2>Quests</h2>
+  @if(!quests)
+  {
+    <app-loading-throbber />
+  }
+  @else
+  {
+    <div class="quests">
+      @for(quest of quests; track quest.location)
+      {
+        <div class="quest">
+          <h3>{{ quest.name }}</h3>
+          <p class="status">{{ quest.status }}</p>
+          @if(quest.completedBy)
+          {
+            <a class="completed-by" [routerLink]="[ '/poppyopedia/pet/' + quest.completedBy.id ]">
+              <app-pet-appearance [pet]="quest.completedBy" size="1in" />
+              Led by {{ quest.completedBy.name }}
+            </a>
+          }
+          <p>Your pets have led {{ quest.expeditions }} expedition{{ quest.expeditions === 1 ? '' : 's' }} here.</p>
+          <p class="journal"><a routerLink="/journal/pet" [queryParams]="{ page: 0, 'filter.tags[]': quest.activityLogTag }">View journal entries</a></p>
+        </div>
+      }
+    </div>
+  }
+</main>

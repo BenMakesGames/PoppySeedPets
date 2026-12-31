@@ -72,7 +72,7 @@ class ChocolateMansion
     {
         $leader = $petWithSkills->getPet();
         $party = $this->questPartyService->formParty($petWithSkills);
-        $progress = $this->questLocationService->findOrCreateProgress($party->getQuestOwner(), QuestLocationEnum::ChocolateMansion);
+        $progress = $this->questLocationService->beginExpedition($party->getQuestOwner(), QuestLocationEnum::ChocolateMansion);
 
         // the key itself might be what makes a plan possible (by having a bonus that makes the leader pale, for example), so
         // check before breaking it
@@ -569,18 +569,9 @@ class ChocolateMansion
         else
             $description .= 'It, too, was a victim of the vampire, and it wished them luck in defeating the monster! ';
 
-        if($listening->roll >= 25)
-        {
-            $hat = $this->rng->rngNextFromArray([ 'Chocolate Feather Bonnet', 'Chocolate Top Hat' ]);
-            $loot = $this->specialForLeader($party, $hat, [ 'Quintessence' ]);
-            $description .= 'Before fading away, it gave its ' . $hat . ' to ' . ActivityHelpers::PetName($party->leader->getPet()) . '.';
-        }
-        else
-        {
-            $hat = null;
-            $loot = $this->specialForLeader($party, 'Quintessence', [ 'Chocolate-stained Cloth' ]);
-            $description .= 'As it faded away, it left behind a trail of Quintessence.';
-        }
+        $hat = $this->rng->rngNextFromArray([ 'Chocolate Feather Bonnet', 'Chocolate Top Hat' ]);
+        $loot = $this->specialForLeader($party, $hat, [ 'Quintessence' ]);
+        $description .= 'Before fading away, it gave its ' . $hat . ' to ' . ActivityHelpers::PetName($party->leader->getPet()) . '.';
 
         $activityLog = $this->createLog($party, $description, [ PetActivityLogTagEnum::The_Umbra ]);
 
@@ -621,7 +612,7 @@ class ChocolateMansion
 
         if($success)
         {
-            $this->questLocationService->advance($progress, ChocolateMansionStageEnum::Complete->value);
+            $this->questLocationService->complete($progress, ChocolateMansionStageEnum::Complete->value, $party->leader->getPet());
             $this->increaseEsteem($party, 12);
 
             $loot = $this->randomForEveryone($party, self::VampireStash);

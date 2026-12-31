@@ -46,6 +46,15 @@ class UserQuestLocation
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $discoveredOn;
 
+    /** How many times one of the player's pets has led a party here. */
+    #[ORM\Column(type: 'integer', options: ['default' => 0])]
+    private int $expeditions = 0;
+
+    /** The pet that led the party that completed the location's finale. */
+    #[ORM\ManyToOne(targetEntity: Pet::class)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Pet $completedBy = null;
+
     /** @noinspection PhpUnusedPrivateFieldInspection */
     #[ORM\Version]
     #[ORM\Column(type: 'integer')]
@@ -93,5 +102,31 @@ class UserQuestLocation
     public function getDiscoveredOn(): \DateTimeImmutable
     {
         return $this->discoveredOn;
+    }
+
+    public function getExpeditions(): int
+    {
+        return $this->expeditions;
+    }
+
+    /**
+     * @internal use QuestLocationService::beginExpedition()
+     */
+    public function recordExpedition(): void
+    {
+        $this->expeditions++;
+    }
+
+    public function getCompletedBy(): ?Pet
+    {
+        return $this->completedBy;
+    }
+
+    /**
+     * @internal use QuestLocationService::complete()
+     */
+    public function setCompletedBy(Pet $completedBy): void
+    {
+        $this->completedBy = $completedBy;
     }
 }

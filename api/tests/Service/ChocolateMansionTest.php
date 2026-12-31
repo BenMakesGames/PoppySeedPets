@@ -107,6 +107,10 @@ class ChocolateMansionTest extends InMemoryDatabaseTestCase
 
         // there's more to do after the finale
         $this->adventure();
+
+        $progress = $this->questLocationService->findOrCreateProgress($this->alice, QuestLocationEnum::ChocolateMansion);
+        self::assertSame($this->leader, $progress->getCompletedBy());
+        self::assertSame(6, $progress->getExpeditions());
         self::assertSame(ChocolateMansionStageEnum::Complete, $this->getStage($this->alice));
     }
 
