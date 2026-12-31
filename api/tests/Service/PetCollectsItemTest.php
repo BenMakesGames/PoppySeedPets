@@ -350,6 +350,26 @@ class PetCollectsItemTest extends InMemoryDatabaseTestCase
         self::assertSame([ 'Toad Legs', 'Toad Legs' ], $this->getItemsAtHome());
     }
 
+    public function testItemsAreNotAddedToAnotherPlayersHouseSim(): void
+    {
+        $this->giveStatusEffect(StatusEffectEnum::Hoppin);
+        $toadLegs = $this->createItem('Toad Legs');
+        $otherPlayer = $this->createUser('Bob');
+        $this->em->flush();
+
+        /** @var HouseSimService $houseSimService */
+        $houseSimService = self::getContainer()->get(HouseSimService::class);
+        $houseSimService->begin($this->em, $otherPlayer);
+
+        $this->collect($toadLegs);
+
+        self::assertSame(0, $houseSimService->getState()->getInventoryCount());
+
+        $houseSimService->end($this->em);
+
+        self::assertSame([ 'Toad Legs', 'Toad Legs' ], $this->getItemsAtHome());
+    }
+
     private function getInventoryService(): InventoryService
     {
         $rng = $this->createStub(IRandom::class);
