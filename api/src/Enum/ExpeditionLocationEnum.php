@@ -45,16 +45,26 @@ enum ExpeditionLocationEnum: string
         };
     }
 
-    /**
-     * What the player's pets are currently up to. (Be careful not to spoil things that the pets haven't discovered yet!)
-     */
-    public function describeStage(int $stage): string
+    public function getFirstStage(): IExpeditionStage
     {
         return match($this)
         {
-            self::ChocolateMansion => ChocolateMansionStageEnum::from($stage)->getDescription(),
-            self::BurntForest => BurntForestStageEnum::from($stage)->getDescription(),
-            self::CaerbannogCave => CaerbannogCaveStageEnum::from($stage)->getDescription(),
+            self::ChocolateMansion => ChocolateMansionStageEnum::Patio,
+            self::BurntForest => BurntForestStageEnum::Ashes,
+            self::CaerbannogCave => CaerbannogCaveStageEnum::Unexplored,
+        };
+    }
+
+    /**
+     * @param string $value as saved in the database
+     */
+    public function getStage(string $value): IExpeditionStage
+    {
+        return match($this)
+        {
+            self::ChocolateMansion => ChocolateMansionStageEnum::from($value),
+            self::BurntForest => BurntForestStageEnum::from($value),
+            self::CaerbannogCave => CaerbannogCaveStageEnum::from($value),
         };
     }
 

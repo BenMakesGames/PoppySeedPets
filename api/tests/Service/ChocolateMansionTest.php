@@ -167,17 +167,18 @@ class ChocolateMansionTest extends InMemoryDatabaseTestCase
 
     private function skipTo(ChocolateMansionStageEnum $stage): void
     {
-        $this->expeditionLocationService->advance(
+        $this->skipToStage(
             $this->expeditionLocationService->findOrCreateProgress($this->alice, ExpeditionLocationEnum::ChocolateMansion),
-            $stage->value
+            $stage
         );
     }
 
     private function getStage(User $user): ChocolateMansionStageEnum
     {
-        return ChocolateMansionStageEnum::from(
-            $this->expeditionLocationService->findOrCreateProgress($user, ExpeditionLocationEnum::ChocolateMansion)->getStage()
-        );
+        $stage = $this->expeditionLocationService->findOrCreateProgress($user, ExpeditionLocationEnum::ChocolateMansion)->getStage();
+        self::assertInstanceOf(ChocolateMansionStageEnum::class, $stage);
+
+        return $stage;
     }
 
     /**

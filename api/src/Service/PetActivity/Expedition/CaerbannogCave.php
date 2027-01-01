@@ -111,12 +111,12 @@ class CaerbannogCave
         {
             // losing counts as progress, so that players can find out (from the Expeditions page) that there's a rematch to be had
             if(self::getStage($progress) === CaerbannogCaveStageEnum::Unexplored)
-                $this->expeditionLocationService->advance($progress, CaerbannogCaveStageEnum::BossBunny->value);
+                $this->expeditionLocationService->advance($progress, CaerbannogCaveStageEnum::BossBunny);
 
             return $this->flee($party, $description . 'It was far too powerful, and they were forced to flee!', 2);
         }
 
-        $this->expeditionLocationService->complete($progress, CaerbannogCaveStageEnum::Complete->value, $party->leader->getPet());
+        $this->expeditionLocationService->complete($progress, CaerbannogCaveStageEnum::Complete, $party->leader->getPet());
         $this->expeditionPartyService->increaseEsteem($party, 12);
 
         $leader = $party->leader->getPet();
@@ -282,7 +282,7 @@ class CaerbannogCave
 
     private static function getStage(UserExpeditionLocation $progress): CaerbannogCaveStageEnum
     {
-        return CaerbannogCaveStageEnum::from($progress->getStage());
+        return CaerbannogCaveStageEnum::from($progress->getStage()->value);
     }
 
     private function createLog(ExpeditionParty $party, string $description): PetActivityLog

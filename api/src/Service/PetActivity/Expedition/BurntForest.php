@@ -194,36 +194,42 @@ class BurntForest implements IPetActivity
      */
     private function pickEncounter(UserExpeditionLocation $progress): callable
     {
-        $stage = self::getStage($progress);
-
-        if($stage === BurntForestStageEnum::Complete)
+        [ $next, $explored ] = match(self::getStage($progress))
         {
-            return $this->rng->rngNextFromArray([
-                $this->wanderAmongTheSaplings(...),
+            BurntForestStageEnum::Ashes => [
+                $this->searchTheAshes(...),
+                [],
+            ],
+            BurntForestStageEnum::WoundedFairy => [
                 $this->helpAFairy(...),
-                $this->visitTheTree(...),
-                $this->findAStrayTentacle(...),
-                $this->searchTheCrater(...),
-            ]);
-        }
+                [ $this->searchTheAshes(...) ],
+            ],
+            BurntForestStageEnum::BurningTree => [
+                $this->findABurningTree(...),
+                [ $this->searchTheAshes(...), $this->helpAFairy(...) ],
+            ],
+            BurntForestStageEnum::Tentacles => [
+                $this->fightTentacles(...),
+                [ $this->searchTheAshes(...), $this->helpAFairy(...), $this->findABurningTree(...) ],
+            ],
+            BurntForestStageEnum::Crater => [
+                $this->exploreTheCrater(...),
+                [ $this->searchTheAshes(...), $this->helpAFairy(...), $this->findABurningTree(...), $this->fightTentacles(...) ],
+            ],
+            BurntForestStageEnum::Tear => [
+                $this->closeTheTear(...),
+                [ $this->searchTheAshes(...), $this->helpAFairy(...), $this->findABurningTree(...), $this->fightTentacles(...), $this->exploreTheCrater(...) ],
+            ],
+            BurntForestStageEnum::Complete => [
+                null,
+                [ $this->wanderAmongTheSaplings(...), $this->helpAFairy(...), $this->visitTheTree(...), $this->findAStrayTentacle(...), $this->searchTheCrater(...) ],
+            ],
+        };
 
-        // in the order that pets discover them
-        $encounters = [
-            $this->searchTheAshes(...),
-            $this->helpAFairy(...),
-            $this->findABurningTree(...),
-            $this->fightTentacles(...),
-            $this->exploreTheCrater(...),
-            $this->closeTheTear(...),
-        ];
-
-        $next = $encounters[$stage->value - 1];
-        $previous = array_slice($encounters, 0, $stage->value - 1);
-
-        if(count($previous) === 0 || $this->rng->rngNextBool())
+        if($next !== null && (count($explored) === 0 || $this->rng->rngNextBool()))
             return $next;
 
-        return $this->rng->rngNextFromArray($previous);
+        return $this->rng->rngNextFromArray($explored);
     }
 
     private function searchTheAshes(ExpeditionParty $party, UserExpeditionLocation $progress): PetActivityLog
@@ -231,7 +237,7 @@ class BurntForest implements IPetActivity
         if(self::getStage($progress) === BurntForestStageEnum::Ashes)
         {
             $this->expeditionPartyService->spendTime($party, $this->rng->rngNextInt(45, 60), PetActivityStatEnum::UMBRA, true);
-            $this->expeditionLocationService->advance($progress, BurntForestStageEnum::WoundedFairy->value);
+            $this->expeditionLocationService->advance($progress, BurntForestStageEnum::WoundedFairy);
 
             $loot = $this->expeditionLootService->randomForEveryone($party, [ 'Charcoal', 'Crooked Stick' ]);
 
@@ -341,7 +347,7 @@ class BurntForest implements IPetActivity
 
         if($stage === BurntForestStageEnum::WoundedFairy)
         {
-            $this->expeditionLocationService->advance($progress, BurntForestStageEnum::BurningTree->value);
+            $this->expeditionLocationService->advance($progress, BurntForestStageEnum::BurningTree);
             $description .= ' Then it pointed deeper into the forest, where smoke was still rising...';
         }
 
@@ -382,7 +388,7 @@ class BurntForest implements IPetActivity
 
             if($stage === BurntForestStageEnum::BurningTree)
             {
-                $this->expeditionLocationService->advance($progress, BurntForestStageEnum::Tentacles->value);
+                $this->expeditionLocationService->advance($progress, BurntForestStageEnum::Tentacles);
                 $description .= ' As the spirit ate, it kept glancing toward the center of the forest. Whatever started these fires must be there!';
             }
 
@@ -481,7 +487,7 @@ class BurntForest implements IPetActivity
 
         if($isFirstTime)
         {
-            $this->expeditionLocationService->advance($progress, BurntForestStageEnum::Crater->value);
+            $this->expeditionLocationService->advance($progress, BurntForestStageEnum::Crater);
             $description .= ' The tentacles slithered away, leaving a trail of scorched earth behind them...';
         }
 
@@ -540,7 +546,7 @@ class BurntForest implements IPetActivity
 
         if($isFirstTime)
         {
-            $this->expeditionLocationService->advance($progress, BurntForestStageEnum::Tear->value);
+            $this->expeditionLocationService->advance($progress, BurntForestStageEnum::Tear);
             $description .= ' While they worked, ' . ActivityHelpers::PetName($harvesting->pet) . ' caught a glimpse of the other side: something huge, scaly, and on fire was trying to squeeze its way through!';
         }
 
@@ -579,7 +585,7 @@ class BurntForest implements IPetActivity
 
         if($success)
         {
-            $this->expeditionLocationService->complete($progress, BurntForestStageEnum::Complete->value, $party->leader->getPet());
+            $this->expeditionLocationService->complete($progress, BurntForestStageEnum::Complete, $party->leader->getPet());
 
             $activityLog = $this->createLog(
                 $party,
@@ -733,7 +739,7 @@ class BurntForest implements IPetActivity
 
     private static function getStage(UserExpeditionLocation $progress): BurntForestStageEnum
     {
-        return BurntForestStageEnum::from($progress->getStage());
+        return BurntForestStageEnum::from($progress->getStage()->value);
     }
 
     private function getEntryDescription(ExpeditionParty $party): string

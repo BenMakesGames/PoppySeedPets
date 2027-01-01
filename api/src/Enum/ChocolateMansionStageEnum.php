@@ -16,14 +16,14 @@ namespace App\Enum;
 /**
  * How far a player has gotten through le Manoir de Chocolat. Named for the part that they need to resolve next.
  */
-enum ChocolateMansionStageEnum: int
+enum ChocolateMansionStageEnum: string implements IExpeditionStage
 {
-    case Patio = 1;
-    case Gardens = 2;
-    case Interior = 3;
-    case Attic = 4;
-    case Vampire = 5;
-    case Complete = 6;
+    case Patio = 'patio';
+    case Gardens = 'gardens';
+    case Interior = 'interior';
+    case Attic = 'attic';
+    case Vampire = 'vampire';
+    case Complete = 'complete';
 
     public function getDescription(): string
     {
@@ -34,6 +34,19 @@ enum ChocolateMansionStageEnum: int
             self::Attic => 'Investigating the attic',
             self::Vampire => 'Hunting the vampire',
             self::Complete => 'Cleared the manor!',
+        };
+    }
+
+    public function leadsTo(): array
+    {
+        return match($this)
+        {
+            self::Patio => [ self::Gardens ],
+            self::Gardens => [ self::Interior ],
+            self::Interior => [ self::Attic ],
+            self::Attic => [ self::Vampire ],
+            self::Vampire => [ self::Complete ],
+            self::Complete => [],
         };
     }
 }

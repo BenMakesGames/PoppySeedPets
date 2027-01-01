@@ -155,9 +155,9 @@ class BurntForestTest extends InMemoryDatabaseTestCase
 
     public function testFinaleCanBeLost(): void
     {
-        $this->expeditionLocationService->advance(
+        $this->skipToStage(
             $this->expeditionLocationService->findOrCreateProgress($this->alice, ExpeditionLocationEnum::BurntForest),
-            BurntForestStageEnum::Tear->value
+            BurntForestStageEnum::Tear
         );
 
         $this->skillRoll = 15;
@@ -187,9 +187,10 @@ class BurntForestTest extends InMemoryDatabaseTestCase
 
     private function getStage(User $user): BurntForestStageEnum
     {
-        return BurntForestStageEnum::from(
-            $this->expeditionLocationService->findOrCreateProgress($user, ExpeditionLocationEnum::BurntForest)->getStage()
-        );
+        $stage = $this->expeditionLocationService->findOrCreateProgress($user, ExpeditionLocationEnum::BurntForest)->getStage();
+        self::assertInstanceOf(BurntForestStageEnum::class, $stage);
+
+        return $stage;
     }
 
     private function getFairyLettersAllowed(User $user): int

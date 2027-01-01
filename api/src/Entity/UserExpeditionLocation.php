@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\ExpeditionLocationEnum;
+use App\Enum\IExpeditionStage;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -39,9 +40,9 @@ class UserExpeditionLocation
     #[ORM\Column(type: 'string', length: 40, enumType: ExpeditionLocationEnum::class)]
     private ExpeditionLocationEnum $location;
 
-    /** What each stage means is up to the location. */
-    #[ORM\Column(type: 'integer')]
-    private int $stage = 1;
+    /** Each location has its own stages; see ExpeditionLocationEnum::getStage(). */
+    #[ORM\Column(type: 'string', length: 40)]
+    private string $stage;
 
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $discoveredOn;
@@ -65,6 +66,7 @@ class UserExpeditionLocation
     {
         $this->user = $user;
         $this->location = $location;
+        $this->stage = (string)$location->getFirstStage()->value;
         $this->discoveredOn = $discoveredOn;
     }
 
@@ -83,20 +85,20 @@ class UserExpeditionLocation
         return $this->location;
     }
 
-    public function getStage(): int
+    public function getStage(): IExpeditionStage
     {
-        return $this->stage;
+        return $this->location->getStage($this->stage);
     }
 
     /**
      * @internal use ExpeditionLocationService::advance()
      */
-    public function advanceTo(int $stage): void
+    public function advanceTo(IExpeditionStage $stage): void
     {
-        if($stage <= $this->stage)
-            throw new \InvalidArgumentException('Cannot advance from stage ' . $this->stage . ' to stage ' . $stage . '.');
+        if(!in_array($stage, $this->getStage()->leadsTo(), true))
+            throw new \InvalidArgumentException($this->location->getName() . ' cannot advance from stage "' . $this->stage . '" to stage "' . $stage->value . '".');
 
-        $this->stage = $stage;
+        $this->stage = (string)$stage->value;
     }
 
     public function getDiscoveredOn(): \DateTimeImmutable

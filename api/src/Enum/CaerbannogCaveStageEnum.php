@@ -13,11 +13,11 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
-enum CaerbannogCaveStageEnum: int
+enum CaerbannogCaveStageEnum: string implements IExpeditionStage
 {
-    case Unexplored = 1;
-    case BossBunny = 2;
-    case Complete = 3;
+    case Unexplored = 'unexplored';
+    case BossBunny = 'bossBunny';
+    case Complete = 'complete';
 
     public function getDescription(): string
     {
@@ -26,6 +26,16 @@ enum CaerbannogCaveStageEnum: int
             self::Unexplored => 'Looking for the cave',
             self::BossBunny => 'Preparing for a rematch',
             self::Complete => 'Defeated the boss bunny!',
+        };
+    }
+
+    public function leadsTo(): array
+    {
+        return match($this)
+        {
+            self::Unexplored => [ self::BossBunny, self::Complete ],
+            self::BossBunny => [ self::Complete ],
+            self::Complete => [],
         };
     }
 }

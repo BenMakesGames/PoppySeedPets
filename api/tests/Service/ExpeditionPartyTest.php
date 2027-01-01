@@ -22,6 +22,7 @@ use App\Entity\User;
 use App\Enum\LocationEnum;
 use App\Enum\MeritEnum;
 use App\Enum\PetActivityStatEnum;
+use App\Enum\ChocolateMansionStageEnum;
 use App\Enum\ExpeditionLocationEnum;
 use App\Enum\RelationshipEnum;
 use App\Enum\UnlockableFeatureEnum;
@@ -187,22 +188,21 @@ class ExpeditionPartyTest extends InMemoryDatabaseTestCase
 
         self::assertFalse($this->alice->hasUnlockedFeature(UnlockableFeatureEnum::Expeditions));
 
-        $service->advance($progress, 2);
+        $service->advance($progress, ChocolateMansionStageEnum::Gardens);
         $this->em->flush();
 
-        self::assertSame(2, $progress->getStage());
+        self::assertSame(ChocolateMansionStageEnum::Gardens, $progress->getStage());
         self::assertTrue($this->alice->hasUnlockedFeature(UnlockableFeatureEnum::Expeditions));
         self::assertFalse($this->bob->hasUnlockedFeature(UnlockableFeatureEnum::Expeditions));
     }
 
-    public function testProgressNeverGoesBackwards(): void
+    public function testStagesCannotBeSkipped(): void
     {
         $service = $this->getLocationService();
         $progress = $service->findOrCreateProgress($this->alice, ExpeditionLocationEnum::ChocolateMansion);
-        $service->advance($progress, 3);
 
         $this->expectException(\InvalidArgumentException::class);
-        $service->advance($progress, 2);
+        $service->advance($progress, ChocolateMansionStageEnum::Interior);
     }
 
     private function getLocationService(): ExpeditionLocationService

@@ -84,7 +84,7 @@ final readonly class ExpeditionResponse
             location: $location->value,
             name: $location->getName(),
             image: $location->getImage(),
-            status: $location->describeStage($progress->getStage()),
+            status: $progress->getStage()->getDescription(),
             timesLed: $progress->getExpeditions(),
             activityLogTag: $location->getActivityLogTag(),
             completedBy: $progress->getCompletedBy(),

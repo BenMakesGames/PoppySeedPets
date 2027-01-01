@@ -13,15 +13,15 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
-enum BurntForestStageEnum: int
+enum BurntForestStageEnum: string implements IExpeditionStage
 {
-    case Ashes = 1;
-    case WoundedFairy = 2;
-    case BurningTree = 3;
-    case Tentacles = 4;
-    case Crater = 5;
-    case Tear = 6;
-    case Complete = 7;
+    case Ashes = 'ashes';
+    case WoundedFairy = 'woundedFairy';
+    case BurningTree = 'burningTree';
+    case Tentacles = 'tentacles';
+    case Crater = 'crater';
+    case Tear = 'tear';
+    case Complete = 'complete';
 
     public function getDescription(): string
     {
@@ -34,6 +34,20 @@ enum BurntForestStageEnum: int
             self::Crater => 'Tracking the flaming tentacles',
             self::Tear => 'Closing the tear in reality',
             self::Complete => 'Saved the forest!',
+        };
+    }
+
+    public function leadsTo(): array
+    {
+        return match($this)
+        {
+            self::Ashes => [ self::WoundedFairy ],
+            self::WoundedFairy => [ self::BurningTree ],
+            self::BurningTree => [ self::Tentacles ],
+            self::Tentacles => [ self::Crater ],
+            self::Crater => [ self::Tear ],
+            self::Tear => [ self::Complete ],
+            self::Complete => [],
         };
     }
 }

@@ -169,15 +169,16 @@ class CaerbannogCaveTest extends InMemoryDatabaseTestCase
     {
         $this->expeditionLocationService->advance(
             $this->expeditionLocationService->findOrCreateProgress($this->alice, ExpeditionLocationEnum::CaerbannogCave),
-            CaerbannogCaveStageEnum::Complete->value
+            CaerbannogCaveStageEnum::Complete
         );
     }
 
     private function getStage(User $user): CaerbannogCaveStageEnum
     {
-        return CaerbannogCaveStageEnum::from(
-            $this->expeditionLocationService->findOrCreateProgress($user, ExpeditionLocationEnum::CaerbannogCave)->getStage()
-        );
+        $stage = $this->expeditionLocationService->findOrCreateProgress($user, ExpeditionLocationEnum::CaerbannogCave)->getStage();
+        self::assertInstanceOf(CaerbannogCaveStageEnum::class, $stage);
+
+        return $stage;
     }
 
     /**

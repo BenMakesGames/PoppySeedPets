@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Controller\Expedition;
 
 use App\Controller\Expedition\GetExpeditionsController;
+use App\Enum\ChocolateMansionStageEnum;
 use App\Enum\ExpeditionLocationEnum;
 use App\Exceptions\PSPNotUnlockedException;
 use App\Service\Clock;
@@ -36,8 +37,10 @@ class GetExpeditionsControllerTest extends InMemoryDatabaseTestCase
         $this->em->flush();
 
         $service = new ExpeditionLocationService($this->em, new Clock());
-        $service->complete($service->beginExpedition($alice, ExpeditionLocationEnum::ChocolateMansion), 6, $pet);
-        $service->advance($service->beginExpedition($bob, ExpeditionLocationEnum::ChocolateMansion), 2);
+        $progress = $service->beginExpedition($alice, ExpeditionLocationEnum::ChocolateMansion);
+        $this->skipToStage($progress, ChocolateMansionStageEnum::Vampire);
+        $service->complete($progress, ChocolateMansionStageEnum::Complete, $pet);
+        $service->advance($service->beginExpedition($bob, ExpeditionLocationEnum::ChocolateMansion), ChocolateMansionStageEnum::Gardens);
         $this->em->flush();
 
         $this->logIn($alice);
@@ -45,6 +48,7 @@ class GetExpeditionsControllerTest extends InMemoryDatabaseTestCase
 
         self::assertCount(1, $expeditions, 'Players must only see their own expeditions.');
         self::assertSame('Le Manoir de Chocolat', $expeditions[0]['name']);
+        self::assertSame('Cleared the manor!', $expeditions[0]['status']);
         self::assertSame(1, $expeditions[0]['timesLed']);
         self::assertIsArray($expeditions[0]['completedBy']);
         self::assertSame('Apple', $expeditions[0]['completedBy']['name']);

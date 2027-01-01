@@ -114,25 +114,26 @@ class ChocolateMansion
             ChocolateMansionStageEnum::Complete => [],
         };
 
-        $explored = [];
-
-        if($stage->value > ChocolateMansionStageEnum::Patio->value)
-            $explored[] = $this->explorePatio(...);
-
-        if($stage->value > ChocolateMansionStageEnum::Gardens->value)
+        $explored = match($stage)
         {
-            $explored[] = $this->exploreGardens(...);
-            $explored[] = $this->exploreFoyer(...);
-        }
-
-        if($stage->value > ChocolateMansionStageEnum::Interior->value)
-            array_push($explored, $this->exploreParlor(...), $this->exploreMasterBedroom(...), $this->exploreStudy(...));
-
-        if($stage->value > ChocolateMansionStageEnum::Attic->value)
-            $explored[] = $this->exploreAttic(...);
-
-        if($stage === ChocolateMansionStageEnum::Complete)
-            $explored[] = $this->exploreCellar(...);
+            ChocolateMansionStageEnum::Patio => [],
+            ChocolateMansionStageEnum::Gardens => [ $this->explorePatio(...) ],
+            ChocolateMansionStageEnum::Interior => [ $this->explorePatio(...), $this->exploreGardens(...), $this->exploreFoyer(...) ],
+            ChocolateMansionStageEnum::Attic => [
+                $this->explorePatio(...), $this->exploreGardens(...), $this->exploreFoyer(...),
+                $this->exploreParlor(...), $this->exploreMasterBedroom(...), $this->exploreStudy(...),
+            ],
+            ChocolateMansionStageEnum::Vampire => [
+                $this->explorePatio(...), $this->exploreGardens(...), $this->exploreFoyer(...),
+                $this->exploreParlor(...), $this->exploreMasterBedroom(...), $this->exploreStudy(...),
+                $this->exploreAttic(...),
+            ],
+            ChocolateMansionStageEnum::Complete => [
+                $this->explorePatio(...), $this->exploreGardens(...), $this->exploreFoyer(...),
+                $this->exploreParlor(...), $this->exploreMasterBedroom(...), $this->exploreStudy(...),
+                $this->exploreAttic(...), $this->exploreCellar(...),
+            ],
+        };
 
         if(count($explored) === 0 || (count($unresolved) > 0 && $this->rng->rngNextBool()))
             return $this->rng->rngNextFromArray($unresolved);
@@ -153,7 +154,7 @@ class ChocolateMansion
 
         if($isFirstVisit)
         {
-            $this->expeditionLocationService->advance($progress, ChocolateMansionStageEnum::Gardens->value);
+            $this->expeditionLocationService->advance($progress, ChocolateMansionStageEnum::Gardens);
             $description = 'They tried to enter the mansion\'s front door, but two, giant choco-steel bars blocked entry... ';
         }
         else
@@ -273,7 +274,7 @@ class ChocolateMansion
 
             if(self::getStage($progress) === ChocolateMansionStageEnum::Gardens)
             {
-                $this->expeditionLocationService->advance($progress, ChocolateMansionStageEnum::Interior->value);
+                $this->expeditionLocationService->advance($progress, ChocolateMansionStageEnum::Interior);
                 $description .= ' While they were doing so, they spotted a lever. Pulling it, a large \\*CLANK\\* was heard coming from the front of the house!';
             }
         }
@@ -405,7 +406,7 @@ class ChocolateMansion
 
         if($success)
         {
-            $this->expeditionLocationService->advance($progress, ChocolateMansionStageEnum::Attic->value);
+            $this->expeditionLocationService->advance($progress, ChocolateMansionStageEnum::Attic);
             $this->expeditionPartyService->increaseEsteem($party, 8);
             $activityLog->appendEntry($description . '. ' . $musician . ' played it, producing a Music Note; when they had finished, a strange "click" was heard from somewhere above. The door to the attic was unlocked! (A dungeon puzzle!?)');
         }
@@ -443,7 +444,7 @@ class ChocolateMansion
 
         if($search->roll >= 25 && self::getStage($progress) === ChocolateMansionStageEnum::Interior)
         {
-            $this->expeditionLocationService->advance($progress, ChocolateMansionStageEnum::Attic->value);
+            $this->expeditionLocationService->advance($progress, ChocolateMansionStageEnum::Attic);
             $this->expeditionPartyService->increaseEsteem($party, 8);
             $activityLog->appendEntry('While they were poking around, ' . ActivityHelpers::PetName($search->pet) . ' found a secret passage to the mansion\'s attic, and unlocked its door before returning home!');
         }
@@ -514,7 +515,7 @@ class ChocolateMansion
 
         if($success)
         {
-            $this->expeditionLocationService->advance($progress, ChocolateMansionStageEnum::Attic->value);
+            $this->expeditionLocationService->advance($progress, ChocolateMansionStageEnum::Attic);
             $this->expeditionPartyService->increaseEsteem($party, 8);
             $activityLog->appendEntry($scientist . ' realized it was some kind of "dungeon puzzle". After following the instructions, they produced a liquid which puffed away immediately, and a strange "click" was heard from somewhere above. The door to the attic was unlocked! (Dungeon puzzle!)');
         }
@@ -558,7 +559,7 @@ class ChocolateMansion
 
         if($stage === ChocolateMansionStageEnum::Attic)
         {
-            $this->expeditionLocationService->advance($progress, ChocolateMansionStageEnum::Vampire->value);
+            $this->expeditionLocationService->advance($progress, ChocolateMansionStageEnum::Vampire);
             $description .= ActivityHelpers::PetName($listening->pet) . ' caught its every whisper: long ago, it was a guest of the mansion... until a vampire, who still lurks in the cellar, made a victim of it! It wasn\'t the first, nor the last. The spectre gestured, and the door to the cellar creaked open. ';
         }
         else if($stage === ChocolateMansionStageEnum::Complete)
@@ -609,7 +610,7 @@ class ChocolateMansion
 
         if($success)
         {
-            $this->expeditionLocationService->complete($progress, ChocolateMansionStageEnum::Complete->value, $party->leader->getPet());
+            $this->expeditionLocationService->complete($progress, ChocolateMansionStageEnum::Complete, $party->leader->getPet());
             $this->expeditionPartyService->increaseEsteem($party, 12);
 
             $loot = $this->expeditionLootService->randomForEveryone($party, self::VampireStash);
@@ -678,7 +679,7 @@ class ChocolateMansion
 
     private static function getStage(UserExpeditionLocation $progress): ChocolateMansionStageEnum
     {
-        return ChocolateMansionStageEnum::from($progress->getStage());
+        return ChocolateMansionStageEnum::from($progress->getStage()->value);
     }
 
     /**

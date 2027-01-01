@@ -17,6 +17,7 @@ use App\Entity\Pet;
 use App\Entity\User;
 use App\Entity\UserExpeditionLocation;
 use App\Enum\ExpeditionLocationEnum;
+use App\Enum\IExpeditionStage;
 use App\Enum\UnlockableFeatureEnum;
 use App\Functions\UserUnlockedFeatureHelpers;
 use App\Service\Clock;
@@ -69,7 +70,7 @@ class ExpeditionLocationService
     /**
      * The first time a player makes progress anywhere, this also unlocks the Expeditions page.
      */
-    public function advance(UserExpeditionLocation $progress, int $stage): void
+    public function advance(UserExpeditionLocation $progress, IExpeditionStage $stage): void
     {
         $progress->advanceTo($stage);
 
@@ -80,7 +81,7 @@ class ExpeditionLocationService
     /**
      * Like advance(), but for a location's finale.
      */
-    public function complete(UserExpeditionLocation $progress, int $stage, Pet $leader): void
+    public function complete(UserExpeditionLocation $progress, IExpeditionStage $stage, Pet $leader): void
     {
         $this->advance($progress, $stage);
         $progress->setCompletedBy($leader);

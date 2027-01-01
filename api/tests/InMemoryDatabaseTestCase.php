@@ -18,7 +18,9 @@ use App\Entity\Merit;
 use App\Entity\Pet;
 use App\Entity\PetSpecies;
 use App\Entity\User;
+use App\Entity\UserExpeditionLocation;
 use App\Enum\FlavorEnum;
+use App\Enum\IExpeditionStage;
 use App\Enum\PetPregnancyStyleEnum;
 use App\Functions\UserQuestRepository;
 use App\Service\PetFactory;
@@ -137,6 +139,14 @@ abstract class InMemoryDatabaseTestCase extends KernelTestCase
         $petFactory = self::getContainer()->get(PetFactory::class);
 
         return $petFactory->createPet($owner, $name, $this->species, '000000', 'ffffff', FlavorEnum::Fruity, $merit);
+    }
+
+    /**
+     * Sets a stage directly, ignoring the stages that lead up to it.
+     */
+    protected function skipToStage(UserExpeditionLocation $progress, IExpeditionStage $stage): void
+    {
+        new \ReflectionProperty(UserExpeditionLocation::class, 'stage')->setValue($progress, $stage->value);
     }
 
     protected function logIn(User $user): void
