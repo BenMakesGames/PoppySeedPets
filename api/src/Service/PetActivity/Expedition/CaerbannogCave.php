@@ -25,7 +25,6 @@ use App\Enum\PetActivityStatEnum;
 use App\Enum\PetSkillEnum;
 use App\Functions\ActivityHelpers;
 use App\Functions\AdventureMath;
-use App\Functions\ArrayFunctions;
 use App\Functions\DateFunctions;
 use App\Functions\EquipmentFunctions;
 use App\Functions\PetActivityLogFactory;
@@ -57,7 +56,8 @@ class CaerbannogCave
         private readonly Clock $clock,
         private readonly HattierService $hattierService,
         private readonly ExpeditionLocationService $expeditionLocationService,
-        private readonly ExpeditionPartyService $expeditionPartyService
+        private readonly ExpeditionPartyService $expeditionPartyService,
+        private readonly ExpeditionLootService $expeditionLootService
     )
     {
     }
@@ -119,15 +119,15 @@ class CaerbannogCave
         $this->expeditionPartyService->increaseEsteem($party, 12);
 
         $leader = $party->leader->getPet();
-        $loot = $this->pickLoot($party, $this->pickRandomItems(3));
+        $loot = $this->expeditionLootService->specialForLeader($party, $this->pickRandomItems(3), $this->getPossibleLoot());
 
         $activityLog = $this->createLog(
             $party,
-            $description . 'It was a fierce battle, but ' . ActivityHelpers::PetName($combat->pet) . ' landed the final blow, and the bunny surrendered its Carrot Cap to ' . ActivityHelpers::PetName($leader) . '! ' . self::describeLoot($party, $loot)
+            $description . 'It was a fierce battle, but ' . ActivityHelpers::PetName($combat->pet) . ' landed the final blow, and the bunny surrendered its Carrot Cap to ' . ActivityHelpers::PetName($leader) . '! ' . $this->expeditionLootService->describe($party, $loot)
         )->addInterestingness(PetActivityLogInterestingness::OneTimeQuestActivity);
 
         $this->inventoryService->petCollectsItem('Carrot Cap', $leader, $leader->getName() . ' got this from the Caerbannog Cave, by defeating the boss bunny!', $activityLog);
-        $this->collectLoot($party, $loot, '%pet% got this from the Caerbannog Cave, after defeating the boss bunny!', $activityLog);
+        $this->expeditionLootService->collect($party, $loot, '%pet% got this from the Caerbannog Cave, after defeating the boss bunny!', $activityLog);
         $this->expeditionPartyService->gainExp($party, 6, PetSkillEnum::Brawl, $activityLog);
 
         $this->unlockStyle($leader);
@@ -171,9 +171,9 @@ class CaerbannogCave
             $leaderLoot[] = 'Carrot Cap';
 
         $exp = min(6, 2 + intdiv($roll - self::OrdinaryBunnyDifficulty, 5));
-        $loot = $this->pickLoot($party, $leaderLoot);
+        $loot = $this->expeditionLootService->specialForLeader($party, $leaderLoot, $this->getPossibleLoot());
 
-        $activityLog = $this->createLog($party, $description . ', and proved victorious! ' . self::describeLoot($party, $loot));
+        $activityLog = $this->createLog($party, $description . ', and proved victorious! ' . $this->expeditionLootService->describe($party, $loot));
 
         if($foundCap)
             $activityLog->addInterestingness(PetActivityLogInterestingness::RareActivity);
@@ -186,7 +186,7 @@ class CaerbannogCave
             ;
         }
 
-        $this->collectLoot($party, $loot, '%pet% looted this from the Caerbannog Cave.', $activityLog);
+        $this->expeditionLootService->collect($party, $loot, '%pet% looted this from the Caerbannog Cave.', $activityLog);
         $this->expeditionPartyService->increaseEsteem($party, (int)ceil($exp / 2) * 2);
         $this->expeditionPartyService->gainExp($party, $exp, PetSkillEnum::Brawl, $activityLog);
 
@@ -198,11 +198,11 @@ class CaerbannogCave
         foreach($party->getPets() as $pet)
             $pet->increaseSafety(-2);
 
-        $loot = $this->pickLoot($party, $this->pickRandomItems(1));
+        $loot = $this->expeditionLootService->randomForEveryone($party, $this->getPossibleLoot());
 
-        $activityLog = $this->createLog($party, $description . ' (They grabbed what they could on their way out, at least. ' . self::describeLoot($party, $loot) . ')');
+        $activityLog = $this->createLog($party, $description . ' (They grabbed what they could on their way out, at least. ' . $this->expeditionLootService->describe($party, $loot) . ')');
 
-        $this->collectLoot($party, $loot, '%pet% looted this from the Caerbannog Cave.', $activityLog);
+        $this->expeditionLootService->collect($party, $loot, '%pet% looted this from the Caerbannog Cave.', $activityLog);
         $this->expeditionPartyService->gainExp($party, $exp, PetSkillEnum::Brawl, $activityLog);
 
         return $activityLog;
@@ -231,49 +231,19 @@ class CaerbannogCave
      */
     private function pickRandomItems(int $quantity): array
     {
-        $wheatOrCorn = DateFunctions::isCornMoon($this->clock->now) ? 'Corn' : 'Wheat';
-        $possibleLoot = [ 'Carrot', 'Crooked Stick', $wheatOrCorn, $wheatOrCorn, 'Dandelion', 'Coriander Flower', 'Mint', 'Fluff' ];
+        $possibleLoot = $this->getPossibleLoot();
 
         return array_map(fn() => $this->rng->rngNextFromArray($possibleLoot), range(1, $quantity));
     }
 
     /**
-     * @param non-empty-list<string> $leaderLoot
-     * @return non-empty-list<non-empty-list<string>> the items that each pet gets, in party order
+     * @return non-empty-list<string>
      */
-    private function pickLoot(ExpeditionParty $party, array $leaderLoot): array
+    private function getPossibleLoot(): array
     {
-        $loot = [ $leaderLoot ];
+        $wheatOrCorn = DateFunctions::isCornMoon($this->clock->now) ? 'Corn' : 'Wheat';
 
-        for($i = 1; $i < count($party->members); $i++)
-            $loot[] = $this->pickRandomItems(1);
-
-        return $loot;
-    }
-
-    /**
-     * @param non-empty-list<non-empty-list<string>> $loot
-     */
-    private static function describeLoot(ExpeditionParty $party, array $loot): string
-    {
-        return implode('; ', array_map(
-            fn(Pet $pet, array $itemNames) => ActivityHelpers::PetName($pet) . ' got ' . ArrayFunctions::list_nice_sorted($itemNames),
-            $party->getPets(),
-            $loot
-        )) . '!';
-    }
-
-    /**
-     * @param non-empty-list<non-empty-list<string>> $loot
-     * @param string $comment "%pet%" is replaced with the name of the pet that got the item
-     */
-    private function collectLoot(ExpeditionParty $party, array $loot, string $comment, PetActivityLog $activityLog): void
-    {
-        foreach($party->getPets() as $i => $pet)
-        {
-            foreach($loot[$i] as $itemName)
-                $this->inventoryService->petCollectsItem($itemName, $pet, str_replace('%pet%', $pet->getName(), $comment), $activityLog);
-        }
+        return [ 'Carrot', 'Crooked Stick', $wheatOrCorn, $wheatOrCorn, 'Dandelion', 'Coriander Flower', 'Mint', 'Fluff' ];
     }
 
     private static function getStage(UserExpeditionLocation $progress): CaerbannogCaveStageEnum

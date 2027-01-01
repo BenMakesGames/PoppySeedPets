@@ -24,7 +24,9 @@ use App\Service\IRandom;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Every pet in a party gets ONE item, so "loot" here is always a list of item names: one for each pet, in party order.
+ * "Loot" here is always a list of lists: the names of the items that each pet gets, in party order.
+ *
+ * Usually, every pet gets ONE item. If anyone gets more than that, it should be the leader.
  */
 class ExpeditionLootService
 {
@@ -37,52 +39,74 @@ class ExpeditionLootService
     }
 
     /**
-     * @return list<string>
+     * @return non-empty-list<non-empty-list<string>>
      */
     public function sameForEveryone(ExpeditionParty $party, string $itemName): array
     {
-        return array_map(fn() => $itemName, $party->members);
+        return array_map(fn() => [ $itemName ], $party->members);
     }
 
     /**
      * @param non-empty-list<string> $itemNames
-     * @return list<string>
+     * @return non-empty-list<non-empty-list<string>>
      */
     public function randomForEveryone(ExpeditionParty $party, array $itemNames): array
     {
-        return array_map(fn() => $this->rng->rngNextFromArray($itemNames), $party->members);
+        return array_map(fn() => [ $this->rng->rngNextFromArray($itemNames) ], $party->members);
     }
 
     /**
-     * For really good stuff, which only the leader gets; the other pets get something more modest.
+     * For really good stuff (or lots of stuff), which only the leader gets; the other pets get something more modest.
      *
-     * @param non-empty-list<string> $itemNamesForOthers
-     * @return list<string>
+     * @param non-empty-list<string> $itemNamesForLeader the leader gets ALL of these
+     * @param non-empty-list<string> $itemNamesForOthers each of the other pets gets ONE of these, at random
+     * @return non-empty-list<non-empty-list<string>>
      */
-    public function specialForLeader(ExpeditionParty $party, string $itemName, array $itemNamesForOthers): array
+    public function specialForLeader(ExpeditionParty $party, array $itemNamesForLeader, array $itemNamesForOthers): array
     {
-        return [ $itemName, ...array_slice($this->randomForEveryone($party, $itemNamesForOthers), 1) ];
+        return [ $itemNamesForLeader, ...array_slice($this->randomForEveryone($party, $itemNamesForOthers), 1) ];
     }
 
     /**
-     * @param list<string> $loot
+     * @param non-empty-list<non-empty-list<string>> $loot
      */
     public function describe(ExpeditionParty $party, array $loot): string
     {
-        return ArrayFunctions::list_nice(array_map(
-            fn(Pet $pet, string $itemName) => ActivityHelpers::PetName($pet) . ' got ' . ItemRepository::findOneByName($this->em, $itemName)->getNameWithArticle(),
+        $descriptions = array_map(
+            fn(Pet $pet, array $itemNames) => ActivityHelpers::PetName($pet) . ' got ' . $this->describeItems($itemNames),
             $party->getPets(),
             $loot
-        )) . '!';
+        );
+
+        // lists within a list are hard to read if they all use commas
+        $hasLists = array_any($loot, fn(array $itemNames) => count($itemNames) > 1);
+
+        return ($hasLists ? implode('; ', $descriptions) : ArrayFunctions::list_nice($descriptions)) . '!';
     }
 
     /**
-     * @param list<string> $loot
+     * @param non-empty-list<string> $itemNames
+     */
+    private function describeItems(array $itemNames): string
+    {
+        sort($itemNames);
+
+        return ArrayFunctions::list_nice(array_map(
+            fn(string $itemName) => ItemRepository::findOneByName($this->em, $itemName)->getNameWithArticle(),
+            $itemNames
+        ));
+    }
+
+    /**
+     * @param non-empty-list<non-empty-list<string>> $loot
      * @param string $comment "%pet%" is replaced with the name of the pet that got the item
      */
     public function collect(ExpeditionParty $party, array $loot, string $comment, PetActivityLog $activityLog): void
     {
         foreach($party->getPets() as $i => $pet)
-            $this->inventoryService->petCollectsItem($loot[$i], $pet, str_replace('%pet%', $pet->getName(), $comment), $activityLog);
+        {
+            foreach($loot[$i] as $itemName)
+                $this->inventoryService->petCollectsItem($itemName, $pet, str_replace('%pet%', $pet->getName(), $comment), $activityLog);
+        }
     }
 }

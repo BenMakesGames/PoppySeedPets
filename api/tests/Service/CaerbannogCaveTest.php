@@ -37,6 +37,7 @@ use App\Service\IRandom;
 use App\Service\PetActivity\EatingService;
 use App\Service\PetActivity\Expedition\CaerbannogCave;
 use App\Service\PetActivity\Expedition\ExpeditionLocationService;
+use App\Service\PetActivity\Expedition\ExpeditionLootService;
 use App\Service\PetActivity\Expedition\ExpeditionPartyService;
 use App\Service\PetExperienceService;
 use App\Service\ResponseService;
@@ -230,14 +231,17 @@ class CaerbannogCaveTest extends InMemoryDatabaseTestCase
         /** @var PetExperienceService $petExperienceService */
         $petExperienceService = self::getContainer()->get(PetExperienceService::class);
 
+        $inventoryService = new InventoryService($this->em, $responseService, $rng, $eatingService, $houseSimService, $clock);
+
         new CaerbannogCave(
             $this->em,
             $rng,
-            new InventoryService($this->em, $responseService, $rng, $eatingService, $houseSimService, $clock),
+            $inventoryService,
             $clock,
             $this->hattierService,
             $this->expeditionLocationService,
-            new ExpeditionPartyService($this->em, $rng, $petExperienceService)
+            new ExpeditionPartyService($this->em, $rng, $petExperienceService),
+            new ExpeditionLootService($this->em, $rng, $inventoryService)
         )->adventure($this->leader->getComputedSkills());
 
         $this->em->flush();

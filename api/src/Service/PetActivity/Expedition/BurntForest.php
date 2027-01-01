@@ -296,7 +296,7 @@ class BurntForest implements IPetActivity
 
         if($this->rng->rngNextInt(1, 2000) < $party->leader->getPerception()->getTotal())
         {
-            $loot = $this->expeditionLootService->specialForLeader($party, 'Striped Microcline', $possibleLoot);
+            $loot = $this->expeditionLootService->specialForLeader($party, [ 'Striped Microcline' ], $possibleLoot);
             $party->leader->getPet()->increaseEsteem(4);
         }
 
@@ -686,7 +686,7 @@ class BurntForest implements IPetActivity
     }
 
     /**
-     * @return list<string>
+     * @return non-empty-list<non-empty-list<string>>
      */
     private function getTreeGifts(ExpeditionParty $party): array
     {
@@ -698,7 +698,7 @@ class BurntForest implements IPetActivity
     }
 
     /**
-     * @param list<string> $loot
+     * @param non-empty-list<non-empty-list<string>> $loot
      */
     private function receiveTreeGifts(ExpeditionParty $party, array $loot, PetActivityLog $activityLog): void
     {

@@ -428,7 +428,7 @@ class ChocolateMansion
 
         if($success)
         {
-            $loot = $this->expeditionLootService->specialForLeader($party, 'Chocolate Chest', [ 'Chocolate-stained Cloth', 'Chocolate Bar' ]);
+            $loot = $this->expeditionLootService->specialForLeader($party, [ 'Chocolate Chest' ], [ 'Chocolate-stained Cloth', 'Chocolate Bar' ]);
             $description .= '. Underneath the bed, ' . ActivityHelpers::PetName($search->pet) . ' found a Chocolate Chest!';
         }
         else
@@ -568,7 +568,7 @@ class ChocolateMansion
             $description .= 'It, too, was a victim of the vampire, and it wished them luck in defeating the monster! ';
 
         $hat = $this->rng->rngNextFromArray([ 'Chocolate Feather Bonnet', 'Chocolate Top Hat' ]);
-        $loot = $this->expeditionLootService->specialForLeader($party, $hat, [ 'Quintessence' ]);
+        $loot = $this->expeditionLootService->specialForLeader($party, [ $hat ], [ 'Quintessence' ]);
         $description .= 'Before fading away, it gave its ' . $hat . ' to ' . ActivityHelpers::PetName($party->leader->getPet()) . '.';
 
         $activityLog = $this->createLog($party, $description, [ PetActivityLogTagEnum::The_Umbra ]);
