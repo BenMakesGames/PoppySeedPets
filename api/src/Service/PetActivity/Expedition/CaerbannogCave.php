@@ -79,7 +79,7 @@ class CaerbannogCave
             ->setIcon('items/key/carrot')
             ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
             ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [
-                PetActivityLogTagEnum::Location_Caerbannog_Cave,
+                ExpeditionLocationEnum::CaerbannogCave->getActivityLogTag(),
                 PetActivityLogTagEnum::Adventure,
                 PetActivityLogTagEnum::Fighting,
             ]))

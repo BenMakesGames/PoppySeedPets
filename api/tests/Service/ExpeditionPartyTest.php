@@ -18,6 +18,7 @@ use App\Entity\Item;
 use App\Entity\Merit;
 use App\Entity\Pet;
 use App\Entity\PetRelationship;
+use App\Entity\StatusEffect;
 use App\Entity\User;
 use App\Enum\LocationEnum;
 use App\Enum\MeritEnum;
@@ -25,6 +26,7 @@ use App\Enum\PetActivityStatEnum;
 use App\Enum\ChocolateMansionStageEnum;
 use App\Enum\ExpeditionLocationEnum;
 use App\Enum\RelationshipEnum;
+use App\Enum\StatusEffectEnum;
 use App\Enum\UnlockableFeatureEnum;
 use App\Functions\PetActivityLogFactory;
 use App\Model\ComputedPetSkills;
@@ -108,6 +110,25 @@ class ExpeditionPartyTest extends InMemoryDatabaseTestCase
     {
         $this->relationship->setCurrentRelationship(RelationshipEnum::Dislike);
         $this->em->flush();
+
+        self::assertSame([ $this->leader ], $this->formParty()->getPets());
+    }
+
+    /**
+     * Other code relies on this, by only checking whether or not the LEADER is a werecreature.
+     */
+    public function testWerecreaturesOnlyPartyWithWerecreatures(): void
+    {
+        $this->turnIntoWerecreature($this->leader);
+        self::assertSame([ $this->leader ], $this->formParty()->getPets());
+
+        $this->turnIntoWerecreature($this->friend);
+        self::assertSame([ $this->leader, $this->friend ], $this->formParty()->getPets());
+    }
+
+    public function testWerecreaturesDoNotJoinOrdinaryPets(): void
+    {
+        $this->turnIntoWerecreature($this->friend);
 
         self::assertSame([ $this->leader ], $this->formParty()->getPets());
     }
@@ -203,6 +224,14 @@ class ExpeditionPartyTest extends InMemoryDatabaseTestCase
 
         $this->expectException(\InvalidArgumentException::class);
         $service->advance($progress, ChocolateMansionStageEnum::Interior);
+    }
+
+    private function turnIntoWerecreature(Pet $pet): void
+    {
+        $statusEffect = new StatusEffect()->setStatus(StatusEffectEnum::Wereform)->setTotalDuration(600)->setTimeRemaining(600);
+
+        $pet->addStatusEffect($statusEffect);
+        $this->em->persist($statusEffect);
     }
 
     private function getLocationService(): ExpeditionLocationService

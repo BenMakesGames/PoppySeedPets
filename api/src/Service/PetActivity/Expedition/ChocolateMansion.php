@@ -81,7 +81,7 @@ class ChocolateMansion
 
         $activityLog
             ->addInterestingness(PetActivityLogInterestingness::UncommonActivity)
-            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Le_Manoir_de_Chocolat, PetActivityLogTagEnum::Adventure ]))
+            ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ ExpeditionLocationEnum::ChocolateMansion->getActivityLogTag(), PetActivityLogTagEnum::Adventure ]))
         ;
 
         $party->recordChanges($activityLog);

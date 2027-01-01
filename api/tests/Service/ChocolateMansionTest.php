@@ -16,8 +16,10 @@ namespace Service;
 use App\Entity\FieldGuideEntry;
 use App\Entity\Inventory;
 use App\Entity\Item;
+use App\Entity\ItemTool;
 use App\Entity\Pet;
 use App\Entity\PetActivityLogTag;
+use App\Entity\PetBadge;
 use App\Entity\PetRelationship;
 use App\Entity\StatusEffect;
 use App\Entity\User;
@@ -25,6 +27,7 @@ use App\Enum\ChocolateMansionStageEnum;
 use App\Enum\FieldGuideEntryTypeEnum;
 use App\Enum\LocationEnum;
 use App\Enum\ExpeditionLocationEnum;
+use App\Enum\PetBadgeEnum;
 use App\Enum\RelationshipEnum;
 use App\Enum\StatusEffectEnum;
 use App\Service\Clock;
@@ -143,6 +146,24 @@ class ChocolateMansionTest extends InMemoryDatabaseTestCase
         $this->adventure();
 
         self::assertSame(ChocolateMansionStageEnum::Complete, $this->getStage($this->alice));
+    }
+
+    public function testLeadersMadePaleByTheirKeyCanPoseAsVampires(): void
+    {
+        $tool = new ItemTool()->setIsGrayscaling(true);
+        $key = new Item()->setName('Chocolate Key')->setImage('test')->setTool($tool);
+        $inventory = new Inventory(owner: $this->alice, item: $key)->setLocation(LocationEnum::Wardrobe);
+
+        foreach([ $tool, $key, $inventory ] as $entity)
+            $this->em->persist($entity);
+
+        $this->leader->setTool($inventory);
+
+        $this->skipTo(ChocolateMansionStageEnum::Vampire);
+        $this->adventure();
+
+        self::assertNull($this->leader->getTool(), 'The key should be used up.');
+        self::assertTrue($this->leader->getBadges()->exists(fn(int $i, PetBadge $b) => $b->getBadge() === PetBadgeEnum::DeceivedAVampire));
     }
 
     public function testWerecreaturesCannotSolveThePiano(): void

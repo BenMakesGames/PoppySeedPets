@@ -88,6 +88,7 @@ Each activity returns a `PetActivityLog` which contains:
 - **`Crafting/`** - Specialized crafting activities (Smithing, Programming, Physics, etc.)
   - **`Crafting/Helpers/`** - Sub-crafting systems (different metal smithing, etc.)
 - **`Daydreams/`** - Daydream scenarios when pets are very full
+- **`Expedition/`** - Places that a pet explores with friends (who may belong to other players), with progress saved for the leader's owner, and shown on the Expeditions page. To add one, start from `ExpeditionLocationEnum`
 - **`Group/`** - Group/social activities
 - **`Holiday/`** - Holiday-specific activities
 - **`Relationship/`** - Relationship-related activities
