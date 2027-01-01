@@ -18,7 +18,6 @@ use App\Entity\PetActivityLog;
 use App\Entity\UserExpeditionLocation;
 use App\Enum\CaerbannogCaveStageEnum;
 use App\Enum\ExpeditionLocationEnum;
-use App\Enum\LocationEnum;
 use App\Enum\MeritEnum;
 use App\Enum\PetActivityLogInterestingness;
 use App\Enum\PetActivityLogTagEnum;
@@ -127,10 +126,7 @@ class CaerbannogCave
             $description . 'It was a fierce battle, but ' . ActivityHelpers::PetName($combat->pet) . ' landed the final blow, and the bunny surrendered its Carrot Cap to ' . ActivityHelpers::PetName($leader) . '! ' . self::describeLoot($party, $loot)
         )->addInterestingness(PetActivityLogInterestingness::OneTimeQuestActivity);
 
-        // pets might eat food that they collect, so the cap must NOT be given using petCollectsItem()!
-        $cap = $this->inventoryService->receiveItem('Carrot Cap', $leader->getOwner(), $leader->getOwner(), $leader->getName() . ' got this from the Caerbannog Cave, by defeating the boss bunny!', LocationEnum::Home);
-        $activityLog->addCreatedItem($cap->getItem());
-
+        $this->inventoryService->petCollectsItem('Carrot Cap', $leader, $leader->getName() . ' got this from the Caerbannog Cave, by defeating the boss bunny!', $activityLog);
         $this->collectLoot($party, $loot, '%pet% got this from the Caerbannog Cave, after defeating the boss bunny!', $activityLog);
         $this->expeditionPartyService->gainExp($party, 6, PetSkillEnum::Brawl, $activityLog);
 

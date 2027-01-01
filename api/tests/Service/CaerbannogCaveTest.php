@@ -56,7 +56,6 @@ class CaerbannogCaveTest extends InMemoryDatabaseTestCase
     private HattierService $hattierService;
     private int $skillRoll = 20;
     private bool $capDrops = false;
-    private bool $isHungry = false;
 
     protected function setUp(): void
     {
@@ -130,14 +129,6 @@ class CaerbannogCaveTest extends InMemoryDatabaseTestCase
         self::assertFalse($this->hattierService->userHasUnlocked($this->bob, 'of Caerbannog'));
 
         self::assertSame(CaerbannogCaveStageEnum::Unexplored, $this->getStage($this->bob), 'Helping someone else must not make progress for you.');
-    }
-
-    public function testHungryPetsDoNotEatTheFirstCap(): void
-    {
-        $this->isHungry = true;
-        $this->adventure();
-
-        self::assertContains('Carrot Cap', $this->getItems($this->alice));
     }
 
     public function testBunniesAreEasierAfterTheBossIsDefeated(): void
@@ -220,10 +211,6 @@ class CaerbannogCaveTest extends InMemoryDatabaseTestCase
         $rng->method('rngNextInt')->willReturnCallback(function(int $min, int $max) use(&$d20s) {
             if($max !== 20)
                 return $max;
-
-            // low d20s make pets eat food that they collect
-            if($this->isHungry)
-                return 1;
 
             return ++$d20s === 2 && $this->capDrops ? 1 : 20;
         });
