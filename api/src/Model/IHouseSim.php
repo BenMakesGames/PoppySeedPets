@@ -29,6 +29,9 @@ interface IHouseSim
      */
     public function loseOneOf(IRandom $rng, array $items): string;
 
+    /**
+     * @return bool false if the item was not added to the simulated house, in which case the caller must persist it
+     */
     public function addInventory(?Inventory $i): bool;
 
     /**

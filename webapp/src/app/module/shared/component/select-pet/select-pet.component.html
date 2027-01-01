@@ -29,7 +29,7 @@
         <li [class.selected]="highlightSelected && selectedPet === pet"><button class="link-text" (click)="doSelect(pet)" [class.disabled]="isDisabled(pet)">
           @if(showLocations)
           {
-            <app-svg-icon sheet="menu6" icon="{{pet.location|locationSprite}}" [title]="'Pet is at ' + pet.location" />
+            <span class="location" [title]="'Pet is at ' + pet.location"><ng-container [ngComponentOutlet]="pet.location|locationIcon" /></span>
           }
           <app-pet-appearance [pet]="pet" size="1in" [showLunchbox]="showLunchbox" />
           {{ pet.name }}

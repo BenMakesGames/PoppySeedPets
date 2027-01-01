@@ -50,7 +50,7 @@ class HouseSimService
 
         $this->performanceProfiler->logExecutionTime(__METHOD__ . ' - Fetch Inventory', microtime(true) - $time);
 
-        $this->houseState = new HouseSim($inventory);
+        $this->houseState = new HouseSim($user, $inventory);
         $this->petIdsThatRanSocialTime = [];
     }
 

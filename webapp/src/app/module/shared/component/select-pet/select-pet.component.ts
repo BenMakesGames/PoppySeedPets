@@ -17,9 +17,8 @@ import {debounceTime, distinctUntilChanged, filter, map, switchMap, tap} from "r
 import {ApiResponseModel} from "../../../../model/api-response.model";
 import {FilterResultsSerializationGroup} from "../../../../model/filter-results.serialization-group";
 import { UserDataService } from "../../../../service/user-data.service";
-import { SvgIconComponent } from "../svg-icon/svg-icon.component";
 import { PetAppearanceComponent } from "../pet-appearance/pet-appearance.component";
-import { LocationSpritePipe } from "../../pipe/location-sprite.pipe";
+import { LocationIconPipe } from "../../pipe/location-icon.pipe";
 import { LoadingThrobberComponent } from "../loading-throbber/loading-throbber.component";
 import { PaginatorComponent } from "../paginator/paginator.component";
 import { CommonModule } from "@angular/common";
@@ -28,9 +27,8 @@ import { CommonModule } from "@angular/common";
     selector: 'app-select-pet',
     templateUrl: './select-pet.component.html',
     imports: [
-        SvgIconComponent,
         PetAppearanceComponent,
-        LocationSpritePipe,
+        LocationIconPipe,
         LoadingThrobberComponent,
         PaginatorComponent,
         CommonModule

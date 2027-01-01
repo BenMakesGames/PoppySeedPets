@@ -26,6 +26,7 @@ import { MoneysComponent } from "../shared/component/moneys/moneys.component";
 import { RecyclingPointsComponent } from "../shared/component/recycling-points/recycling-points.component";
 import { PetAppearanceComponent } from "../shared/component/pet-appearance/pet-appearance.component";
 import { ItemNameWithBonusComponent } from "../shared/component/item-name-with-bonus/item-name-with-bonus.component";
+import { ObserveOnScreenDirective } from "../shared/directive/observe-on-screen.directive";
 
 
 
@@ -52,6 +53,7 @@ import { ItemNameWithBonusComponent } from "../shared/component/item-name-with-b
     RecyclingPointsComponent,
     PetAppearanceComponent,
     ItemNameWithBonusComponent,
+    ObserveOnScreenDirective,
   ]
 })
 export class HattierModule { }

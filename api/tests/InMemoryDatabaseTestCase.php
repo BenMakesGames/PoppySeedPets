@@ -18,8 +18,11 @@ use App\Entity\Merit;
 use App\Entity\Pet;
 use App\Entity\PetSpecies;
 use App\Entity\User;
+use App\Entity\UserExpeditionLocation;
 use App\Enum\FlavorEnum;
+use App\Enum\IExpeditionStage;
 use App\Enum\PetPregnancyStyleEnum;
+use App\Functions\UserQuestRepository;
 use App\Service\PetFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -54,6 +57,9 @@ abstract class InMemoryDatabaseTestCase extends KernelTestCase
 
         $this->originalDatabaseUrl = $databaseUrl;
         $_ENV['DATABASE_URL'] = $_SERVER['DATABASE_URL'] = 'sqlite:///:memory:';
+
+        // this cache outlives the database, and every test's users have the same IDs
+        new \ReflectionClass(UserQuestRepository::class)->setStaticPropertyValue('userQuestPerRequestCache', []);
 
         self::bootKernel();
 
@@ -133,6 +139,14 @@ abstract class InMemoryDatabaseTestCase extends KernelTestCase
         $petFactory = self::getContainer()->get(PetFactory::class);
 
         return $petFactory->createPet($owner, $name, $this->species, '000000', 'ffffff', FlavorEnum::Fruity, $merit);
+    }
+
+    /**
+     * Sets a stage directly, ignoring the stages that lead up to it.
+     */
+    protected function skipToStage(UserExpeditionLocation $progress, IExpeditionStage $stage): void
+    {
+        new \ReflectionProperty(UserExpeditionLocation::class, 'stage')->setValue($progress, $stage->value);
     }
 
     protected function logIn(User $user): void

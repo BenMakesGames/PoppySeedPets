@@ -32,6 +32,7 @@ enum UnlockableFeatureEnum: string
     case Market = 'Market';
     case Museum = 'Museum';
     case Park = 'Park';
+    case Expeditions = 'Quests'; // the original name, which is already in the database
     case StarKindred = 'Star Kindred';
     case Library = 'Library';
     case Trader = 'Trader';

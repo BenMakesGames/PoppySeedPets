@@ -1744,10 +1744,11 @@ class CraftingService implements IPetActivity
                     ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [
                         PetActivityLogTagEnum::Crafting,
                         PetActivityLogTagEnum::Location_At_Home,
-                        'Special Event',
-                        'Easter'
                     ]))
                 ;
+
+                if($weather->isHoliday(HolidayEnum::Easter))
+                    $activityLog->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Special_Event, PetActivityLogTagEnum::Easter ]));
 
                 $this->inventoryService->petCollectsItem('Carrot Key', $pet, $pet->getName() . ' made this.', $activityLog);
             }
@@ -2295,10 +2296,11 @@ class CraftingService implements IPetActivity
                     ->addTags(PetActivityLogTagHelpers::findByNames($this->em, [
                         PetActivityLogTagEnum::Crafting,
                         PetActivityLogTagEnum::Location_At_Home,
-                        'Special Event',
-                        'Easter'
                     ]))
                 ;
+
+                if($weather->isHoliday(HolidayEnum::Easter))
+                    $activityLog->addTags(PetActivityLogTagHelpers::findByNames($this->em, [ PetActivityLogTagEnum::Special_Event, PetActivityLogTagEnum::Easter ]));
 
                 $this->inventoryService->petCollectsItem('Carrot Key', $pet, $pet->getName() . ' made this.', $activityLog);
             }

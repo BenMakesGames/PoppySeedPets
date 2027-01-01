@@ -3091,12 +3091,6 @@ parameters:
 			path: src/Functions/UserQuestRepository.php
 
 		-
-			message: '#^Property App\\Functions\\UserUnlockedFeatureHelpers\:\:\$createdThisRequest type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Functions/UserUnlockedFeatureHelpers.php
-
-		-
 			message: '#^Trying to invoke mixed but it''s not a callable\.$#'
 			identifier: callable.nonCallable
 			count: 2
@@ -4529,42 +4523,6 @@ parameters:
 			identifier: offsetAccess.notFound
 			count: 2
 			path: src/Service/PetActivity/Relationship/RelationshipChangeService.php
-
-		-
-			message: '#^Cannot call method getEnchantment\(\) on App\\Entity\\Inventory\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Service/PetActivity/SpecialLocations/BurntForestService.php
-
-		-
-			message: '#^Cannot call method getFullItemName\(\) on App\\Entity\\Inventory\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Service/PetActivity/SpecialLocations/BurntForestService.php
-
-		-
-			message: '#^Cannot call method getItem\(\) on App\\Entity\\Inventory\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: src/Service/PetActivity/SpecialLocations/BurntForestService.php
-
-		-
-			message: '#^Cannot call method getName\(\) on App\\Entity\\Enchantment\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Service/PetActivity/SpecialLocations/BurntForestService.php
-
-		-
-			message: '#^Left side of && is always true\.$#'
-			identifier: booleanAnd.leftAlwaysTrue
-			count: 1
-			path: src/Service/PetActivity/SpecialLocations/BurntForestService.php
-
-		-
-			message: '#^Parameter \#2 \$inclusiveMax of method App\\Service\\IRandom\:\:rngNextInt\(\) expects int, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Service/PetActivity/SpecialLocations/ChocolateMansion.php
 
 		-
 			message: '#^Cannot call method getFullItemName\(\) on App\\Entity\\Inventory\|null\.$#'

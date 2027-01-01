@@ -38,7 +38,13 @@ import { WeatherReportComponent } from './component/weather-report/weather-repor
 import {HotKeysModule} from "./module/hot-keys/hot-keys.module";
 import { MatDialogModule } from "@angular/material/dialog";
 import { LoadingThrobberComponent } from "./module/shared/component/loading-throbber/loading-throbber.component";
-import { SvgIconComponent } from "./module/shared/component/svg-icon/svg-icon.component";
+import { EncyclopediaIconComponent } from "./module/shared/component/icons/encyclopedia-icon/encyclopedia-icon.component";
+import { FeedbackIconComponent } from "./module/shared/component/icons/feedback-icon/feedback-icon.component";
+import { FrontDoorIconComponent } from "./module/shared/component/icons/front-door-icon/front-door-icon.component";
+import { LogOutIconComponent } from "./module/shared/component/icons/log-out-icon/log-out-icon.component";
+import { NewsIconComponent } from "./module/shared/component/icons/news-icon/news-icon.component";
+import { SettingsIconComponent } from "./module/shared/component/icons/settings-icon/settings-icon.component";
+import { StatsIconComponent } from "./module/shared/component/icons/stats-icon/stats-icon.component";
 import { DateAndTimeComponent } from "./module/shared/component/date-and-time/date-and-time.component";
 import { NpcDialogComponent } from "./module/shared/component/npc-dialog/npc-dialog.component";
 import { ChangeThemeComponent } from "./module/shared/component/change-theme/change-theme.component";
@@ -112,7 +118,13 @@ Array.prototype.listNice = function(separator: string = ', ', lastSeparator = ',
     ServiceWorkerModule.register('ngsw-worker.js', <SwRegistrationOptions>{ enabled: environment.production }),
     HotKeysModule,
     LoadingThrobberComponent,
-    SvgIconComponent,
+    EncyclopediaIconComponent,
+    FeedbackIconComponent,
+    FrontDoorIconComponent,
+    LogOutIconComponent,
+    NewsIconComponent,
+    SettingsIconComponent,
+    StatsIconComponent,
     DateAndTimeComponent,
     NpcDialogComponent,
     ChangeThemeComponent,

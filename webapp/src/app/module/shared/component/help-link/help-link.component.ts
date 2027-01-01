@@ -8,14 +8,14 @@
  * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
  */
 import { Component, computed, input } from '@angular/core';
-import { SvgIconComponent } from "../svg-icon/svg-icon.component";
+import { MetaIconComponent } from "../icons/meta-icon/meta-icon.component";
 import { RouterLink } from "@angular/router";
 
 @Component({
     selector: 'app-help-link',
-    template: `<a [routerLink]="url()"><app-svg-icon sheet="menu6" icon="meta" title="(learn more about this)"/></a>`,
+    template: `<a [routerLink]="url()"><app-meta-icon title="(learn more about this)"/></a>`,
     imports: [
-        SvgIconComponent,
+        MetaIconComponent,
         RouterLink
     ],
     styleUrls: ['./help-link.component.scss']

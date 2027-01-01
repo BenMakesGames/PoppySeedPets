@@ -1,0 +1,176 @@
+/*
+ * This file is part of the Poppy Seed Pets Webapp.
+ *
+ * The Poppy Seed Pets Webapp is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+ *
+ * The Poppy Seed Pets Webapp is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with The Poppy Seed Pets Webapp. If not, see <https://www.gnu.org/licenses/>.
+ */
+.expeditions {
+  display: grid;
+  gap: 1rem;
+
+  @media (min-width: 720px)
+  {
+    gap: 2rem; // leaves room for the pet frames, which are taller than their rows
+  }
+}
+
+.expedition {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background-color: rgb(var(--color-speech-bubble-background));
+  padding: 1rem;
+  border-radius: 0.25rem;
+  overflow: hidden;
+  text-align: center;
+
+  @media (min-width: 720px)
+  {
+    position: relative;
+    flex-direction: row;
+    gap: 1rem;
+    box-sizing: border-box;
+    min-height: 6rem;
+    padding-left: 9rem; // leaves room for the picture
+    overflow: visible;
+    text-align: left;
+  }
+}
+
+.picture {
+  // a banner that reaches past the card's padding, to its left, top, and right edges
+  width: calc(100% + 2rem);
+  max-width: none;
+  height: 2rem;
+  flex-shrink: 0;
+  margin: -1rem -1rem 1rem;
+  object-fit: cover;
+  object-position: center 30%;
+
+  @media (min-width: 720px)
+  {
+    // absolutely-positioned so that the picture doesn't affect the height of the row
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 8rem;
+    height: 100%;
+    margin: 0;
+    border-radius: 0.25rem 0 0 0.25rem; // the row doesn't clip its contents, so the picture needs its own rounded corners
+  }
+}
+
+.title {
+  > h3 {
+    margin-top: 0;
+  }
+
+  @media (min-width: 720px)
+  {
+    flex: 1;
+    min-width: 0;
+
+    > .status {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.status {
+  font-weight: bold;
+}
+
+.visits {
+  // the pet comes first when stacked
+  order: 1;
+
+  > p:last-child {
+    margin-bottom: 0;
+  }
+
+  @media (min-width: 720px)
+  {
+    order: 0;
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.completed-by {
+  > a {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    width: 8rem;
+    margin: 0.75rem 0 1rem; // the top margin leaves room for the label
+    padding: 1rem 0.5rem 0.5rem;
+    border: 2px solid goldenrod;
+    text-align: center;
+
+    // leaves growing from the top corners, like the ones on dialogs (see controls.scss)
+    &::before, &::after {
+      content: '';
+      position: absolute;
+      top: calc(23.5px * -0.6 - 1px);
+      width: calc(23.445px * 0.6);
+      height: calc(32.757px * 0.6);
+      mask: url('/assets/images/ui/dialog-leaves.svg') center / 100% 100% no-repeat;
+      background-color: goldenrod;
+      pointer-events: none;
+    }
+
+    // the leaves meet at a stem on the image's right edge, 23.5px down (before scaling). these offsets, and the top one
+    // above, put that stem on the frame's corners:
+    &::before {
+      left: calc(23.445px * -0.6 - 1px);
+    }
+
+    &::after {
+      right: calc(23.445px * -0.6 - 1px);
+      transform: scaleX(-1);
+    }
+  }
+
+  .label {
+    // sits on top of the border, like a plaque on a picture frame
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, calc(-50% - 1px));
+    padding: 0.125rem 0.75rem;
+    border-radius: 0.25rem;
+    background-color: goldenrod;
+    color: #222;
+    font-size: 0.8rem;
+    font-weight: bold;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .name {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 720px)
+  {
+    // keeps its space even without a pet, so that every row lines up
+    width: 8rem;
+    flex-shrink: 0;
+
+    // the frame is taller than this, so it sticks out past the top & bottom of the row, as if it was stamped on
+    display: flex;
+    align-items: center;
+    height: 6rem;
+
+    > a {
+      margin: 0;
+      background-color: rgb(var(--color-speech-bubble-background));
+    }
+  }
+}

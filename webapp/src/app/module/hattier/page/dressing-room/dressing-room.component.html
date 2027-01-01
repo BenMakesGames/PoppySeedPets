@@ -17,7 +17,8 @@
   {
     <div>
       <section [class.disabled]="!buySubscription.closed">
-        <div class="before-and-after">
+        <div appObserveOnScreen (isScrolledPast)="doSetSticky($event)" class="sticky-sentinel"></div>
+        <div class="before-and-after" [class.is-sticking]="previewIsSticky">
           <h6>Preview</h6>
           <app-pet-appearance [pet]="previewPet" [flipped]="false" />
         </div>

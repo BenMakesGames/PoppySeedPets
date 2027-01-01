@@ -16,6 +16,7 @@ namespace App\Model;
 use App\Entity\Inventory;
 use App\Entity\Item;
 use App\Entity\ItemGroup;
+use App\Entity\User;
 use App\Functions\ArrayFunctions;
 use App\Service\IRandom;
 
@@ -29,7 +30,7 @@ class HouseSim implements IHouseSim
     /**
      * @param Inventory[] $inventory
      */
-    public function __construct(array $inventory)
+    public function __construct(private readonly User $owner, array $inventory)
     {
         $this->setInventory($inventory);
     }
@@ -192,6 +193,10 @@ class HouseSim implements IHouseSim
     {
         if($i === null)
             return true;
+
+        // pets from other houses can receive items while this house is being simulated (group activities, for example)
+        if($i->getOwner()->getId() !== $this->owner->getId())
+            return false;
 
         $this->inventory[] = $i;
 

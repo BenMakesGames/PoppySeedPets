@@ -15,6 +15,7 @@ import { ApiResponseModel } from "../../../../model/api-response.model";
 import { Subscription } from "rxjs";
 import { UnlockedAuraSerializationGroup } from "../../../../model/aura/unlocked-aura.serialization-group";
 import { UserDataService } from "../../../../service/user-data.service";
+import { NavService } from "../../../../service/nav.service";
 import { MyAccountSerializationGroup } from "../../../../model/my-account/my-account.serialization-group";
 import { AvailableStylesResponse } from '../../model/available-styles-response';
 import { HasSounds, SoundsService } from "../../../shared/service/sounds.service";
@@ -39,6 +40,7 @@ export class DressingRoomComponent implements OnInit, OnDestroy {
 
   selectedPet: MyPetSerializationGroup|null = null;
   previewPet: MyPetSerializationGroup|null = null;
+  previewIsSticky = false;
 
   availableStyles: UnlockedAuraSerializationGroup[]|null = null;
   selectedStyleId: number|null = null;
@@ -64,8 +66,15 @@ export class DressingRoomComponent implements OnInit, OnDestroy {
     private userData: UserDataService,
     private router: Router,
     private activatedRoute: ActivatedRoute,
-    private sounds: SoundsService
+    private sounds: SoundsService,
+    private navService: NavService
   ) {
+  }
+
+  doSetSticky(isSticky: boolean)
+  {
+    this.previewIsSticky = isSticky;
+    this.navService.disableHeaderShadow.next(isSticky);
   }
 
   ngOnInit(): void {

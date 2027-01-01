@@ -16,8 +16,8 @@ namespace App\Service\PetActivity;
 use App\Enum\UserStat;
 use App\Model\ComputedPetSkills;
 use App\Service\IRandom;
-use App\Service\PetActivity\SpecialLocations\Caerbannog;
-use App\Service\PetActivity\SpecialLocations\ChocolateMansion;
+use App\Service\PetActivity\Expedition\CaerbannogCave;
+use App\Service\PetActivity\Expedition\ChocolateMansion;
 use App\Service\PetActivity\SpecialLocations\FructalPlaneService;
 use App\Service\PetActivity\SpecialLocations\HeartDimensionService;
 use App\Service\PetActivity\SpecialLocations\LostInTownService;
@@ -29,7 +29,7 @@ class ToolAdventures
         private readonly IRandom $rng,
         private readonly UserStatsService $userStatsRepository,
         private readonly TreasureMapService $treasureMapService,
-        private readonly Caerbannog $caerbannog,
+        private readonly CaerbannogCave $caerbannogCave,
         private readonly PhilosophersStoneService $philosophersStoneService,
         private readonly ChocolateMansion $chocolateMansion,
         private readonly KappaService $kappaService,
@@ -71,7 +71,7 @@ class ToolAdventures
                 break;
 
             case 'Carrot Key':
-                $this->caerbannog->adventure($petWithSkills);
+                $this->caerbannogCave->adventure($petWithSkills);
                 return true;
 
             case 'Ceremony of Fire':

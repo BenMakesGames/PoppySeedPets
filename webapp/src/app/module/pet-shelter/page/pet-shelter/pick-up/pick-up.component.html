@@ -27,7 +27,7 @@
   }
   @else
   {
-    <div appObserveOnScreen (isOnScreen)="doSetSticky(!$event)" class="sticky-sentinel"></div>
+    <div appObserveOnScreen (isScrolledPast)="doSetSticky($event)" class="sticky-sentinel"></div>
     <div class="save-changes-container" [class.is-sticking]="actionsBarIsSticking">
       <div [class.disabled]="takingAction || !houseHasChanges" class="buttons">
         <button (click)="doSaveChanges()" [class.disabled]="housePets.length > user.maxPets">Save</button>

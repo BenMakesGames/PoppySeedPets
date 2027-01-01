@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8.4667 8.4667">
+  <path d="m1.9564 5.545-5.482e-4 2.2566h4.3394l1.99e-4 -2.2566" fill="#969696" stroke="#000" stroke-width=".26458"/>
+  <g transform="translate(0 -292.69)" opacity=".48">
+    <path d="m1.9378 292.15v3.8086h4.3765l0.033073-3.8086" fill="#eee" stroke="#000" stroke-width=".26458"/>
+    <g fill="#69a49e">
+      <rect x="4.4016" y="294.04" width="1.2862" height="1.3698" style=""/>
+      <rect x="2.5808" y="292.1" width="1.2862" height="1.3698" style=""/>
+      <rect x="4.3849" y="292.1" width="1.2862" height="1.3698" style=""/>
+    </g>
+    <path d="m3.5089 295.01-3e-7 0.25968" fill="#520" stroke="#825120" stroke-width=".26458px"/>
+    <path d="m2.5892 295.96v-1.8709h1.2862v1.8709" fill="none" opacity=".75" stroke="#000" stroke-width=".26458px"/>
+  </g>
+  <g stroke="#000" stroke-width=".26458">
+    <path d="m1.9566 3.2883-5.483e-4 2.2566h4.3394l1.992e-4 -2.2566z" fill="#969696"/>
+    <path d="m4.4992 5.545v-0.77784h0.53353v-0.68356h0.53353v-0.78963l0.72936-0.00561-1.993e-4 2.2566z" fill="#2c2c2c"/>
+    <path d="m3.7521 7.8016v-0.77784h-0.53353v-0.68356h-0.53353v-0.78963l-0.72936-0.0056109 1.993e-4 2.2566z" fill="#2c2c2c"/>
+  </g>
+</svg>
