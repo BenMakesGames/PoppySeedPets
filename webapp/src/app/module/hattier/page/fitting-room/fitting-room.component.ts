@@ -13,6 +13,7 @@ import { Subscription } from "rxjs";
 import { MyPetSerializationGroup } from "../../../../model/my-pet/my-pet.serialization-group";
 import { ApiService } from "../../../shared/service/api.service";
 import { UserDataService } from "../../../../service/user-data.service";
+import { NavService } from "../../../../service/nav.service";
 import { MyAccountSerializationGroup } from "../../../../model/my-account/my-account.serialization-group";
 import { HasSounds, SoundsService } from "../../../shared/service/sounds.service";
 
@@ -64,6 +65,7 @@ export class FittingRoomComponent implements OnInit, OnDestroy {
 
   selectedPet: MyPetSerializationGroup|null = null;
   previewPet: MyPetSerializationGroup|null = null;
+  previewIsSticky = false;
 
   fit: HatFit;
   initialFit: HatFit;
@@ -74,8 +76,15 @@ export class FittingRoomComponent implements OnInit, OnDestroy {
     private userData: UserDataService,
     private router: Router,
     private activatedRoute: ActivatedRoute,
-    private sounds: SoundsService
+    private sounds: SoundsService,
+    private navService: NavService
   ) {
+  }
+
+  doSetSticky(isSticky: boolean)
+  {
+    this.previewIsSticky = isSticky;
+    this.navService.disableHeaderShadow.next(isSticky);
   }
 
   ngOnInit(): void {

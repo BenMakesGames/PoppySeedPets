@@ -10,6 +10,7 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {ApiService} from "../../../shared/service/api.service";
 import {UserDataService} from "../../../../service/user-data.service";
+import { NavService } from "../../../../service/nav.service";
 import {MyAccountSerializationGroup} from "../../../../model/my-account/my-account.serialization-group";
 import {ApiResponseModel} from "../../../../model/api-response.model";
 import {PlantNewPlantDialog} from "../../dialog/plant-new-plant/plant-new-plant.dialog";
@@ -54,11 +55,13 @@ export class GreenhouseComponent implements OnInit, OnDestroy {
   canInteract: any = {};
   hasBubblegum = false;
   hasOil = false;
+  controlsAreSticky = false;
 
   greenhouseAjax = Subscription.EMPTY;
 
   constructor(
-    private api: ApiService, private userDataService: UserDataService, private matDialog: MatDialog
+    private api: ApiService, private userDataService: UserDataService, private matDialog: MatDialog,
+    private navService: NavService
   ) { }
 
   ngOnInit() {
@@ -71,6 +74,12 @@ export class GreenhouseComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.greenhouseAjax.unsubscribe();
+  }
+
+  doSetSticky(isSticky: boolean)
+  {
+    this.controlsAreSticky = isSticky;
+    this.navService.disableHeaderShadow.next(isSticky);
   }
 
   doWeed()

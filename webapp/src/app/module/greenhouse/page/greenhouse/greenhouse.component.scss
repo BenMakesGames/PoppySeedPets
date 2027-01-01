@@ -286,13 +286,22 @@ button.plant {
   right: 0.25rem;
 }
 
+.sticky-sentinel {
+  position: relative;
+  top: -2.35rem; // matches .controls
+}
+
 .controls {
-  padding-top: 0.25rem;
-  padding-bottom: 0.5rem;
+  margin: 0 -0.5rem;
+  padding: 0.25rem 0.5rem 0.5rem;
   position: sticky;
-  top: 2.0625rem;
+  top: 2.35rem;
   background-color: rgb(var(--color-content-background));
   z-index: 1;
+
+  &.is-sticking {
+    box-shadow: 0 5px 1px rgba(0, 0, 0, 0.15);
+  }
 }
 
 .moved {

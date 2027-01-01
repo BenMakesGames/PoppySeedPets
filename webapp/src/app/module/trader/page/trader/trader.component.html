@@ -17,7 +17,7 @@
   {
     <app-npc-dialog npc="merchant-fish" [name]="trader.name" [colors]="traderColors"><markdown [data]="dialog"></markdown></app-npc-dialog>
 
-    <div appObserveOnScreen (isOnScreen)="doSetSticky(!$event)" class="sticky-sentinel"></div>
+    <div appObserveOnScreen (isScrolledPast)="doSetSticky($event)" class="sticky-sentinel"></div>
     <div class="filter-bar" [class.is-sticking]="filterIsSticky">
       <div>
         <input type="text" placeholder="Search" [(ngModel)]="filters.text" (input)="afterUpdateFilters()">

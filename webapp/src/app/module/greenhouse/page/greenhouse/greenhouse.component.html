@@ -117,7 +117,8 @@
   @if(allPlants && fertilizer && user && greenhouse)
   {
     <h3 style="margin-bottom: 0">{{ earthPlants.length + darkPlants.length + waterPlants.length }} / {{ greenhouse.maxPlants + greenhouse.maxDarkPlants + greenhouse.maxWaterPlants }} Plants</h3>
-    <div class="controls">
+    <div appObserveOnScreen (isScrolledPast)="doSetSticky($event)" class="sticky-sentinel"></div>
+    <div class="controls" [class.is-sticking]="controlsAreSticky">
       <div [class.disabled]="waitingOnAJAX">
         @if(mode === 'tend')
         {

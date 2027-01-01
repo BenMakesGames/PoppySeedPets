@@ -9,7 +9,7 @@
   -->
 @if(stickingSentinelTop)
 {
-  <div appObserveOnScreen (isOnScreen)="doSetSticky(!$event)" class="sticky-sentinel" [style.top.rem]="stickingSentinelTop - 30"></div>
+  <div appObserveOnScreen (isScrolledPast)="doSetSticky($event)" class="sticky-sentinel" [style.top.rem]="stickingSentinelTop"></div>
 }
 <div [class.disabled]="waitingOnAjax" style="padding-bottom:0.5rem">
   @if(mode === InventoryModeEnum.Browsing)

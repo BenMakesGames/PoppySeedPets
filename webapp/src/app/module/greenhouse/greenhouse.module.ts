@@ -15,6 +15,7 @@ import { PlantPollinatorComponent } from './components/plant-pollinator/plant-po
 import { ProgressBarComponent } from "../shared/component/progress-bar/progress-bar.component";
 import { PetAppearanceComponent } from "../shared/component/pet-appearance/pet-appearance.component";
 import { LoadingThrobberComponent } from "../shared/component/loading-throbber/loading-throbber.component";
+import { ObserveOnScreenDirective } from "../shared/directive/observe-on-screen.directive";
 
 @NgModule({
   declarations: [
@@ -27,6 +28,7 @@ import { LoadingThrobberComponent } from "../shared/component/loading-throbber/l
     ProgressBarComponent,
     PetAppearanceComponent,
     LoadingThrobberComponent,
+    ObserveOnScreenDirective,
   ]
 })
 export class GreenhouseModule { }

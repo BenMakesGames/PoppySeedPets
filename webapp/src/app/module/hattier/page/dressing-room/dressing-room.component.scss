@@ -22,6 +22,11 @@
   }
 }
 
+.sticky-sentinel {
+  position: relative;
+  top: -2.35rem; // matches .before-and-after
+}
+
 .before-and-after {
   width: calc(100% + 1rem);
   padding: 0.5rem 0 1rem;
@@ -30,8 +35,11 @@
   position: sticky;
   top: 2.35rem;
   z-index: 1;
-  box-shadow: 0 5px 1px rgba(0, 0, 0, 0.15);
   text-align: center;
+
+  &.is-sticking {
+    box-shadow: 0 5px 1px rgba(0, 0, 0, 0.15);
+  }
 
   > app-pet-appearance {
     display: block;
